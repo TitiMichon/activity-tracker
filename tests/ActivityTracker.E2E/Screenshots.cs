@@ -1,4 +1,4 @@
-using ActivityTracker.Core.Models;
+﻿using ActivityTracker.Core.Models;
 using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
 using Microsoft.Playwright;
@@ -36,8 +36,8 @@ public class Screenshots(AppFixture app)
             }
 
             await page.GotoAsync(app.BaseUrl);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Log Mood" }).ClickAsync();
-            await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(OutputDir!, $"{name}-quick-add-mood.png") });
+            await page.GetByRole(AriaRole.Button, new() { Name = "Log Meditation" }).ClickAsync();
+            await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(OutputDir!, $"{name}-quick-add-meditation.png") });
             await page.Context.CloseAsync();
         }
     }
@@ -48,6 +48,10 @@ public class Screenshots(AppFixture app)
         var start = today.AddDays(-200);
         var activities = new[] { "music", "sport", "reading", "mood", "meditation" }
             .Select(k => ActivityTemplates.Create(k, start)).ToList();
+        activities[3].IsTracker = true; // mood
+        var water = ActivityTemplates.Create("water", start);
+        water.IsTracker = true;
+        activities.Add(water);
         var entries = new List<Entry>();
         for (var d = start; d <= today; d = d.AddDays(1))
         {

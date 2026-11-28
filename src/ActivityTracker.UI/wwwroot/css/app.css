@@ -495,6 +495,36 @@ textarea.input { resize: vertical; }
 .more-today h2 { margin-top: 1.25rem; }
 .more-today summary + h2 { margin-top: 0; }
 
+/* ---------- Tracker row (top of Today) ---------- */
+.tracker-row { display: flex; gap: .9rem; overflow-x: auto; padding: .25rem .1rem .5rem; scrollbar-width: none; }
+.tracker { display: flex; flex-direction: column; align-items: center; gap: .3rem; flex-shrink: 0; width: 64px; }
+.tracker-circle {
+    width: 52px; height: 52px; border-radius: 50%; padding: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0;
+    border: 2.5px solid var(--fill, var(--c)); background: var(--fill, var(--c)); color: #fff;
+    font: inherit; font-weight: 700; text-decoration: none;
+    -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    transition: background-color .15s ease;
+}
+.tracker-circle.empty { background: var(--surface); }
+.tracker-circle.add { border: 2px dashed var(--border); background: var(--surface); color: var(--muted); }
+.tracker-circle.add .nav-icon { width: 20px; height: 20px; }
+.tracker-icon { font-size: 1.5rem; line-height: 1; }
+.tracker-total { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.tracker-target { font-size: .65rem; opacity: .85; align-self: flex-end; margin-bottom: .95rem; }
+.tracker-name { font-size: .75rem; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tracker-area { position: relative; }
+.tracker-menu {
+    position: absolute; top: calc(100% - .4rem); left: 0; z-index: 41;
+    display: flex; align-items: center; gap: .15rem; padding: .25rem .25rem .25rem .9rem; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow);
+}
+.tracker-menu-name { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; margin-right: .4rem; }
+.tracker-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.tracker-menu .btn.round { width: 40px; height: 40px; padding: 0; font-size: 1.25rem; }
+.tracker-menu .nav-icon { width: 18px; height: 18px; }
+.tracker-backdrop { position: fixed; inset: 0; z-index: 40; border: none; background: transparent; cursor: default; }
+
 /* ---------- In-app update (Android) ---------- */
 .update-banner {
     display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .6rem 1rem;
