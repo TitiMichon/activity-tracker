@@ -70,7 +70,7 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await Expect(page.Locator(".month-day.today .badge:not(.faded)")).ToHaveCountAsync(1);
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Heatmap" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
         await Expect(page.GetByTestId("stat-active-days")).ToHaveTextAsync("1");
         await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "4");
     }
@@ -102,14 +102,22 @@ public class UserJourneyTests(AppFixture app)
     [E2EFact]
     public async Task Mood_entry_colors_the_heatmap_with_option_color()
     {
-        var page = await app.NewPageAsync("activities");
+        var page = await app.NewPageAsync("track");
         await page.GetByTestId("template-mood").ClickAsync();
+        await Expect(page.GetByTestId("activity-is-tracker")).ToBeCheckedAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
 
-        await LogOnTodayAsync(page, "Mood");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Great" }).ClickAsync();
+        // Five taps on the tracker circle: Awful → … → Great.
+        var circle = page.GetByTestId("tracker").Locator(".tracker-circle");
+        for (var i = 0; i < 5; i++)
+        {
+            await circle.ClickAsync();
+        }
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Heatmap" }).ClickAsync();
+        await Expect(circle).ToHaveAttributeAsync("aria-label", "Mood: Great");
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "🙂 Mood" }).ClickAsync();
         await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("style", new Regex("#16a34a"));
     }

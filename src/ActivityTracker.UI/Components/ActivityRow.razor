@@ -1,0 +1,34 @@
+@* One activity or tracker in its list (Activities or Track): badge, summary and reorder buttons. *@
+@inject TrackerService Tracker
+
+<li class="card activity-row @(Item.Archived ? "archived" : "")">
+    <ActivityBadge Icon="@Item.Icon" Color="@Item.Color" Size="lg" />
+    <a class="activity-info" href="activities/@Item.Id">
+        <strong>@Item.Name</strong>
+        <span class="muted">@Summary(Item)</span>
+    </a>
+    <div class="row-actions">
+        <button type="button" class="icon-btn" aria-label="Move @Item.Name up" @onclick="() => Tracker.MoveActivityAsync(Item.Id, -1)"><NavIcon Name="up" /></button>
+        <button type="button" class="icon-btn" aria-label="Move @Item.Name down" @onclick="() => Tracker.MoveActivityAsync(Item.Id, 1)"><NavIcon Name="down" /></button>
+    </div>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public Activity Item { get; set; } = default!;
+
+    private static string KindText(Activity a) => a.Kind switch
+    {
+        ActivityKind.Quantity => $"Quantity ({a.Unit})",
+        ActivityKind.Scale => $"Scale ({a.Options.Count} options)",
+        _ => "Check",
+    };
+
+    private static string Summary(Activity a) => string.Join(" · ", new[]
+    {
+        KindText(a),
+        a.IsTracker ? null : ScheduleCalculator.Describe(a.Schedule), // trackers are every day anyway
+        a.Goal is null ? null : $"🎯 {GoalCalculator.Describe(a)}",
+        a.Deadline is { } d ? $"⏳ {d:d MMM yyyy}" : null,
+        a.Archived ? "archived" : null,
+    }.Where(p => p is not null));
+}

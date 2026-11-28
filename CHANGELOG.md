@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Tabs: Today · Calendar · Track · Activities · Settings.** The heatmap is now a view of Calendar (Day / Week / Month / Heatmap; old `/heatmap` links still work). The new **Track** tab lists the trackers, with the Mood and Water templates; Activities only lists the activities you plan. Editing a tracker from Today goes back to Today (#67).
 - **More room on screen**: no more "Activity Tracker" bar. Today's title is the short date ("27 Nov"); tabs stay at the bottom on phones and move to a rail on the left on wider screens (#66).
 - **Data format v2** to store tasks. Your data is upgraded automatically the first time v1.2 opens, and backups from v1.0 and v1.1 still import. Backups made with v1.2 need v1.2 or later to import (#30).
 
