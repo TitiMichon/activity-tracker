@@ -5,7 +5,7 @@
 @inject ReminderService Reminders
 @using ActivityTracker.Core.Persistence
 
-<PageTitle>@(IsNew ? "New activity" : _model?.Name) · Activity Tracker</PageTitle>
+<PageTitle>@(IsNew ? $"New {Noun}" : _model?.Name) · Activity Tracker</PageTitle>
 
 @if (_model is null)
 {
@@ -17,7 +17,7 @@
 }
 
 <div class="page-head">
-    <h1>@(IsNew ? "New activity" : "Edit activity")</h1>
+    <h1>@(IsNew ? $"New {Noun}" : $"Edit {Noun}")</h1>
     <ActivityBadge Icon="@_model.Icon" Color="@_model.Color" Size="lg" />
 </div>
 
@@ -43,6 +43,10 @@
         <label class="check">
             <input type="checkbox" checked="@(!_model.HideFromCalendar)" @onchange="@(e => _model.HideFromCalendar = !(bool)(e.Value ?? true))" data-testid="activity-show-calendar" />
             Show on the calendar
+        </label>
+        <label class="check">
+            <input type="checkbox" @bind="_model.IsTracker" data-testid="activity-is-tracker" />
+            Tracker: measured every day (mood, water…), shown at the top of Today
         </label>
     </section>
 
@@ -227,7 +231,12 @@
 
     [Parameter] public Guid? Id { get; set; }
 
+    /// <summary>"?tracker=true" from the + at the end of the tracker row.</summary>
+    [SupplyParameterFromQuery(Name = "tracker")] public bool AsTracker { get; set; }
+
     private bool IsNew => Id is null;
+
+    private string Noun => _model?.IsTracker == true ? "tracker" : "activity";
 
     protected override void OnParametersSet()
     {
@@ -244,7 +253,12 @@
         }
         else
         {
-            _model = new Activity { StartDate = Tracker.Today, Color = ColorPicker.Palette[Tracker.Activities.Count % ColorPicker.Palette.Length] };
+            _model = new Activity
+            {
+                StartDate = Tracker.Today,
+                Color = ColorPicker.Palette[Tracker.Activities.Count % ColorPicker.Palette.Length],
+                IsTracker = AsTracker,
+            };
         }
 
         _hasGoal = _model?.Goal is not null;
@@ -320,7 +334,7 @@
             await Reminders.RequestPermissionAsync();
         }
 
-        Nav.NavigateTo("activities");
+        Nav.NavigateTo(model.IsTracker ? "" : "activities"); // trackers live on Today
     }
 
     private async Task ToggleArchiveAsync()

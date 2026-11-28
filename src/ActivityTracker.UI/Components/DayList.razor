@@ -50,8 +50,9 @@
 
     private IReadOnlyList<TaskItem> Tasks => Tracker.TasksToday();
 
-    /// <summary>Activities planned today, by reminder time (those without one last).</summary>
+    /// <summary>Activities (not trackers) planned today, by reminder time (those without one last).</summary>
     private IReadOnlyList<Activity> Scheduled => Tracker.DueOn(Tracker.Today)
+        .Where(a => !a.IsTracker) // in the tracker row
         .OrderBy(a => a.ReminderTime ?? TimeOnly.MaxValue)
         .ThenBy(a => a.SortOrder)
         .ToList();

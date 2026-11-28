@@ -9,6 +9,8 @@
     </div>
 </div>
 
+<TrackerRow />
+
 @* Phones show one column at a time; wide screens show the backlog on the right and hide the switch. *@
 <div class="segmented wide today-switch" role="group" aria-label="Show">
     <button type="button" class="@(_backlog ? "" : "active")" aria-pressed="@(_backlog ? "false" : "true")" data-testid="show-today"
@@ -64,7 +66,7 @@
 
     private int BacklogCount => Tracker.Backlog().Count;
 
-    private IReadOnlyList<Activity> Others => Tracker.QuickAddActivities().Where(a => !ScheduleCalculator.IsDue(a, Tracker.Today)).ToList();
+    private IReadOnlyList<Activity> Others => Tracker.QuickAddActivities().Where(a => !a.IsTracker && !ScheduleCalculator.IsDue(a, Tracker.Today)).ToList();
 
     private IReadOnlyList<Activity> WithGoals => Tracker.ActiveActivities.Where(a => a.Goal is not null).ToList();
 
