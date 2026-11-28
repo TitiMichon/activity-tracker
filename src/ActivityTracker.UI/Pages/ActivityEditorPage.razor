@@ -217,7 +217,7 @@
             <button type="button" class="btn ghost" @onclick="ToggleArchiveAsync">@(_model.Archived ? "Unarchive" : "Archive")</button>
         }
         <span class="spacer"></span>
-        <a class="btn ghost" href="activities">Cancel</a>
+        <a class="btn ghost" href="@Back">Cancel</a>
         <button type="submit" class="btn primary" data-testid="activity-save">Save</button>
     </div>
 </form>
@@ -233,6 +233,11 @@
 
     /// <summary>"?tracker=true" from the + at the end of the tracker row.</summary>
     [SupplyParameterFromQuery(Name = "tracker")] public bool AsTracker { get; set; }
+
+    /// <summary>"?from=today" when opened from the tracker row: saving, cancelling or deleting goes back there.</summary>
+    [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
+
+    private string Back => From == "today" ? "" : _model?.IsTracker == true ? "track" : "activities";
 
     private bool IsNew => Id is null;
 
@@ -334,7 +339,7 @@
             await Reminders.RequestPermissionAsync();
         }
 
-        Nav.NavigateTo(model.IsTracker ? "" : "activities"); // trackers live on Today
+        Nav.NavigateTo(Back);
     }
 
     private async Task ToggleArchiveAsync()
@@ -346,6 +351,6 @@
     private async Task DeleteAsync()
     {
         await Tracker.DeleteActivityAsync(_model!.Id);
-        Nav.NavigateTo("activities");
+        Nav.NavigateTo(Back);
     }
 }
