@@ -49,6 +49,9 @@ public static class ActivityTemplates
         }),
     ];
 
+    /// <summary>Templates offered on the Track page (measured every day) rather than on Activities.</summary>
+    public static IReadOnlyList<string> TrackerKeys { get; } = ["mood", "water"];
+
     public static Activity Create(string key, DateOnly start) =>
         All.First(t => t.Key == key).Create(start);
 }

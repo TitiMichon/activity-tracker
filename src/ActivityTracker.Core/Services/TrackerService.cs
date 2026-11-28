@@ -88,13 +88,24 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
         await PersistAsync();
     }
 
-    /// <summary>Moves an activity one position up (-1) or down (+1) in the list.</summary>
+    /// <summary>Moves an activity one position up (-1) or down (+1) among the activities, or among the trackers.</summary>
     public async Task MoveActivityAsync(Guid id, int direction)
     {
         var ordered = Activities.ToList();
         var index = ordered.FindIndex(a => a.Id == id);
+        if (index < 0)
+        {
+            return;
+        }
+
+        // Trackers and activities are listed on separate pages: move past the neighbor of the same group.
         var target = index + Math.Sign(direction);
-        if (index < 0 || target < 0 || target >= ordered.Count)
+        while (target >= 0 && target < ordered.Count && ordered[target].IsTracker != ordered[index].IsTracker)
+        {
+            target += Math.Sign(direction);
+        }
+
+        if (target < 0 || target >= ordered.Count)
         {
             return;
         }
