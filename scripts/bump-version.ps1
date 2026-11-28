@@ -18,7 +18,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $propsPath = Join-Path $root "Directory.Build.props"
 $changelogPath = Join-Path $root "CHANGELOG.md"
 
-$props = Get-Content $propsPath -Raw
+$props = Get-Content $propsPath -Raw -Encoding UTF8
 if ($props -notmatch '<VersionPrefix>(\d+)\.(\d+)\.(\d+)</VersionPrefix>') { throw "VersionPrefix not found in $propsPath" }
 $major, $minor, $patch = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3]
 $old = "$major.$minor.$patch"
@@ -29,7 +29,7 @@ switch ($Part) {
 }
 $new = "$major.$minor.$patch"
 
-$changelog = Get-Content $changelogPath -Raw
+$changelog = Get-Content $changelogPath -Raw -Encoding UTF8
 if ($changelog -notmatch '(?ms)^## \[Unreleased\]\s*\r?\n(.*?)(?=^## \[|\z)') { throw "CHANGELOG.md needs a '## [Unreleased]' section." }
 if (-not $Matches[1].Trim()) { throw "The [Unreleased] section of CHANGELOG.md is empty: describe the changes before releasing." }
 
