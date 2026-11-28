@@ -57,6 +57,12 @@ public sealed class Activity
     public bool HideFromCalendar { get; set; }
 
     /// <summary>
+    /// Measured every day without a "done" state (mood, water, cigarettes...): shown in the tracker row at the top of
+    /// Today instead of the day's list.
+    /// </summary>
+    public bool IsTracker { get; set; }
+
+    /// <summary>
     /// Time of day at which to remind about the activity on days it is planned and not yet done.
     /// Null means no reminder.
     /// </summary>
