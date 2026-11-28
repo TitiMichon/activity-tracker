@@ -109,11 +109,13 @@ public class ActivityEditorTests : WebTestBase
     {
         var cut = Render<ActivitiesPage>();
 
-        cut.Find("[data-testid=template-mood]").Click();
+        cut.Find("[data-testid=template-sport]").Click();
 
-        var mood = Assert.Single(Tracker.Activities);
-        Assert.Equal("Mood", mood.Name);
-        Assert.EndsWith($"/activities/{mood.Id}", Nav.Uri);
+        var sport = Assert.Single(Tracker.Activities);
+        Assert.Equal("Sport", sport.Name);
+        Assert.False(sport.IsTracker);
+        Assert.EndsWith($"/activities/{sport.Id}", Nav.Uri);
+        Assert.Empty(cut.FindAll("[data-testid=template-mood]")); // on the Track page
     }
 
     [Fact]

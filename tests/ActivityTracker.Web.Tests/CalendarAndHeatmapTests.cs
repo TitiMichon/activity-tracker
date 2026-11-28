@@ -141,9 +141,36 @@ public class HeatmapTests : WebTestBase
         AddTemplate("mood");
         AddTemplate("sport");
 
-        Services.GetRequiredService<NavigationManager>().NavigateTo("heatmap?separate=1");
-        var cut = Render<HeatmapPage>();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("calendar?view=heatmap&separate=1");
+        var cut = Render<CalendarPage>();
 
         Assert.Equal(3, cut.FindAll("[data-testid=heatmap-panel]").Count);
+    }
+
+    [Fact]
+    public void Heatmap_is_a_calendar_view_without_the_day_navigation()
+    {
+        AddTemplate("sport");
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var cut = Render<CalendarPage>();
+
+        cut.FindAll(".segmented button").Single(b => b.TextContent.Trim() == "Heatmap").Click();
+
+        Assert.Contains("view=heatmap", nav.Uri);
+        cut.WaitForAssertion(() => Assert.Equal("Heatmap", cut.Find("[data-testid=calendar-title]").TextContent));
+        Assert.Single(cut.FindAll("[data-testid=heatmap-panel]"));
+        Assert.Empty(cut.FindAll("[aria-label=Previous]"));
+        Assert.Empty(cut.FindAll("[data-testid=month-view]"));
+    }
+
+    [Fact]
+    public void Old_heatmap_links_open_the_calendar_view_with_their_options()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("heatmap?separate=1");
+
+        Render<HeatmapPage>();
+
+        Assert.Equal(nav.BaseUri + "calendar?separate=1&view=heatmap", nav.Uri);
     }
 }

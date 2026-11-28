@@ -26,12 +26,12 @@ public class Screenshots(AppFixture app)
             await page.SetViewportSizeAsync(width, height);
             await page.EvaluateAsync("data => localStorage.setItem('activity-tracker:data', data)", json);
 
-            foreach (var path in new[] { "", "calendar", "calendar?view=week", "heatmap", "heatmap?separate=1", "activities" })
+            foreach (var path in new[] { "", "calendar", "calendar?view=week", "calendar?view=heatmap", "calendar?view=heatmap&separate=1", "track", "activities" })
             {
                 await page.GotoAsync(app.BaseUrl + path);
                 await page.Locator("main.content h1").First.WaitForAsync();
                 await page.WaitForTimeoutAsync(300);
-                var file = $"{name}-{(path == "" ? "today" : path.Replace("?", "-").Replace("=", "-"))}.png";
+                var file = $"{name}-{(path == "" ? "today" : path.Replace("?", "-").Replace("=", "-").Replace("&", "-"))}.png";
                 await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(OutputDir!, file), FullPage = true });
             }
 
