@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-28
+
 ### Added
 
 - **Trackers** at the top of Today, for things measured every day (mood, water, cigarettes…): a row of circles with the name below, empty until logged. A tap adds one (or moves a scale such as mood to its next level, back to empty after the last); a long press shows **+**, **−** and **⚙** (edit). The **+** circle at the end adds a tracker; any activity can become one with the new "Tracker" option. Trackers no longer appear in the day's list (#35).
