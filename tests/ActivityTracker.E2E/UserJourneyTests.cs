@@ -223,6 +223,29 @@ public class UserJourneyTests(AppFixture app)
     }
 
     [E2EFact]
+    public async Task Tracker_is_added_from_today_tapped_and_corrected_with_the_menu()
+    {
+        var page = await app.NewPageAsync();
+
+        await page.GetByTestId("tracker-add").ClickAsync();
+        await Expect(page.GetByTestId("activity-is-tracker")).ToBeCheckedAsync();
+        await page.GetByTestId("activity-name").FillAsync("Cigarettes");
+        await page.GetByTestId("activity-form").Locator("button[type=submit]").ClickAsync();
+
+        var circle = page.GetByTestId("tracker").Locator(".tracker-circle");
+        await Expect(circle).ToHaveAttributeAsync("aria-label", "Cigarettes: nothing yet");
+        await circle.ClickAsync();
+        await circle.ClickAsync();
+        await Expect(circle).ToHaveTextAsync("2");
+
+        await circle.ClickAsync(new() { Button = MouseButton.Right }); // a long press on phones
+        await page.GetByTestId("tracker-minus").ClickAsync();
+        await Expect(circle).ToHaveTextAsync("1");
+        await page.ReloadAsync();
+        await Expect(page.GetByTestId("tracker").Locator(".tracker-circle")).ToHaveTextAsync("1");
+    }
+
+    [E2EFact]
     public async Task Deep_link_to_week_view_works()
     {
         var page = await app.NewPageAsync("calendar?view=week&date=2026-01-07");
