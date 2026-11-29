@@ -19,6 +19,9 @@ public sealed class TrackerData
 
     public List<TaskItem> Tasks { get; set; } = [];
 
+    /// <summary>Groups of activities (an optional field: older apps ignore it).</summary>
+    public List<ActivityGroup> Groups { get; set; } = [];
+
     /// <summary>
     /// One-time upgrades of the content already applied (see <c>TrackerUpgrades</c>), e.g. <c>mood-tracker</c>.
     /// An optional field: older apps ignore it, and data without it gets every upgrade once.

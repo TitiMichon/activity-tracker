@@ -30,12 +30,7 @@
 }
 else
 {
-    <ul class="activity-list" data-testid="tracker-list">
-        @foreach (var a in Trackers)
-        {
-            <ActivityRow @key="a.Id" Item="a" />
-        }
-    </ul>
+    <GroupedActivityList Items="Trackers" TestId="tracker-list" />
 }
 
 @code {

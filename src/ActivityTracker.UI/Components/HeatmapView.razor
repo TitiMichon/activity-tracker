@@ -1,6 +1,6 @@
 @* The heatmap view of Calendar: a year of one activity (or all), or one small map per activity;
    by days (GitHub-style) or by weekday × hour ("when do things happen"). "Tasks" maps the tasks done instead,
-   and a selected activity shows its roadmap tasks below its own map. *@
+   and a selected activity shows its roadmap tasks below its own map. A group chip maps its activities together. *@
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 
@@ -25,10 +25,16 @@
 @if (!Separate)
 {
     <div class="chips" role="group" aria-label="Activity">
-        <button type="button" class="chip @(Selected is null && !TasksSelected ? "active" : "")" @onclick="@(() => SetQuery("activity", null))">All</button>
+        <button type="button" class="chip @(Selected is null && SelectedGroup is null && !TasksSelected ? "active" : "")" @onclick="@(() => SetQuery("activity", null))">All</button>
         <button type="button" class="chip @(TasksSelected ? "active" : "")" data-testid="tasks-chip" @onclick="@(() => SetQuery("activity", TasksKey))">
             @HeatmapPanel.TaskIcon Tasks
         </button>
+        @foreach (var g in Tracker.Groups)
+        {
+            <button type="button" class="chip group-chip @(SelectedGroup?.Id == g.Id ? "active" : "")" data-testid="group-chip" @onclick="@(() => SetQuery("activity", ActivityGroups.Key(g.Id)))">
+                @HeatmapPanel.GroupIcon @g.Name
+            </button>
+        }
         @foreach (var a in Tracker.Activities)
         {
             <button type="button" class="chip @(Selected?.Id == a.Id ? "active" : "")" style="--c:@a.Color" @onclick="@(() => SetQuery("activity", a.Id.ToString()))">
@@ -46,6 +52,17 @@
         else
         {
             <HeatmapPanel Tasks="true" From="Range.From" To="Range.To" />
+        }
+    }
+    else if (SelectedGroup is { } group)
+    {
+        if (ByHour)
+        {
+            <WeekHourPanel Group="group" From="Range.From" To="Range.To" />
+        }
+        else
+        {
+            <HeatmapPanel Group="group" From="Range.From" To="Range.To" />
         }
     }
     else if (ByHour)
@@ -97,6 +114,9 @@ else
     private Activity? Selected => Guid.TryParse(ActivityParam, out var id) ? Tracker.GetActivity(id) : null;
 
     private bool TasksSelected => ActivityParam == TasksKey;
+
+    /// <summary>A group chip ("activity=group-&lt;id&gt;"): the entries of its activities together.</summary>
+    private ActivityGroup? SelectedGroup => ActivityGroups.ParseKey(ActivityParam) is { } id ? Tracker.GetGroup(id) : null;
 
     private bool Separate => SeparateParam == "1";
 

@@ -10,6 +10,7 @@ What comes next is in the [roadmap](ROADMAP.md).
 | | |
 |---|---|
 | **Activities** | Name, emoji logo, color. Three kinds: *Check* (done/not done), *Quantity* (value + unit, e.g. 30 min), *Scale* (options with their own color, score and optional emoji, e.g. mood from blue to yellow). |
+| **Groups** | Activities and trackers can belong to a group (Health, Learning, Home…), picked or created in the activity's page. The Activities and Track lists are split by group (activities and entries this week), each foldable; groups are added, renamed and deleted at the bottom of Activities (deleting one keeps its activities). The Calendar filter and the heatmap can show a whole group. |
 | **Periodicity** | Anytime, every day, chosen weekdays, every N days, monthly. Start date and optional deadline. Times per day (e.g. water 8×) with "3 / 8" progress. |
 | **Reminders** | A time per planned activity: if not done by then, a notification. On Android it arrives even when the app is closed; on the web, while the app is open (tab or installed). |
 | **Objectives** | "3× per week", "150 min per week", "500 pages until the deadline"… with progress bars. Limits too: "at most 5 cigarettes a day", where staying under is the success (progress, streaks and heatmap). |
@@ -20,8 +21,8 @@ What comes next is in the [roadmap](ROADMAP.md).
 | **Updates (Android)** | The app offers new versions and installs them in one tap: releases only, or every change merged (dev builds). |
 | **Quick add** | Other activities, objectives and today's log are one tap away under "More for today". Undo in the toast. |
 | **Custom look per entry** | Any entry can override its icon and color (e.g. a special 🎉 day). |
-| **Calendar** | Day / week / month / heatmap views, filter by activity, planned-but-missed markers. Activities can be hidden from the calendar. |
-| **Heatmap** | A view of the Calendar tab. Last 12 months or a given year, for all activities, one activity, or one per activity. Each day takes the color chosen that day (mood option, or the entry's custom color). Streaks and totals. **Hours** switches to a weekday × hour grid of when entries happen (entries at exactly 00:00 count as having no time and are left out). **Tasks** maps the tasks done, on the day and at the hour each was ticked; with an activity selected, its roadmap tasks get a map of their own below its heatmap. |
+| **Calendar** | Day / week / month / heatmap views, filter by activity or group, planned-but-missed markers. Activities can be hidden from the calendar. |
+| **Heatmap** | A view of the Calendar tab. Last 12 months or a given year, for all activities, a group, one activity, or one per activity. Each day takes the color chosen that day (mood option, or the entry's custom color). Streaks and totals. **Hours** switches to a weekday × hour grid of when entries happen (entries at exactly 00:00 count as having no time and are left out). **Tasks** maps the tasks done, on the day and at the hour each was ticked; with an activity selected, its roadmap tasks get a map of their own below its heatmap. |
 | **XP and levels** | Self-motivation, trust-based. The level and a small bar sit in the Today header; a tap shows today's XP, its sources and the rules. See [XP rules](#xp-rules). |
 | **Data** | Stored in the browser (localStorage). JSON export/import for backups and moving between devices. |
 | **Restore points** | Settings → Restore points: the data as it was at the start of each day (daily for a week, weekly for a month), before an import, a restore or "Delete all data", and named checkpoints. Restore asks to confirm and can be undone. Compressed, on this device only, within a fixed size. |

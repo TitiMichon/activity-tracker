@@ -22,11 +22,32 @@
                 <button type="button" class="btn ghost" @onclick="() => Go(View, Tracker.Today)">Today</button>
                 <button type="button" class="icon-btn" aria-label="Next" @onclick="() => Go(View, Shift(1))"><NavIcon Name="next" /></button>
             </div>
-            <select class="input filter" aria-label="Filter by activity" value="@(Filter?.ToString() ?? "")" @onchange="OnFilterChanged">
+            <select class="input filter" aria-label="Filter by activity" value="@FilterValue" @onchange="OnFilterChanged" data-testid="calendar-filter">
                 <option value="">All activities</option>
-                @foreach (var a in Tracker.Activities)
+                @if (Tracker.Groups.Count > 0)
                 {
-                    <option value="@a.Id">@a.Icon @a.Name@(a.HideFromCalendar ? " (hidden)" : "")</option>
+                    <optgroup label="Groups">
+                        @foreach (var g in Tracker.Groups)
+                        {
+                            <option value="@ActivityGroups.Key(g.Id)">🗂️ @g.Name</option>
+                        }
+                    </optgroup>
+                    @foreach (var section in ActivityGroups.Sections(Tracker.Activities, Tracker.Groups))
+                    {
+                        <optgroup label="@(section.Group?.Name ?? "No group")">
+                            @foreach (var a in section.Activities)
+                            {
+                                <option value="@a.Id">@a.Icon @a.Name@(a.HideFromCalendar ? " (hidden)" : "")</option>
+                            }
+                        </optgroup>
+                    }
+                }
+                else
+                {
+                    @foreach (var a in Tracker.Activities)
+                    {
+                        <option value="@a.Id">@a.Icon @a.Name@(a.HideFromCalendar ? " (hidden)" : "")</option>
+                    }
                 }
             </select>
         }
@@ -162,6 +183,11 @@
 
     private Guid? Filter => Guid.TryParse(ActivityParam, out var id) ? id : null;
 
+    /// <summary>The group selected in the filter ("activity=group-&lt;id&gt;"), if it still exists.</summary>
+    private ActivityGroup? GroupFilter => ActivityGroups.ParseKey(ActivityParam) is { } id ? Tracker.GetGroup(id) : null;
+
+    private string FilterValue => GroupFilter is { } g ? ActivityGroups.Key(g.Id) : Filter?.ToString() ?? "";
+
     private string Title => View switch
     {
         "day" => Current.ToString("dddd d MMMM yyyy"),
@@ -189,12 +215,15 @@
 
     /// <summary>
     /// Entries shown on the calendar for a day. Activities marked "hide from calendar" are left out,
-    /// unless the filter explicitly selects one of them.
+    /// unless the filter explicitly selects one of them (selecting their group does not).
     /// </summary>
     private List<Entry> VisibleEntries(DateOnly day) =>
         Tracker.EntriesOn(day, Filter).Where(e => Filter is not null || IsShown(e.ActivityId)).ToList();
 
-    private bool IsShown(Guid activityId) => Tracker.GetActivity(activityId) is { HideFromCalendar: false };
+    private bool IsShown(Guid activityId) => Tracker.GetActivity(activityId) is { } a && IsShown(a);
+
+    private bool IsShown(Activity activity) =>
+        !activity.HideFromCalendar && (GroupFilter is not { } group || activity.GroupId == group.Id);
 
     /// <summary>One badge per activity and look: repeated check-ins (e.g. water) show a count.</summary>
     private List<DayItem> DayItems(DateOnly day)
@@ -221,14 +250,14 @@
 
     /// <summary>Activities planned on a day that are not done yet (fewer entries than "times per day").</summary>
     private IEnumerable<Activity> Missing(DateOnly day, IReadOnlyCollection<Entry> entries) =>
-        Tracker.DueOn(day).Where(a => (Filter is null ? !a.HideFromCalendar : a.Id == Filter) && !DayProgress.Of(a, entries, day).IsDone);
+        Tracker.DueOn(day).Where(a => (Filter is null ? IsShown(a) : a.Id == Filter) && !DayProgress.Of(a, entries, day).IsDone);
 
     private void Go(string view, DateOnly date) =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
         {
             ["view"] = view,
             ["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["activity"] = Filter?.ToString(),
+            ["activity"] = FilterValue is "" ? null : FilterValue,
         }));
 
     private void OnFilterChanged(ChangeEventArgs e) =>
