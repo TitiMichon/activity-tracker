@@ -1,4 +1,5 @@
 using ActivityTracker.UI.Platform;
+using ActivityTracker.UI.Services;
 using Android.App;
 using Android.Content;
 
@@ -46,7 +47,16 @@ public static class ReminderAlarms
         }
 
         Schedule(context, result.Next);
+        if (result.Notifications.Count > 0)
+        {
+            await Log(context).WriteAsync(Core.Services.DiagnosticLevel.Info, "reminders",
+                $"Background check: {result.Notifications.Count} notified, next {result.Next:yyyy-MM-dd HH:mm}");
+        }
     }
+
+    /// <summary>The app's diagnostic log (#88), in the same file the app uses.</summary>
+    internal static IDiagnosticLog Log(Context context) =>
+        new DiagnosticLog(new FileKeyValueStorage(context.FilesDir!.AbsolutePath), TimeProvider.System);
 
     /// <summary>Runs the check off the main thread while keeping the receiver alive until it ends.</summary>
     internal static void RunFromReceiver(BroadcastReceiver receiver, Context? context)
@@ -66,6 +76,7 @@ public static class ReminderAlarms
             catch (Exception ex)
             {
                 Android.Util.Log.Warn("ActivityTracker", $"Reminder check failed: {ex}");
+                await Log(context).WriteAsync(Core.Services.DiagnosticLevel.Warning, "reminders", "Background reminder check failed", ex);
             }
             finally
             {

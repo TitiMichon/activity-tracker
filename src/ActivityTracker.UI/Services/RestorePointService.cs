@@ -10,7 +10,7 @@ namespace ActivityTracker.UI.Services;
 /// (the current data is kept as a point first, so a restore can be undone). Daily points are made by
 /// <see cref="HistoryTrackerStore"/>.
 /// </summary>
-public sealed class RestorePointService(TrackerService tracker, RestorePointStore store)
+public sealed class RestorePointService(TrackerService tracker, RestorePointStore store, IDiagnosticLog? log = null)
 {
     public event Action? Changed;
 
@@ -20,6 +20,7 @@ public sealed class RestorePointService(TrackerService tracker, RestorePointStor
     public async Task<RestorePoint> CreateCheckpointAsync(string? label = null)
     {
         var point = await store.AddAsync(tracker.Export(), RestorePointKind.Manual, tracker.Now, label);
+        log?.Info("restore", "Checkpoint created");
         Changed?.Invoke();
         return point;
     }
@@ -39,6 +40,7 @@ public sealed class RestorePointService(TrackerService tracker, RestorePointStor
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Console.Error.WriteLine($"Restore point before {kind} failed: {ex.Message}");
+            log?.Warn("restore", $"Restore point {kind} failed", ex);
             return null;
         }
     }
@@ -54,6 +56,7 @@ public sealed class RestorePointService(TrackerService tracker, RestorePointStor
         TrackerJson.Deserialize(json); // fails before anything is replaced
         var before = await SaveBeforeAsync(RestorePointKind.BeforeRestore);
         await tracker.ImportAsync(json);
+        log?.Info("restore", "Restored a restore point");
         Changed?.Invoke();
         return before;
     }

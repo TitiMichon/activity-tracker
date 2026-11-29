@@ -66,3 +66,10 @@ public sealed class MemoryKeyValueStorage : IKeyValueStorage
 
     public IReadOnlyCollection<string> Keys => _values.Keys;
 }
+
+public sealed class FakeDeviceDetails : IDeviceDetails
+{
+    public DeviceDescription Description { get; set; } = new("Android 14 (API 34)", "Google Pixel 8");
+
+    public Task<DeviceDescription> DescribeAsync() => Task.FromResult(Description);
+}

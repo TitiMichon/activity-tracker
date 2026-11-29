@@ -15,7 +15,8 @@ public sealed class ReminderService(
     INotificationPlatform notifications,
     IKeyValueStorage storage,
     IReminderScheduler scheduler,
-    TimeProvider time) : IDisposable
+    TimeProvider time,
+    IDiagnosticLog? log = null) : IDisposable
 {
     public const string StorageKey = "activity-tracker:reminded";
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(30);
@@ -23,6 +24,8 @@ public sealed class ReminderService(
     private readonly HashSet<Guid> _sent = [];
     private DateOnly _sentDay;
     private CancellationTokenSource? _loop;
+    private DateTime? _scheduled;
+    private bool _hasScheduled;
 
     /// <summary>"granted", "denied", "default" or "unsupported".</summary>
     public async Task<string> PermissionAsync() => await SafeAsync(notifications.PermissionAsync) ?? "unsupported";
@@ -46,10 +49,21 @@ public sealed class ReminderService(
     /// Plans the next OS reminder check: right away when a reminder is due now (the background check skips the ones
     /// already notified today), otherwise at the next reminder time.
     /// </summary>
-    public Task ScheduleAsync() =>
-        scheduler.ScheduleAsync(tracker.PendingReminders().Count > 0
+    public async Task ScheduleAsync()
+    {
+        var next = tracker.PendingReminders().Count > 0
             ? tracker.Now
-            : ReminderCalculator.Next(tracker.Activities, tracker.Entries, tracker.Now));
+            : ReminderCalculator.Next(tracker.Activities, tracker.Entries, tracker.Now);
+        await scheduler.ScheduleAsync(next);
+
+        // Only when it changes: this runs after every change of the data.
+        if (scheduler.NotifiesInBackground && (!_hasScheduled || next != _scheduled))
+        {
+            _hasScheduled = true;
+            _scheduled = next;
+            log?.Info("reminders", next is { } at ? $"Next reminder check {at:yyyy-MM-dd HH:mm} (local time)" : "No reminder planned");
+        }
+    }
 
     /// <summary>Sends the reminders that are due now. Returns the activities that were reminded.</summary>
     public async Task<IReadOnlyList<Guid>> CheckAsync()
@@ -75,6 +89,7 @@ public sealed class ReminderService(
 
         if (sent.Count > 0)
         {
+            log?.Info("reminders", $"{sent.Count} reminder(s) shown in the app");
             await SafeAsync(() => storage.SetAsync(StorageKey, ReminderLog.Format(_sentDay, _sent)));
         }
 
@@ -115,6 +130,7 @@ public sealed class ReminderService(
         {
             // Background reminders are best effort; the in-app check keeps working.
             Console.Error.WriteLine($"Reminder scheduling failed: {ex.Message}");
+            log?.Warn("reminders", "Reminder scheduling failed", ex);
         }
     }
 
@@ -128,6 +144,7 @@ public sealed class ReminderService(
         {
             // A failed check must not stop future reminders.
             Console.Error.WriteLine($"Reminder check failed: {ex.Message}");
+            log?.Warn("reminders", "Reminder check failed", ex);
         }
     }
 

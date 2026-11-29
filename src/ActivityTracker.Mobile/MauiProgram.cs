@@ -1,6 +1,7 @@
 using ActivityTracker.Mobile.Platform;
 using ActivityTracker.UI;
 using ActivityTracker.UI.Platform;
+using ActivityTracker.UI.Services;
 
 namespace ActivityTracker.Mobile;
 
@@ -18,6 +19,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(PlatformInfo.Android);
         builder.Services.AddSingleton<IKeyValueStorage>(new FileKeyValueStorage(FileSystem.AppDataDirectory));
         builder.Services.AddSingleton<IFileExporter, ShareFileExporter>();
+        builder.Services.AddSingleton<IDeviceDetails, AndroidDeviceDetails>();
         builder.Services.AddSingleton<INotificationPlatform, NativeNotificationPlatform>();
         builder.Services.AddSingleton<IReminderScheduler, AndroidReminderScheduler>();
         builder.Services.AddSingleton<IAppUpdater, AndroidAppUpdater>();
@@ -28,6 +30,8 @@ public static class MauiProgram
         builder.Services.AddBlazorWebViewDeveloperTools();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+        DiagnosticHooks.Install(app.Services.GetRequiredService<IDiagnosticLog>()); // crashes go to Settings → Diagnostics (#88)
+        return app;
     }
 }

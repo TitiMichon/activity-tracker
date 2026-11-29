@@ -3,8 +3,8 @@ window.tracker = {
     storageGet: (key) => localStorage.getItem(key),
     storageSet: (key, value) => localStorage.setItem(key, value),
     storageRemove: (key) => localStorage.removeItem(key),
-    download: (fileName, text) => {
-        const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    download: (fileName, text, type) => {
+        const url = URL.createObjectURL(new Blob([text], { type: type || "application/json" }));
         const a = document.createElement("a");
         a.href = url;
         a.download = fileName;
@@ -13,6 +13,7 @@ window.tracker = {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
+    userAgent: () => navigator.userAgent,
     scrollToEnd: (el) => { if (el) { el.scrollLeft = el.scrollWidth; } },
 
     // ---- Reminders (local notifications, shown while the app is open) ----

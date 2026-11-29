@@ -8,7 +8,7 @@ namespace ActivityTracker.UI.Services;
 /// Looks for a newer version of the app (at start, at most every <see cref="CheckInterval"/>, or on demand)
 /// and installs it through the platform. Does nothing where the platform cannot install updates (web app).
 /// </summary>
-public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, IKeyValueStorage storage, TimeProvider time)
+public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, IKeyValueStorage storage, TimeProvider time, IDiagnosticLog? log = null)
 {
     public const string ChannelKey = "activity-tracker:update-channel";
     public const string LastCheckKey = "activity-tracker:update-last-check";
@@ -99,6 +99,7 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
             Available = AppUpdates.Newest(all, Current, Channel);
             LastCheck = time.GetUtcNow();
             await storage.SetAsync(LastCheckKey, LastCheck.Value.ToString("O", CultureInfo.InvariantCulture));
+            log?.Info("update", $"Check v{CurrentVersion} ({Channel}): {(Available is { } a ? $"v{a.Version} available" : "up to date")}");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
@@ -116,6 +117,8 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
             {
                 Error = ex.Message;
             }
+
+            log?.Warn("update", $"Check v{CurrentVersion} ({Channel}) failed", ex);
         }
         finally
         {
@@ -175,15 +178,18 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
                 Progress = p;
                 Changed?.Invoke();
             }));
+            log?.Info("update", $"Install v{release.Version}: installer opened");
         }
         catch (InstallPermissionNeededException ex)
         {
             Hint = ex.Message;
+            log?.Info("update", $"Install v{release.Version}: permission to install apps needed");
         }
         catch (Exception ex)
         {
             // Network, storage or the platform installer: shown to the user, never allowed to break the page.
             Error = $"The update could not be installed: {ex.Message}";
+            log?.Error("update", $"Install v{release.Version} failed", ex);
         }
         finally
         {

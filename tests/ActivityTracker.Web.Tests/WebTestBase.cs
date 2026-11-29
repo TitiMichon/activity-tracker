@@ -45,6 +45,9 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<BackupService>();
         Services.AddSingleton<RestorePointStore>();
         Services.AddSingleton<RestorePointService>();
+        Diagnostics = new DiagnosticLog(LogStorage, Time);
+        Services.AddSingleton<IDiagnosticLog>(Diagnostics);
+        Services.AddSingleton<IDeviceDetails>(Device);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
@@ -61,6 +64,13 @@ public abstract class WebTestBase : BunitContext
     protected FakeBackupScheduler BackupScheduler { get; } = new();
 
     protected FakeTimeProvider Time { get; }
+
+    /// <summary>The diagnostic log (#88), in its own storage so tests can read what was written.</summary>
+    protected DiagnosticLog Diagnostics { get; }
+
+    protected MemoryKeyValueStorage LogStorage { get; } = new();
+
+    protected FakeDeviceDetails Device { get; } = new();
 
     protected TrackerService Tracker { get; }
 
