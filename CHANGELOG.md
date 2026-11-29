@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-11-30
+
 ### Fixed
 
 - **Updates when api.github.com is blocked**: some phones, DNS filters or ad-blockers block GitHub's API host. The app now falls back to the public releases feed on github.com (the same site the browser downloads from). If GitHub still cannot be reached, Settings → Updates shows what each host answered and where to check the app's network access (#86).
