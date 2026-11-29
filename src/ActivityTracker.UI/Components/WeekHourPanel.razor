@@ -1,10 +1,11 @@
-@* When things happen: entries per weekday × hour of the day, for one activity or all;
+@* When things happen: entries per weekday × hour of the day, for one activity, a group or all;
    with Tasks, the tasks done (all, or the activity's roadmap). *@
 @inherits TrackerComponentBase
 
 @{ var map = Tasks
        ? TaskHeatmap.ByHour(Tracker.Tasks, Activity?.Id, From, To, Tracker.FirstDayOfWeek)
-       : WeekHourBuilder.Build(Activity, Tracker.Entries, From, To, Tracker.FirstDayOfWeek); }
+       : WeekHourBuilder.Build(Activity, Activity is null && Group is { } group ? ActivityGroups.EntriesOf(Tracker.Entries, Tracker.Activities, group.Id) : Tracker.Entries,
+                               From, To, Tracker.FirstDayOfWeek); }
 
 <section class="card heatmap-panel @(Compact ? "compact" : "")" data-testid="@(Tasks ? "task-week-hour-panel" : "week-hour-panel")">
     <div class="heatmap-title">
@@ -17,6 +18,11 @@
         {
             <ActivityBadge Icon="@HeatmapPanel.TaskIcon" Color="var(--accent)" Size="sm" />
             <h2>Tasks</h2>
+        }
+        else if (Group is { } g)
+        {
+            <ActivityBadge Icon="@HeatmapPanel.GroupIcon" Color="var(--accent)" Size="sm" />
+            <h2>@g.Name</h2>
         }
         else
         {
@@ -74,6 +80,9 @@
 
     [Parameter] public bool Compact { get; set; }
 
+    /// <summary>Without <see cref="Activity"/>: the entries of this group's activities only.</summary>
+    [Parameter] public ActivityGroup? Group { get; set; }
+
     /// <summary>Tasks done instead of entries: every task, or the roadmap of <see cref="Activity"/>.</summary>
     [Parameter] public bool Tasks { get; set; }
 
@@ -81,7 +90,7 @@
 
     private string Title => Tasks
         ? (Activity is null ? "Tasks" : $"{Activity.Name} roadmap")
-        : Activity?.Name ?? "All activities";
+        : Activity?.Name ?? Group?.Name ?? "All activities";
 
     private string CountText(int count) =>
         Tasks ? TaskHeatmap.CountText(count) : count == 1 ? "1 entry" : $"{count} entries";

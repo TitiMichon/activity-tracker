@@ -1,4 +1,4 @@
-@* One heatmap of days: an activity's entries (or all), or with Tasks the tasks done (all, or the activity's roadmap). *@
+@* One heatmap of days: an activity's entries (or a group's, or all), or with Tasks the tasks done (all, or the activity's roadmap). *@
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 
@@ -13,6 +13,11 @@
         {
             <ActivityBadge Icon="@TaskIcon" Color="var(--accent)" Size="sm" />
             <h2>Tasks</h2>
+        }
+        else if (Group is { } g)
+        {
+            <ActivityBadge Icon="@GroupIcon" Color="var(--accent)" Size="sm" />
+            <h2>@g.Name</h2>
         }
         else
         {
@@ -65,6 +70,9 @@
     /// <summary>The icon of the "Tasks" heatmap and its chip.</summary>
     public const string TaskIcon = "☑️";
 
+    /// <summary>The icon of a group's heatmap and its chip.</summary>
+    public const string GroupIcon = "🗂️";
+
     [Parameter] public Activity? Activity { get; set; }
 
     [Parameter, EditorRequired] public DateOnly From { get; set; }
@@ -73,16 +81,23 @@
 
     [Parameter] public bool Compact { get; set; }
 
+    /// <summary>Without <see cref="Activity"/>: the entries of this group's activities only (counted like "All activities").</summary>
+    [Parameter] public ActivityGroup? Group { get; set; }
+
     /// <summary>Tasks done instead of entries: every task, or the roadmap of <see cref="Activity"/>.</summary>
     [Parameter] public bool Tasks { get; set; }
 
     private Heatmap Map => Tasks
         ? TaskHeatmap.Build(Tracker.Tasks, Activity?.Id, From, To, Tracker.FirstDayOfWeek)
-        : HeatmapBuilder.Build(Activity, Tracker.Entries, From, To, Tracker.FirstDayOfWeek, Tracker.Today);
+        : HeatmapBuilder.Build(Activity, Entries, From, To, Tracker.FirstDayOfWeek, Tracker.Today);
+
+    private IEnumerable<Entry> Entries => Activity is null && Group is { } g
+        ? ActivityGroups.EntriesOf(Tracker.Entries, Tracker.Activities, g.Id)
+        : Tracker.Entries;
 
     private string Label => Tasks
         ? (Activity is null ? "Tasks heatmap" : $"{Activity.Name} roadmap heatmap")
-        : $"{Activity?.Name ?? "All activities"} heatmap";
+        : $"{Activity?.Name ?? Group?.Name ?? "All activities"} heatmap";
 
     private string FormatValue(HeatmapCell cell) => Tasks ? "" : Activity?.Kind switch
     {
@@ -96,7 +111,8 @@
     {
         if (!Tasks)
         {
-            Nav.NavigateTo($"calendar?view=day&date={date:yyyy-MM-dd}" + (Activity is null ? "" : $"&activity={Activity.Id}"));
+            var filter = Activity?.Id.ToString() ?? (Group is { } g ? ActivityGroups.Key(g.Id) : null);
+            Nav.NavigateTo($"calendar?view=day&date={date:yyyy-MM-dd}" + (filter is null ? "" : $"&activity={filter}"));
         }
     }
 }
