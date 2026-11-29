@@ -35,11 +35,12 @@ public class UserJourneyTests(AppFixture app)
     }
 
     [E2EFact]
-    public async Task App_starts_on_today_with_empty_state()
+    public async Task App_starts_on_today_with_the_mood_tracker_and_no_activities()
     {
         var page = await app.NewPageAsync();
 
         await Expect(page.GetByTestId("today-title")).ToHaveTextAsync(DateTime.Today.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture));
+        await Expect(page.GetByTestId("tracker").Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", "Mood: nothing yet");
         await Expect(page.GetByText("No activities yet.")).ToBeVisibleAsync();
     }
 
@@ -102,12 +103,8 @@ public class UserJourneyTests(AppFixture app)
     [E2EFact]
     public async Task Mood_entry_colors_the_heatmap_with_option_color()
     {
-        var page = await app.NewPageAsync("track");
-        await page.GetByTestId("template-mood").ClickAsync();
-        await Expect(page.GetByTestId("activity-is-tracker")).ToBeCheckedAsync();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
-
-        // Five taps on the tracker circle: Awful → … → Great.
+        // A new app has the Mood tracker: five taps on its circle, Awful → … → Great, colored without an emoji.
+        var page = await app.NewPageAsync();
         var circle = page.GetByTestId("tracker").Locator(".tracker-circle");
         for (var i = 0; i < 5; i++)
         {
@@ -115,11 +112,13 @@ public class UserJourneyTests(AppFixture app)
         }
 
         await Expect(circle).ToHaveAttributeAsync("aria-label", "Mood: Great");
+        await Expect(circle).ToHaveAttributeAsync("style", new Regex("#facc15"));
+        await Expect(circle.Locator(".tracker-icon")).ToHaveCountAsync(0);
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "🙂 Mood" }).ClickAsync();
-        await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("style", new Regex("#16a34a"));
+        await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("style", new Regex("#facc15"));
     }
 
     [E2EFact]
@@ -149,8 +148,9 @@ public class UserJourneyTests(AppFixture app)
         await Expect(row).ToContainTextAsync("Done ✓");
         await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
 
+        // Only the Mood tracker's faded "planned" badge is left: Water is hidden.
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
-        await Expect(page.Locator(".month-day.today .badge")).ToHaveCountAsync(0);
+        await Expect(page.Locator(".month-day.today .badge:not(.faded)")).ToHaveCountAsync(0);
     }
 
     [E2EFact]
@@ -240,7 +240,8 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByTestId("activity-name").FillAsync("Cigarettes");
         await page.GetByTestId("activity-form").Locator("button[type=submit]").ClickAsync();
 
-        var circle = page.GetByTestId("tracker").Locator(".tracker-circle");
+        var cigarettes = page.GetByTestId("tracker").Filter(new() { HasText = "Cigarettes" });
+        var circle = cigarettes.Locator(".tracker-circle");
         await Expect(circle).ToHaveAttributeAsync("aria-label", "Cigarettes: nothing yet");
         await circle.ClickAsync();
         await circle.ClickAsync();
@@ -250,7 +251,7 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-minus").ClickAsync();
         await Expect(circle).ToHaveTextAsync("1");
         await page.ReloadAsync();
-        await Expect(page.GetByTestId("tracker").Locator(".tracker-circle")).ToHaveTextAsync("1");
+        await Expect(cigarettes.Locator(".tracker-circle")).ToHaveTextAsync("1");
     }
 
     [E2EFact]

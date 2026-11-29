@@ -41,7 +41,7 @@
         {
             @foreach (var o in Options.OrderBy(o => o.Score))
             {
-                <span class="legend-option"><span class="hm-cell l4" style="--c:@o.Color"></span>@o.Icon</span>
+                <span class="legend-option"><span class="hm-cell l4" style="--c:@o.Color"></span>@(string.IsNullOrWhiteSpace(o.Icon) ? o.Label : o.Icon)</span>
             }
         }
         else

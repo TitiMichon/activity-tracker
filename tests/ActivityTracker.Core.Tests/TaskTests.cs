@@ -8,7 +8,7 @@ namespace ActivityTracker.Core.Tests;
 
 public class TaskServiceTests
 {
-    private readonly InMemoryTrackerStore _store = new();
+    private readonly InMemoryTrackerStore _store = EmptyStore();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 11, 16, 9, 30, 0, TimeSpan.Zero));
     private readonly TrackerService _sut;
 

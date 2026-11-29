@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Persistence;
 
 namespace ActivityTracker.Core.Tests;
 
@@ -6,6 +7,9 @@ internal static class TestData
 {
     /// <summary>Monday 16 November 2026.</summary>
     public static readonly DateOnly Monday = new(2026, 11, 16);
+
+    /// <summary>Saved data without any activity (a new app would start with the Mood tracker instead).</summary>
+    public static InMemoryTrackerStore EmptyStore() => new(TrackerJson.Serialize(new TrackerData()));
 
     public static Activity Check(string name = "Sport", Frequency frequency = Frequency.None, DateOnly? start = null) => new()
     {

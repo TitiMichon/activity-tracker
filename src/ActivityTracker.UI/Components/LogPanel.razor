@@ -30,7 +30,10 @@ else
                 @foreach (var o in Activity.Options)
                 {
                     <button type="button" class="option-btn" style="--c:@o.Color" aria-label="@o.Label" @onclick="() => LogAsync(optionId: o.Id)">
-                        <span class="option-icon">@o.Icon</span>
+                        @if (!string.IsNullOrWhiteSpace(o.Icon))
+                        {
+                            <span class="option-icon">@o.Icon</span>
+                        }
                         <span>@o.Label</span>
                     </button>
                 }

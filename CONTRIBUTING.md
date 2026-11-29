@@ -44,6 +44,7 @@ Tests use a fixed clock (`FakeTimeProvider`, Monday 16 Nov 2026) so dates are de
 The persisted JSON has a `schemaVersion` (`TrackerData.CurrentSchemaVersion`).
 Adding optional fields needs no change. Any other change bumps the schema version and adds a step to `TrackerMigrations` (it works on the raw JSON, so it can rename or reshape fields), with a test that a backup from the previous version still imports.
 Data is always upgraded automatically, so this is a **minor** version of the app (see [ROADMAP.md](ROADMAP.md#versioning)). Older apps refuse newer data with "Please update the app".
+A one-time change of the content (e.g. new colors for a template's levels) is not a format change: add it to `TrackerUpgrades`. It runs once, and its key is kept in the optional `upgrades` list so the user's later edits stay.
 
 | Schema | App | Change |
 |---|---|---|

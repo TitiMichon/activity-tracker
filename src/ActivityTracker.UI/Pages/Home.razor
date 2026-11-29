@@ -23,11 +23,16 @@
     <div class="today-main">
         <DayList />
 
-        @if (Tracker.ActiveActivities.Count == 0)
+        @if (!Tracker.ActiveActivities.Any(a => !a.IsTracker))
         {
-            <QuickAdd />
+            @* Only trackers, such as the Mood tracker of a new app: invite to create an activity. *@
+            <div class="empty card" data-testid="no-activities">
+                <p>No activities yet.</p>
+                <a class="btn primary" href="activities">Create your first activity</a>
+            </div>
         }
-        else
+
+        @if (Tracker.ActiveActivities.Count > 0)
         {
             <details class="card more-today" data-testid="more-today">
                 <summary>
