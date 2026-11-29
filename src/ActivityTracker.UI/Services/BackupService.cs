@@ -14,9 +14,11 @@ public sealed class BackupService(
     IKeyValueStorage storage,
     IBackupFolder folder,
     IBackupScheduler scheduler,
-    IFileExporter exporter)
+    IFileExporter exporter,
+    IDiagnosticLog? log = null)
 {
-    private readonly BackupRunner _runner = new(storage, folder);
+    private readonly BackupRunner _runner = new(storage, folder, log);
+    private DateTime? _scheduled;
     private bool _started;
 
     public event Action? Changed;
@@ -62,6 +64,7 @@ public sealed class BackupService(
         {
             // Started in the background: a storage problem must not break the app (Settings shows the backup state).
             Console.Error.WriteLine($"Backup check failed: {ex.Message}");
+            log?.Warn("backup", "Backup check at start failed", ex);
         }
     }
 
@@ -86,6 +89,7 @@ public sealed class BackupService(
         var name = BackupPlan.FileName(tracker.Today);
         await exporter.ExportAsync(name, "application/json", tracker.Export());
         await RecordExportAsync(name);
+        log?.Info("backup", $"Backup downloaded / shared: {name}");
     }
 
     /// <summary>An export saved the data elsewhere: it counts as a backup for the reminder.</summary>
@@ -109,6 +113,7 @@ public sealed class BackupService(
         Settings.Folder = choice.Id;
         Settings.FolderName = choice.Name;
         Settings.LastError = null;
+        log?.Info("backup", "Backup folder chosen");
         if (Settings.Frequency == BackupFrequency.Off)
         {
             Settings.Frequency = BackupFrequency.Weekly;
@@ -126,6 +131,7 @@ public sealed class BackupService(
         Settings.Folder = null;
         Settings.FolderName = null;
         Settings.LastError = null;
+        log?.Info("backup", "Backup folder forgotten");
         await SaveAsync();
         await ScheduleAsync();
     }
@@ -134,6 +140,7 @@ public sealed class BackupService(
     {
         await ReloadAsync();
         Settings.Frequency = frequency;
+        log?.Info("backup", $"Automatic backups: {frequency}");
         await SaveAsync();
         await ScheduleAsync();
     }
@@ -163,12 +170,19 @@ public sealed class BackupService(
     {
         try
         {
-            await scheduler.ScheduleAsync(CanWriteToFolder ? BackupPlan.NextRun(Settings, tracker.Now) : null);
+            var next = CanWriteToFolder ? BackupPlan.NextRun(Settings, tracker.Now) : null;
+            await scheduler.ScheduleAsync(next);
+            if (CanWriteToFolder && next != _scheduled)
+            {
+                _scheduled = next;
+                log?.Info("backup", next is { } at ? $"Next automatic backup {at:yyyy-MM-dd HH:mm} (local time)" : "No automatic backup planned");
+            }
         }
         catch (Exception ex)
         {
             // The backup runs the next time the app opens instead.
             Console.Error.WriteLine($"Backup scheduling failed: {ex.Message}");
+            log?.Warn("backup", "Backup scheduling failed", ex);
         }
     }
 }

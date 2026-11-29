@@ -3,6 +3,7 @@
 @inject ReminderService Reminders
 @inject UpdateService Updates
 @inject BackupService Backups
+@inject IDiagnosticLog Log
 
 <div class="app">
     <nav class="nav" aria-label="Main">
@@ -30,7 +31,18 @@
         }
         else
         {
-            @Body
+            <LoggedErrorBoundary @ref="_errors">
+                <ChildContent>@Body</ChildContent>
+                <ErrorContent>
+                    <div class="card error" role="alert" data-testid="page-error">
+                        <h1>Something went wrong</h1>
+                        <p>This page ran into an error. It was written to the diagnostic log (Settings → Diagnostics → Send log).</p>
+                        <div class="actions left">
+                            <button type="button" class="btn primary" @onclick="() => _errors?.Recover()">Try again</button>
+                        </div>
+                    </div>
+                </ErrorContent>
+            </LoggedErrorBoundary>
         }
     </main>
 
@@ -39,11 +51,16 @@
 
 @code {
     private string? _loadError;
+    private ErrorBoundary? _errors;
+
+    // Going to another page leaves the error behind.
+    protected override void OnParametersSet() => _errors?.Recover();
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
+            Log.Info("app", $"Started v{AppInfo.Version}");
             await Tracker.EnsureLoadedAsync();
             Reminders.Start();
             _ = Updates.StartAsync(); // in the background: never delays the app
@@ -52,6 +69,7 @@
         catch (FormatException ex)
         {
             _loadError = ex.Message;
+            Log.Error("app", "The data could not be loaded", ex);
         }
     }
 }

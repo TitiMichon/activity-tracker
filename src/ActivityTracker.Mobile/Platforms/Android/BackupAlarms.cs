@@ -39,7 +39,7 @@ public static class BackupAlarms
     public static async Task RunAsync(Context context)
     {
         var storage = new FileKeyValueStorage(context.FilesDir!.AbsolutePath);
-        var next = await new BackupRunner(storage, new AndroidBackupFolder(context)).RunIfDueAsync(TimeProvider.System.GetLocalNow().DateTime);
+        var next = await new BackupRunner(storage, new AndroidBackupFolder(context), ReminderAlarms.Log(context)).RunIfDueAsync(TimeProvider.System.GetLocalNow().DateTime);
         Schedule(context, next);
     }
 
@@ -61,6 +61,7 @@ public static class BackupAlarms
             catch (Exception ex)
             {
                 Android.Util.Log.Warn("ActivityTracker", $"Backup failed: {ex}");
+                await ReminderAlarms.Log(context).WriteAsync(Core.Services.DiagnosticLevel.Warning, "backup", "Background backup failed", ex);
             }
             finally
             {

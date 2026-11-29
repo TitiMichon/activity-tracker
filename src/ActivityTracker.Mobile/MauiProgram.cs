@@ -1,6 +1,7 @@
 using ActivityTracker.Mobile.Platform;
 using ActivityTracker.UI;
 using ActivityTracker.UI.Platform;
+using ActivityTracker.UI.Services;
 
 namespace ActivityTracker.Mobile;
 
@@ -29,6 +30,8 @@ public static class MauiProgram
         builder.Services.AddBlazorWebViewDeveloperTools();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+        DiagnosticHooks.Install(app.Services.GetRequiredService<IDiagnosticLog>()); // crashes go to Settings → Diagnostics (#88)
+        return app;
     }
 }

@@ -3,6 +3,8 @@ using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Platform;
 using ActivityTracker.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace ActivityTracker.UI;
 
@@ -13,6 +15,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IDiagnosticLog, DiagnosticLog>(); // Settings → Diagnostics (#88)
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, DiagnosticLoggerProvider>());
         services.AddSingleton<KeyValueTrackerStore>();
         services.AddSingleton<RestorePointStore>();
         services.AddSingleton<ITrackerStore, HistoryTrackerStore>(); // daily restore points (#44)
@@ -20,9 +23,15 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TrackerService>();
         services.AddSingleton<ToastService>();
         services.AddSingleton<ReminderService>();
-        services.AddSingleton<IReleaseSource>(_ => new FallbackReleaseSource(
-            new GitHubReleases(GitHubReleases.CreateClient()),
-            new GitHubReleaseFeed(GitHubReleaseFeed.CreateClient())));
+        services.AddSingleton<IReleaseSource>(sp =>
+        {
+            var log = sp.GetRequiredService<IDiagnosticLog>();
+            var api = GitHubReleases.CreateClient();
+            var feed = GitHubReleaseFeed.CreateClient();
+            return new FallbackReleaseSource(
+                new LoggedReleaseSource(new GitHubReleases(api), api.BaseAddress!.Host, log),
+                new LoggedReleaseSource(new GitHubReleaseFeed(feed), feed.BaseAddress!.Host, log));
+        });
         services.AddSingleton<UpdateService>();
         services.AddSingleton<BackupService>();
         return services;

@@ -1,6 +1,7 @@
 using ActivityTracker.Core.Models;
 using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
+using ActivityTracker.UI.Services;
 
 namespace ActivityTracker.UI.Platform;
 
@@ -8,7 +9,7 @@ namespace ActivityTracker.UI.Platform;
 /// Writes backup files to the chosen folder and records the result in the backup settings. Used by the app while it
 /// is open (<see cref="Services.BackupService"/>) and by the OS while it is closed (Android alarm).
 /// </summary>
-public sealed class BackupRunner(IKeyValueStorage storage, IBackupFolder folder)
+public sealed class BackupRunner(IKeyValueStorage storage, IBackupFolder folder, IDiagnosticLog? log = null)
 {
     public const string SettingsKey = "activity-tracker:backup";
 
@@ -35,10 +36,12 @@ public sealed class BackupRunner(IKeyValueStorage storage, IBackupFolder folder)
             settings.LastBackup = now;
             settings.LastFile = name;
             settings.LastError = null;
+            log?.Info("backup", $"Backup written: {name}");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             settings.LastError = ex is BackupFolderException ? ex.Message : $"The backup could not be written: {ex.Message}";
+            log?.Warn("backup", $"Backup {name} failed", ex);
         }
 
         await SaveAsync(settings);
@@ -96,6 +99,7 @@ public sealed class BackupRunner(IKeyValueStorage storage, IBackupFolder folder)
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Old files stay: the backup itself was written.
+            log?.Warn("backup", "Old backups could not be deleted", ex);
         }
     }
 }

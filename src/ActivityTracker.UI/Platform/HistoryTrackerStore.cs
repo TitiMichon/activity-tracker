@@ -1,6 +1,7 @@
 using ActivityTracker.Core.Models;
 using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
+using ActivityTracker.UI.Services;
 
 namespace ActivityTracker.UI.Platform;
 
@@ -8,7 +9,7 @@ namespace ActivityTracker.UI.Platform;
 /// Saves the tracker data like <see cref="KeyValueTrackerStore"/>, and before the first change of each day keeps the
 /// data as it was in a daily restore point (#44): "restore yesterday". A failing restore point never stops the save.
 /// </summary>
-public sealed class HistoryTrackerStore(KeyValueTrackerStore inner, RestorePointStore points, TimeProvider time) : ITrackerStore
+public sealed class HistoryTrackerStore(KeyValueTrackerStore inner, RestorePointStore points, TimeProvider time, IDiagnosticLog? log = null) : ITrackerStore
 {
     private DateOnly _checked;
 
@@ -32,6 +33,7 @@ public sealed class HistoryTrackerStore(KeyValueTrackerStore inner, RestorePoint
                     if (RestorePoints.NeedsDaily(await points.ListAsync(), today))
                     {
                         await points.AddAsync(previous, RestorePointKind.Daily, now);
+                        log?.Info("restore", "Daily restore point saved");
                     }
 
                     _checked = today;
@@ -41,6 +43,7 @@ public sealed class HistoryTrackerStore(KeyValueTrackerStore inner, RestorePoint
             {
                 _checked = today; // tried once today; the data itself must still be saved
                 Console.Error.WriteLine($"Daily restore point failed: {ex.Message}");
+                log?.Warn("restore", "Daily restore point failed", ex);
             }
         }
 
