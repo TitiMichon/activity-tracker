@@ -5,6 +5,7 @@
 @inject ToastService Toasts
 @inject ReminderService Reminders
 @inject BackupService Backups
+@inject RestorePointService History
 
 <PageTitle>Settings · Activity Tracker</PageTitle>
 
@@ -67,6 +68,8 @@
 
 <BackupCard />
 
+<RestorePointsCard />
+
 <section class="card">
     <h2>Your data</h2>
     <p class="muted">
@@ -126,7 +129,10 @@
         try
         {
             using var reader = new StreamReader(e.File.OpenReadStream(MaxImportBytes));
-            await Tracker.ImportAsync(await reader.ReadToEndAsync());
+            var json = await reader.ReadToEndAsync();
+            Core.Persistence.TrackerJson.Deserialize(json); // an invalid file changes nothing
+            await History.SaveBeforeAsync(RestorePointKind.BeforeImport);
+            await Tracker.ImportAsync(json);
             Toasts.Show($"Imported {Tracker.Activities.Count} activities and {Tracker.Entries.Count} entries.");
         }
         catch (Exception ex) when (ex is FormatException or IOException)
@@ -137,6 +143,7 @@
 
     private async Task ClearAsync()
     {
+        await History.SaveBeforeAsync(RestorePointKind.BeforeClear);
         await Tracker.ClearAsync();
         Toasts.Show("All data deleted.");
     }
