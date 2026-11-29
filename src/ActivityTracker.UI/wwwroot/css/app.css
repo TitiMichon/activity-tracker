@@ -166,8 +166,10 @@ textarea.input { resize: vertical; }
     padding: .4rem .9rem; border-radius: 999px; cursor: pointer;
 }
 .segmented button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
-/* Small phones (and wider fonts): tighter buttons so a 4-choice switch never makes the page scroll sideways. */
-.segmented { max-width: 100%; }
+/* Small phones and wide fonts: the switch shrinks (labels shorten with "…") instead of making the page scroll sideways. */
+.segmented { max-width: 100%; min-width: 0; }
+.page-head > .toolbar { max-width: 100%; min-width: 0; }
+.segmented button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 420px) { .segmented button { padding: .4rem .6rem; } }
 .segmented.wide { display: flex; flex-wrap: wrap; margin-bottom: 1rem; }
 .segmented.wide button { flex: 1; }

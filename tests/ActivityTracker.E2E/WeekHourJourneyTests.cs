@@ -25,6 +25,8 @@ public class WeekHourJourneyTests(AppFixture app)
         await Expect(panel.Locator(".wh-grid .hm-cell")).ToHaveCountAsync(7 * 24);
         await Expect(panel.Locator(".wh-grid .hm-cell.l4")).ToHaveCountAsync(1);
 
+        // Wide fonts (the Linux release runner falls back to one) must not make the page scroll either.
+        await page.AddStyleTagAsync(new() { Content = "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }" });
         var wide = await page.EvaluateAsync<string[]>(@"() => {
             const w = document.documentElement.clientWidth;
             return [...document.querySelectorAll('body *')]
