@@ -2,6 +2,7 @@
 @inject TrackerService Tracker
 @inject ReminderService Reminders
 @inject UpdateService Updates
+@inject BackupService Backups
 
 <div class="app">
     <nav class="nav" aria-label="Main">
@@ -46,6 +47,7 @@
             await Tracker.EnsureLoadedAsync();
             Reminders.Start();
             _ = Updates.StartAsync(); // in the background: never delays the app
+            _ = Backups.StartAsync(); // writes the automatic backup when one is due
         }
         catch (FormatException ex)
         {
