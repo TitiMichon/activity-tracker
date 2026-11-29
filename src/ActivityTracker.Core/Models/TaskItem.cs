@@ -54,10 +54,4 @@ public sealed class Subtask
     public string Title { get; set; } = "";
 
     public bool Done { get; set; }
-
-    /// <summary>
-    /// When the subtask was ticked (for its XP); null while open, and for subtasks ticked before v1.6.
-    /// An optional field: older apps ignore it.
-    /// </summary>
-    public DateTime? DoneAt { get; set; }
 }

@@ -5,15 +5,9 @@ namespace ActivityTracker.Core.Services;
 /// <summary>Answers "is this activity planned on that day?".</summary>
 public static class ScheduleCalculator
 {
-    public static bool IsDue(Activity activity, DateOnly date) => !activity.Archived && IsPlanned(activity, date);
-
-    /// <summary>
-    /// Like <see cref="IsDue"/>, archived or not: the history of an archived activity keeps its planned days
-    /// (e.g. for the XP of its streaks).
-    /// </summary>
-    public static bool IsPlanned(Activity activity, DateOnly date)
+    public static bool IsDue(Activity activity, DateOnly date)
     {
-        if (date < activity.StartDate)
+        if (activity.Archived || date < activity.StartDate)
         {
             return false;
         }

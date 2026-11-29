@@ -92,10 +92,9 @@ public static class GoalCalculator
             var (start, _) = PeriodRange(activity, goal.Period, day, firstDay);
             if (start != periodStart)
             {
-                // The first judged day may be in the middle of a period: count what was logged earlier in it.
-                // A later period starts on the day itself, with nothing logged before it.
-                soFar = periodStart is null ? perDay.Where(kv => kv.Key >= start && kv.Key < day).Sum(kv => kv.Value) : 0;
+                // New period, or the first judged day in the middle of one: count what was logged earlier in it.
                 periodStart = start;
+                soFar = perDay.Where(kv => kv.Key >= start && kv.Key < day).Sum(kv => kv.Value);
             }
 
             soFar += perDay.GetValueOrDefault(day);
