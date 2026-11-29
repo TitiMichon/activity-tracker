@@ -40,6 +40,9 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<IAppUpdater>(Updater);
         Services.AddSingleton<IReleaseSource>(Releases);
         Services.AddSingleton<UpdateService>();
+        Services.AddSingleton<IBackupFolder>(BackupFolder);
+        Services.AddSingleton<IBackupScheduler>(BackupScheduler);
+        Services.AddSingleton<BackupService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
@@ -49,6 +52,11 @@ public abstract class WebTestBase : BunitContext
     protected FakeAppUpdater Updater { get; } = new();
 
     protected FakeReleaseSource Releases { get; } = new();
+
+    /// <summary>Not supported by default, like the web app; tests of Android backups turn it on.</summary>
+    protected FakeBackupFolder BackupFolder { get; } = new();
+
+    protected FakeBackupScheduler BackupScheduler { get; } = new();
 
     protected FakeTimeProvider Time { get; }
 
