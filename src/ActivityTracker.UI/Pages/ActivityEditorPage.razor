@@ -73,12 +73,12 @@
         }
         else if (_model.Kind == ActivityKind.Scale)
         {
-            <p class="muted">Each option has its own icon and color, e.g. moods. A higher score means "better" in averages and the heatmap.</p>
+            <p class="muted">Each option has its own color and, if you like, an emoji, e.g. moods. A higher score means "better" in averages and the heatmap.</p>
             <div class="options-editor">
                 @foreach (var o in _model.Options)
                 {
                     <div class="option-edit" style="--c:@o.Color">
-                        <input class="input icon-input" @bind="o.Icon" aria-label="Option icon" maxlength="8" />
+                        <input class="input icon-input" @bind="o.Icon" aria-label="Option icon" placeholder="Emoji" maxlength="8" />
                         <input class="input" @bind="o.Label" aria-label="Option label" placeholder="Label" />
                         <input type="color" @bind="o.Color" aria-label="Option color" />
                         <input class="input score" type="number" step="any" @bind="o.Score" aria-label="Option score" title="Score" />

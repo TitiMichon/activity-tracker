@@ -46,7 +46,11 @@
                     {
                         <button type="button" role="radio" aria-checked="@(o.Id == _optionId ? "true" : "false")"
                                 class="option-btn @(o.Id == _optionId ? "selected" : "")" style="--c:@o.Color" @onclick="() => _optionId = o.Id">
-                            <span class="option-icon">@o.Icon</span><span>@o.Label</span>
+                            @if (!string.IsNullOrWhiteSpace(o.Icon))
+                            {
+                                <span class="option-icon">@o.Icon</span>
+                            }
+                            <span>@o.Label</span>
                         </button>
                     }
                 </div>
@@ -144,7 +148,7 @@
         _color = Entry.Color;
     }
 
-    private string DefaultIcon(Activity a) => a.FindOption(_optionId)?.Icon ?? a.Icon;
+    private string DefaultIcon(Activity a) => EntryAppearance.Icon(a, new Entry { OptionId = _optionId });
 
     private string DefaultColor(Activity a) => a.FindOption(_optionId)?.Color ?? a.Color;
 

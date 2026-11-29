@@ -365,6 +365,7 @@ textarea.input { resize: vertical; }
 .options-editor { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .5rem; }
 .option-edit { display: flex; align-items: center; gap: .4rem; padding: .35rem; border-radius: var(--radius-sm); border-left: 4px solid var(--c); background: var(--surface-2); }
 .option-edit .icon-input { width: 56px; font-size: 1.1rem; }
+.option-edit .icon-input::placeholder { font-size: .7rem; }
 .option-edit .score { width: 70px; }
 .option-edit input[type=color] { width: 40px; height: 36px; border: none; background: none; padding: 0; cursor: pointer; }
 
