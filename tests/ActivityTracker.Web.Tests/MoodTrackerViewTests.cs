@@ -1,0 +1,106 @@
+using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Services;
+using ActivityTracker.UI.Components;
+using ActivityTracker.UI.Pages;
+using Bunit;
+
+namespace ActivityTracker.Web.Tests;
+
+/// <summary>A new app opens with the Mood tracker.</summary>
+public class NewAppTests() : WebTestBase(newApp: true)
+{
+    [Fact]
+    public void Today_shows_the_mood_tracker_and_a_tap_logs_the_first_level()
+    {
+        var cut = Render<TrackerRow>();
+
+        var circle = cut.Find("[data-testid=tracker] .tracker-circle");
+        Assert.Equal("Mood: nothing yet", circle.GetAttribute("aria-label"));
+
+        circle.Click();
+
+        circle = cut.Find("[data-testid=tracker] .tracker-circle");
+        Assert.Equal("Mood: Awful", circle.GetAttribute("aria-label"));
+        Assert.Contains("--fill:#3b82f6", circle.GetAttribute("style"));
+        Assert.Empty(cut.FindAll(".tracker-icon")); // no emoji
+    }
+
+    [Fact]
+    public void Today_still_invites_to_create_an_activity()
+    {
+        var cut = Render<Home>();
+
+        Assert.Single(cut.FindAll("[data-testid=tracker]"));
+        Assert.Contains("Create your first activity", cut.Find("[data-testid=no-activities]").TextContent);
+        Assert.NotNull(cut.Find("[data-testid=more-today]")); // today's log, with the mood
+    }
+
+    [Fact]
+    public void Track_lists_the_mood_tracker_and_activities_stay_empty()
+    {
+        var track = Render<TrackPage>();
+        var activities = Render<ActivitiesPage>();
+
+        Assert.Equal("Mood", Assert.Single(track.FindAll("[data-testid=tracker-list] strong")).TextContent);
+        Assert.Empty(track.FindAll("[data-testid=no-trackers]"));
+        Assert.Empty(activities.FindAll("[data-testid=activity-list]"));
+    }
+}
+
+/// <summary>Mood levels have no emoji by default; one can be added per level.</summary>
+public class MoodLevelViewTests : WebTestBase
+{
+    private Activity Mood() => AddTemplate("mood");
+
+    [Fact]
+    public void Log_panel_shows_the_level_labels_without_an_emoji()
+    {
+        var mood = Mood();
+        mood.FindOption("great")!.Icon = "😄";
+        Sync(Tracker.SaveActivityAsync(mood));
+
+        var cut = Render<LogPanel>(p => p.Add(x => x.Activity, mood));
+
+        var buttons = cut.FindAll(".option-btn");
+        Assert.Equal(["Awful", "Bad", "Okay", "Good", "Great"], buttons.Select(b => b.GetAttribute("aria-label")));
+        Assert.Equal(["😄"], cut.FindAll(".option-icon").Select(i => i.TextContent));
+        Assert.Contains("--c:#3b82f6", buttons[0].GetAttribute("style"));
+    }
+
+    [Fact]
+    public void Entry_editor_choices_have_no_emoji_and_the_default_icon_is_the_activity_logo()
+    {
+        var mood = Mood();
+        var entry = Sync(Tracker.LogAsync(mood.Id, optionId: "good"));
+
+        var cut = Render<EntryEditor>(p => p.Add(x => x.Entry, entry));
+
+        Assert.Equal(5, cut.FindAll("[role=radio]").Count);
+        Assert.Empty(cut.FindAll(".option-icon"));
+        Assert.Contains($"empty = default {mood.Icon}", cut.Markup);
+    }
+
+    [Fact]
+    public void Heatmap_legend_names_the_levels_without_an_emoji()
+    {
+        var mood = Mood();
+        Sync(Tracker.LogAsync(mood.Id, optionId: "great"));
+
+        var cut = Render<HeatmapPanel>(p => p.Add(x => x.Activity, mood).Add(x => x.From, Today).Add(x => x.To, Today));
+
+        Assert.Equal(["Awful", "Bad", "Okay", "Good", "Great"], cut.FindAll(".legend-option").Select(o => o.TextContent.Trim()));
+        Assert.Contains("--c:#facc15", cut.Find(".hm-cell[data-level]").GetAttribute("style"));
+    }
+
+    [Fact]
+    public void Mood_preset_in_the_editor_uses_the_calm_levels()
+    {
+        var cut = Render<ActivityEditorPage>();
+        cut.FindAll(".segmented button").First(b => b.TextContent.Contains("Scale")).Click(); // fills the mood preset
+
+        var icons = cut.FindAll("input[aria-label='Option icon']");
+        Assert.Equal(5, icons.Count);
+        Assert.All(icons, i => Assert.Equal("", i.GetAttribute("value") ?? ""));
+        Assert.Equal(ActivityTemplates.MoodLevels.Select(l => l.Color), cut.FindAll("input[aria-label='Option color']").Select(i => i.GetAttribute("value")));
+    }
+}

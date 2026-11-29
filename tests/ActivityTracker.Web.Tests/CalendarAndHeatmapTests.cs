@@ -123,7 +123,7 @@ public class HeatmapTests : WebTestBase
 
         var cut = Render<HeatmapPanel>(p => p.Add(x => x.Activity, mood).Add(x => x.From, Today).Add(x => x.To, Today));
 
-        Assert.Contains("--c:#dc2626", cut.Find(".hm-cell[data-level]").GetAttribute("style"));
+        Assert.Contains("--c:#3b82f6", cut.Find(".hm-cell[data-level]").GetAttribute("style"));
     }
 
     [Fact]

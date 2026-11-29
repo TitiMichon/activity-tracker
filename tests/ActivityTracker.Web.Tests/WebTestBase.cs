@@ -15,8 +15,10 @@ public abstract class WebTestBase : BunitContext
 {
     protected static readonly DateOnly Today = new(2026, 11, 16);
 
-    protected WebTestBase()
+    /// <param name="newApp">Start like a new app (nothing saved, so with the Mood tracker) instead of saved data without any activity.</param>
+    protected WebTestBase(bool newApp = false)
     {
+        Store = newApp ? new InMemoryTrackerStore() : new InMemoryTrackerStore(TrackerJson.Serialize(new TrackerData()));
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
@@ -41,7 +43,7 @@ public abstract class WebTestBase : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
-    protected InMemoryTrackerStore Store { get; } = new();
+    protected InMemoryTrackerStore Store { get; }
 
     /// <summary>Not supported by default, like the web app; tests of in-app updates turn it on.</summary>
     protected FakeAppUpdater Updater { get; } = new();
