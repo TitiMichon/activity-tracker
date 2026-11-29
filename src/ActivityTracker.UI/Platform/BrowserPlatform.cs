@@ -8,6 +8,8 @@ public sealed class BrowserKeyValueStorage(IJSRuntime js) : IKeyValueStorage
     public async Task<string?> GetAsync(string key) => await js.InvokeAsync<string?>("tracker.storageGet", key);
 
     public async Task SetAsync(string key, string value) => await js.InvokeVoidAsync("tracker.storageSet", key, value);
+
+    public async Task RemoveAsync(string key) => await js.InvokeVoidAsync("tracker.storageRemove", key);
 }
 
 /// <summary>Downloads the file through a temporary link.</summary>

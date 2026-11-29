@@ -20,6 +20,12 @@ public class BackgroundReminderTests
             Values[key] = value;
             return Task.CompletedTask;
         }
+
+        public Task RemoveAsync(string key)
+        {
+            Values.Remove(key);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class RecordingScheduler(bool notifiesInBackground = true) : IReminderScheduler

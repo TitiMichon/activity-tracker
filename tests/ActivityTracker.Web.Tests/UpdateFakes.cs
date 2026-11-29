@@ -57,4 +57,12 @@ public sealed class MemoryKeyValueStorage : IKeyValueStorage
         _values[key] = value;
         return Task.CompletedTask;
     }
+
+    public Task RemoveAsync(string key)
+    {
+        _values.Remove(key);
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyCollection<string> Keys => _values.Keys;
 }
