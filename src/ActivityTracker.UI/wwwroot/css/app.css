@@ -472,11 +472,19 @@ textarea.input { resize: vertical; }
 }
 .todo.done .todo-title > span:first-child, .todo.done .day-activity-name { text-decoration: line-through; color: var(--muted); }
 .todo-tag { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+/* Urgency: overdue rows get a red edge and red badges, due today an orange edge. */
+.todo.overdue, .todo.due-today { box-shadow: inset 3px 0 0 var(--u); padding-left: 3px; }
+.todo.overdue { --u: var(--danger); }
+.todo.due-today { --u: var(--warning); }
 .todo.overdue .todo-tag { color: var(--danger); font-weight: 600; }
+.todo.due-today .todo-tag { color: var(--warning); font-weight: 600; }
 .todo.soon .todo-title > span:first-child + .todo-tag, .todo.soon .todo-chip + .todo-tag { color: var(--warning); font-weight: 600; }
-.todo-plan { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
-.todo-plan label { font-size: .85rem; color: var(--muted); }
-.todo-plan .input { width: auto; }
+.todo-dates { display: flex; flex-direction: column; gap: .5rem; margin-top: .5rem; }
+.todo-date { display: grid; grid-template-columns: 4.5rem auto; align-items: center; gap: .35rem .5rem; }
+.todo-date label { font-size: .85rem; color: var(--muted); }
+.todo-date .input { justify-self: start; width: auto; max-width: 100%; min-height: 36px; }
+.todo-date .chips { grid-column: 2; gap: .3rem; }
+.todo-date .chip { padding: .2rem .65rem; font-size: .85rem; }
 .todo-edit { display: flex; flex-direction: column; gap: .25rem; padding: 0 0 .75rem 2.1rem; }
 .todo-rename { display: flex; flex-direction: column; gap: .25rem; }
 .todo-chip {

@@ -26,7 +26,7 @@
         <ul class="todo-list">
             @foreach (var task in Tasks.Where(t => !t.IsDone))
             {
-                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" State="@(Overdue(task) ? "overdue" : null)" />
+                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" />
             }
             @foreach (var a in Scheduled.Where(a => !IsDone(a)))
             {
@@ -34,7 +34,7 @@
             }
             @foreach (var task in Tasks.Where(t => t.IsDone))
             {
-                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" State="@(Overdue(task) ? "overdue" : null)" />
+                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" />
             }
             @foreach (var a in Scheduled.Where(IsDone))
             {
@@ -62,8 +62,6 @@
     private int DoneCount => Tasks.Count(t => t.IsDone) + Scheduled.Count(IsDone);
 
     private bool IsDone(Activity a) => Tracker.ProgressOn(a, Tracker.Today).IsDone;
-
-    private bool Overdue(TaskItem task) => !task.IsDone && TodayTasks.TimingOf(task, Tracker.Today) == TaskTiming.Overdue;
 
     private RenderFragment ActivityRow(Activity a) => __builder =>
     {
