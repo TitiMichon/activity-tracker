@@ -11,7 +11,7 @@ public sealed class ShareFileExporter : IFileExporter
         await File.WriteAllTextAsync(path, content);
         await MainThread.InvokeOnMainThreadAsync(() => Share.Default.RequestAsync(new ShareFileRequest
         {
-            Title = "Export backup",
+            Title = contentType == "application/json" ? "Export backup" : fileName,
             File = new ShareFile(path, contentType),
         }));
     }

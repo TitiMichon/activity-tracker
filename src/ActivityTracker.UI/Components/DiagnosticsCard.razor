@@ -1,0 +1,78 @@
+@* Settings → Diagnostics (#88): the local log of what happened behind the scenes, to send with a bug report. *@
+@implements IDisposable
+@inject IDiagnosticLog Log
+@inject IFileExporter Exporter
+@inject IDeviceDetails Device
+@inject UpdateService Updates
+@inject TimeProvider Time
+
+<section class="card" data-testid="diagnostics">
+    <h2>Diagnostics</h2>
+    <p class="muted">
+        The app keeps a short log of update checks, backups, reminders and errors on this device, to help find a problem.
+        It holds no activity names, entries or tasks. Send it with your bug report.
+    </p>
+    <p data-testid="diagnostics-count">@(_count == 1 ? "1 entry" : $"{_count} entries") in the log.</p>
+    <div class="actions left">
+        <button type="button" class="btn" data-testid="diagnostics-send" disabled="@_busy" @onclick="SendAsync">Send log</button>
+        <button type="button" class="btn ghost" data-testid="diagnostics-clear" disabled="@(_busy || _count == 0)" @onclick="ClearAsync">Clear log</button>
+    </div>
+    @if (_error is not null)
+    {
+        <p class="error" role="alert" data-testid="diagnostics-error">@_error</p>
+    }
+</section>
+
+@code {
+    private int _count;
+    private bool _busy;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Log.Changed += OnChanged;
+        _count = await Log.CountAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var now = Time.GetUtcNow();
+            var device = await Device.DescribeAsync();
+            var header = new DiagnosticHeader(
+                Updates.CurrentVersion,
+                device.Platform,
+                device.Device,
+                DiagnosticLogFormat.TimeZone(Time.LocalTimeZone, now),
+                Updates.IsSupported ? Updates.Channel.ToString() : "none (the web app updates itself)",
+                now);
+            var report = DiagnosticLogFormat.Report(header, await Log.ReadAsync());
+            await Exporter.ExportAsync(DiagnosticLogFormat.FileName(DateOnly.FromDateTime(Time.GetLocalNow().DateTime)), "text/plain", report);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = $"The log could not be sent: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        await Log.ClearAsync();
+        _count = 0;
+    }
+
+    private void OnChanged() => InvokeAsync(async () =>
+    {
+        _count = await Log.CountAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Log.Changed -= OnChanged;
+}

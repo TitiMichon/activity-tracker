@@ -16,7 +16,17 @@ public sealed class BrowserKeyValueStorage(IJSRuntime js) : IKeyValueStorage
 public sealed class BrowserFileExporter(IJSRuntime js) : IFileExporter
 {
     public async Task ExportAsync(string fileName, string contentType, string content) =>
-        await js.InvokeVoidAsync("tracker.download", fileName, content);
+        await js.InvokeVoidAsync("tracker.download", fileName, content, contentType);
+}
+
+/// <summary>The browser's user agent (it names the browser and the operating system).</summary>
+public sealed class BrowserDeviceDetails(IJSRuntime js) : IDeviceDetails
+{
+    public async Task<DeviceDescription> DescribeAsync()
+    {
+        var agent = await js.InvokeAsync<string?>("tracker.userAgent");
+        return new(string.IsNullOrWhiteSpace(agent) ? "Web" : $"Web: {agent}", null);
+    }
 }
 
 /// <summary>Web Notifications API; only shown while the app is open.</summary>

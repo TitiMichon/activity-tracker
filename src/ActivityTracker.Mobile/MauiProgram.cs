@@ -18,6 +18,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(PlatformInfo.Android);
         builder.Services.AddSingleton<IKeyValueStorage>(new FileKeyValueStorage(FileSystem.AppDataDirectory));
         builder.Services.AddSingleton<IFileExporter, ShareFileExporter>();
+        builder.Services.AddSingleton<IDeviceDetails, AndroidDeviceDetails>();
         builder.Services.AddSingleton<INotificationPlatform, NativeNotificationPlatform>();
         builder.Services.AddSingleton<IReminderScheduler, AndroidReminderScheduler>();
         builder.Services.AddSingleton<IAppUpdater, AndroidAppUpdater>();

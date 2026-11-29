@@ -12,6 +12,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddActivityTracker(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IDiagnosticLog, DiagnosticLog>(); // Settings → Diagnostics (#88)
         services.AddSingleton<KeyValueTrackerStore>();
         services.AddSingleton<RestorePointStore>();
         services.AddSingleton<ITrackerStore, HistoryTrackerStore>(); // daily restore points (#44)
@@ -33,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(PlatformInfo.Browser);
         services.AddSingleton<IKeyValueStorage, BrowserKeyValueStorage>();
         services.AddSingleton<IFileExporter, BrowserFileExporter>();
+        services.AddSingleton<IDeviceDetails, BrowserDeviceDetails>();
         services.AddSingleton<INotificationPlatform, BrowserNotificationPlatform>();
         services.AddSingleton<IReminderScheduler, NoReminderScheduler>();
         services.AddSingleton<IAppUpdater, NoAppUpdater>(); // the service worker updates the web app
