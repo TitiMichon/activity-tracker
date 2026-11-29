@@ -12,7 +12,10 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddActivityTracker(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton<ITrackerStore, KeyValueTrackerStore>();
+        services.AddSingleton<KeyValueTrackerStore>();
+        services.AddSingleton<RestorePointStore>();
+        services.AddSingleton<ITrackerStore, HistoryTrackerStore>(); // daily restore points (#44)
+        services.AddSingleton<RestorePointService>();
         services.AddSingleton<TrackerService>();
         services.AddSingleton<ToastService>();
         services.AddSingleton<ReminderService>();

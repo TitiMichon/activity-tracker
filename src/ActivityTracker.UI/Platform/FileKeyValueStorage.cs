@@ -33,4 +33,10 @@ public sealed class FileKeyValueStorage(string directory) : IKeyValueStorage
         await File.WriteAllTextAsync(temp, value);
         File.Move(temp, path, overwrite: true);
     }
+
+    public Task RemoveAsync(string key)
+    {
+        File.Delete(PathFor(key)); // no error when missing
+        return Task.CompletedTask;
+    }
 }

@@ -6,4 +6,7 @@ public interface IKeyValueStorage
     Task<string?> GetAsync(string key);
 
     Task SetAsync(string key, string value);
+
+    /// <summary>Removes the key; nothing happens when it is not there.</summary>
+    Task RemoveAsync(string key);
 }

@@ -2,6 +2,7 @@
 window.tracker = {
     storageGet: (key) => localStorage.getItem(key),
     storageSet: (key, value) => localStorage.setItem(key, value),
+    storageRemove: (key) => localStorage.removeItem(key),
     download: (fileName, text) => {
         const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
         const a = document.createElement("a");
