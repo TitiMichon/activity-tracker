@@ -20,7 +20,7 @@ What comes next is in the [roadmap](ROADMAP.md).
 | **Quick add** | Other activities, objectives and today's log are one tap away under "More for today". Undo in the toast. |
 | **Custom look per entry** | Any entry can override its icon and color (e.g. a special 🎉 day). |
 | **Calendar** | Day / week / month / heatmap views, filter by activity, planned-but-missed markers. Activities can be hidden from the calendar. |
-| **Heatmap** | A view of the Calendar tab. Last 12 months or a given year, for all activities, one activity, or one per activity. Each day takes the color chosen that day (mood option, or the entry's custom color). Streaks and totals. |
+| **Heatmap** | A view of the Calendar tab. Last 12 months or a given year, for all activities, one activity, or one per activity. Each day takes the color chosen that day (mood option, or the entry's custom color). Streaks and totals. **Hours** switches to a weekday × hour grid of when entries happen (entries at exactly 00:00 count as having no time and are left out). |
 | **Data** | Stored in the browser (localStorage). JSON export/import for backups and moving between devices. |
 
 ## Getting started
