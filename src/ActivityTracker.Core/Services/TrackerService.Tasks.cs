@@ -188,6 +188,7 @@ public sealed partial class TrackerService
         }
 
         subtask.Done = done;
+        subtask.DoneAt = done ? Now : null;
         if (!task.KeepOpenWhenSubtasksDone)
         {
             if (done && SubtaskProgress.AllDone(task))
@@ -258,6 +259,7 @@ public sealed partial class TrackerService
         foreach (var subtask in task.Subtasks)
         {
             subtask.Done = false;
+            subtask.DoneAt = null;
         }
 
         task.DoneAt = null;
