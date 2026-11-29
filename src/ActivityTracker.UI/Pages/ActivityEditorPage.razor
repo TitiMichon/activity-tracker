@@ -38,6 +38,26 @@
             <span>Description <small>(optional)</small></span>
             <input class="input" @bind="_model.Description" />
         </label>
+        <div class="field-row group-row">
+            <label class="field">
+                <span>Group <small>(optional)</small></span>
+                <select class="input" value="@GroupChoice" @onchange="OnGroupChanged" data-testid="activity-group">
+                    <option value="">No group</option>
+                    @foreach (var g in Tracker.Groups)
+                    {
+                        <option value="@g.Id">@g.Name</option>
+                    }
+                    <option value="@NewGroupValue">+ New group…</option>
+                </select>
+            </label>
+            @if (_creatingGroup)
+            {
+                <label class="field">
+                    <span>New group</span>
+                    <input class="input" @bind="_newGroupName" @bind:event="oninput" placeholder="e.g. Health, Learning, Home" data-testid="activity-new-group" />
+                </label>
+            }
+        </div>
         <div class="field">
             <span>Logo</span>
             <IconPicker @bind-Value="_model.Icon" />
@@ -250,6 +270,14 @@
     /// <summary>"?from=today" when opened from the tracker row: saving, cancelling or deleting goes back there.</summary>
     [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
 
+    /// <summary>The value of "+ New group…" in the group picker.</summary>
+    private const string NewGroupValue = "new";
+
+    private bool _creatingGroup;
+    private string _newGroupName = "";
+
+    private string GroupChoice => _creatingGroup ? NewGroupValue : _model?.GroupId is { } id && Tracker.GetGroup(id) is not null ? id.ToString() : "";
+
     private string Back => From == "today" ? "" : _model?.IsTracker == true ? "track" : "activities";
 
     private bool IsNew => Id is null;
@@ -279,8 +307,20 @@
             };
         }
 
+        _creatingGroup = false;
+        _newGroupName = "";
         _hasGoal = _model?.Goal is not null;
         _goal = _model?.Goal ?? new Goal();
+    }
+
+    private void OnGroupChanged(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+        _creatingGroup = value == NewGroupValue;
+        if (!_creatingGroup)
+        {
+            _model!.GroupId = Guid.TryParse(value, out var id) ? id : null;
+        }
     }
 
     private void SetKind(ActivityKind kind)
@@ -340,9 +380,21 @@
         }
 
         _errors = ActivityValidator.Validate(model);
+        if (_creatingGroup && string.IsNullOrWhiteSpace(_newGroupName))
+        {
+            _errors = [.. _errors, "Name the new group, or pick another one."];
+        }
+
         if (_errors.Count > 0)
         {
             return;
+        }
+
+        if (_creatingGroup)
+        {
+            // Created on save only, so that cancelling leaves no empty group behind; an existing name reuses that group.
+            model.GroupId = (await Tracker.AddGroupAsync(_newGroupName)).Id;
+            _creatingGroup = false;
         }
 
         await Tracker.SaveActivityAsync(model);

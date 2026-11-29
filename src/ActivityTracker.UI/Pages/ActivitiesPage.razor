@@ -28,13 +28,10 @@
 }
 else
 {
-    <ul class="activity-list" data-testid="activity-list">
-        @foreach (var a in Items)
-        {
-            <ActivityRow @key="a.Id" Item="a" />
-        }
-    </ul>
+    <GroupedActivityList Items="Items" TestId="activity-list" />
 }
+
+<GroupManager />
 
 @code {
     /// <summary>Planned activities only: trackers have their own page.</summary>
