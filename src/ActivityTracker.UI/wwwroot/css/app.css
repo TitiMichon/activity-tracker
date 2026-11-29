@@ -266,6 +266,8 @@ textarea.input { resize: vertical; }
 .progress { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .progress-fill { height: 100%; border-radius: 999px; background: var(--c); transition: width .3s ease; }
 .goal-foot { font-size: .8rem; margin-top: .25rem; }
+.goal.over .progress-fill { background: var(--danger); }
+.goal.over .goal-numbers, .goal.over .goal-foot { color: var(--danger); }
 
 /* ---------- Calendar ---------- */
 .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: .6rem; }
@@ -336,12 +338,14 @@ textarea.input { resize: vertical; }
 .hm-cell.l2 { background: color-mix(in srgb, var(--c) 55%, var(--heat-empty)); }
 .hm-cell.l3 { background: color-mix(in srgb, var(--c) 78%, var(--heat-empty)); }
 .hm-cell.l4 { background: var(--c); }
+.hm-cell.over { background: var(--danger); } /* over an "at most" limit */
 .hm-cell.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
 .hm-cell:not(.out):hover { outline: 2px solid var(--text); }
 
 .heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: .75rem; margin-top: .5rem; }
 .heatmap-legend .hm-cell { cursor: default; }
 .legend-option { display: inline-flex; align-items: center; gap: 2px; margin-left: .4rem; }
+.legend-gap { width: .6rem; }
 
 /* ---------- Forms: activity editor ---------- */
 .activity-form { display: flex; flex-direction: column; gap: 1rem; }
@@ -509,6 +513,7 @@ textarea.input { resize: vertical; }
     transition: background-color .15s ease;
 }
 .tracker-circle.empty { background: var(--surface); }
+.tracker-circle.over { background: var(--danger); border-color: var(--danger); } /* over its daily limit */
 .tracker-circle.add { border: 2px dashed var(--border); background: var(--surface); color: var(--muted); }
 .tracker-circle.add .nav-icon { width: 20px; height: 20px; }
 .tracker-icon { font-size: 1.5rem; line-height: 1; }

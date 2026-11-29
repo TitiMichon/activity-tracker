@@ -49,7 +49,12 @@ public static class ActivityValidator
             errors.Add("Times per day must be between 1 and 100.");
         }
 
-        if (activity.Goal is { Target: <= 0 })
+        // A limit of 0 ("no cigarettes at all") is a valid objective; a target to reach must be positive.
+        if (activity.Goal is { Direction: GoalDirection.AtMost, Target: < 0 })
+        {
+            errors.Add("Objective limit cannot be negative.");
+        }
+        else if (activity.Goal is { Direction: GoalDirection.AtLeast, Target: <= 0 })
         {
             errors.Add("Objective target must be greater than 0.");
         }

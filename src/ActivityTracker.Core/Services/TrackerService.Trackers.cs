@@ -6,9 +6,13 @@ namespace ActivityTracker.Core.Services;
 /// <param name="Level">The scale option logged today, null if none.</param>
 /// <param name="Total">Number of check-ins, or sum of the values, logged today.</param>
 /// <param name="Target">Daily objective, if the tracker has one.</param>
-public sealed record TrackerValue(ActivityOption? Level, double Total, double? Target)
+/// <param name="IsLimit">The daily objective is a limit ("at most 5 cigarettes"), not a target to reach.</param>
+public sealed record TrackerValue(ActivityOption? Level, double Total, double? Target, bool IsLimit = false)
 {
     public bool IsEmpty => Level is null && Total == 0;
+
+    /// <summary>Today's total went over the daily limit.</summary>
+    public bool IsOver => IsLimit && Target is { } limit && Total > limit;
 }
 
 public sealed partial class TrackerService
@@ -19,12 +23,14 @@ public sealed partial class TrackerService
     public TrackerValue TrackerValueOn(Activity tracker, DateOnly date)
     {
         var entries = EntriesOn(date, tracker.Id).ToList();
-        var target = tracker.Goal is { Period: GoalPeriod.Day } goal ? goal.Target : (double?)null;
+        var daily = tracker.Goal is { Period: GoalPeriod.Day } goal ? goal : null;
+        var target = daily?.Target;
+        var isLimit = daily?.IsLimit == true;
         return tracker.Kind switch
         {
             ActivityKind.Scale => new(tracker.FindOption(entries.LastOrDefault()?.OptionId), 0, null),
-            ActivityKind.Quantity => new(null, entries.Sum(e => e.Value ?? 0), target),
-            _ => new(null, entries.Count, target),
+            ActivityKind.Quantity => new(null, entries.Sum(e => e.Value ?? 0), target, isLimit),
+            _ => new(null, entries.Count, target, isLimit),
         };
     }
 

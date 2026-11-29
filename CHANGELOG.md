@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Limit goals** for things to reduce ("at most 5 cigarettes a day", "at most 2 coffees"): choose *at least* or *at most* in the activity's Objective. Staying under is the success: the objective shows what is still allowed and turns red with ⚠️ once exceeded, a tracker's circle turns red over its daily limit, streaks count the days within the limit (even with nothing logged), and the heatmap is strongest on days with nothing logged, paler near the limit and red over it. Existing objectives stay *at least* (#36).
+
 ### Changed
 
 - **Mood tracker by default, with a calm look**: every new app starts with the Mood tracker, its levels colored from blue (awful) to yellow (great) and without emoji (add one per level in the tracker's settings if you like). A Mood made from the template becomes this tracker when the app opens: its history is kept, and so are colors set on single entries and levels you changed (#68).

@@ -27,7 +27,7 @@
                                 continue;
                             }
 
-                            <button type="button" class="hm-cell l@(cell.Level) @(cell.Date == Today ? "today" : "")"
+                            <button type="button" class="hm-cell l@(cell.Level) @(cell.OverLimit ? "over" : "") @(cell.Date == Today ? "today" : "")"
                                     style="--c:@(cell.Color ?? DefaultColor)" title="@Tooltip(cell)" aria-label="@Tooltip(cell)"
                                     data-level="@cell.Level" @onclick="() => OnDayClick.InvokeAsync(cell.Date)"></button>
                         }
@@ -37,7 +37,18 @@
         </div>
     </div>
     <div class="heatmap-legend muted" aria-hidden="true">
-        @if (Options is { Count: > 0 })
+        @if (Map.IsLimit)
+        {
+            <span class="hm-cell over"></span><text>Over the limit</text>
+            <span class="legend-gap"></span>
+            <text>At the limit</text>
+            @for (var l = 1; l <= HeatmapBuilder.MaxLevel; l++)
+            {
+                <span class="hm-cell l@(l)" style="--c:@DefaultColor"></span>
+            }
+            <text>None</text>
+        }
+        else if (Options is { Count: > 0 })
         {
             @foreach (var o in Options.OrderBy(o => o.Score))
             {
@@ -107,13 +118,14 @@
     private string Tooltip(HeatmapCell cell)
     {
         var text = cell.Date.ToString("ddd d MMM yyyy");
+        var limit = !Map.IsLimit ? "" : cell.OverLimit ? ", over the limit" : cell.Level > 0 ? ", within the limit" : "";
         if (cell.EntryCount == 0)
         {
-            return $"{text}: nothing";
+            return $"{text}: nothing{limit}";
         }
 
         var detail = ValueFormatter?.Invoke(cell);
         var entries = cell.EntryCount == 1 ? "1 entry" : $"{cell.EntryCount} entries";
-        return string.IsNullOrEmpty(detail) ? $"{text}: {entries}" : $"{text}: {entries} ({detail})";
+        return string.IsNullOrEmpty(detail) ? $"{text}: {entries}{limit}" : $"{text}: {entries} ({detail}){limit}";
     }
 }

@@ -9,7 +9,7 @@
         var value = Tracker.TrackerValueOn(t, Tracker.Today);
         var fill = value.Level?.Color ?? (value.IsEmpty ? null : t.Color);
         <div class="tracker" style="--c:@t.Color" data-testid="tracker" @key="t.Id">
-            <button type="button" class="tracker-circle @(value.IsEmpty ? "empty" : "")" style="@(fill is null ? null : $"--fill:{fill}")"
+            <button type="button" class="tracker-circle @(value.IsEmpty ? "empty" : "") @(value.IsOver ? "over" : "")" style="@(fill is null ? null : $"--fill:{fill}")"
                     aria-label="@Label(t, value)" aria-haspopup="menu" aria-expanded="@(_menu == t.Id ? "true" : "false")"
                     @onclick="() => TapAsync(t)" @oncontextmenu="() => _menu = t.Id" @oncontextmenu:preventDefault="true">
                 @Content(t, value)
@@ -70,6 +70,8 @@
     {
         { Level: { } level } => $"{t.Name}: {level.Label}",
         { IsEmpty: true } => $"{t.Name}: nothing yet",
+        { IsOver: true, Target: { } limit } => $"{t.Name}: {Format(value.Total)}, over the limit of {Format(limit)}",
+        { IsLimit: true, Target: { } limit } => $"{t.Name}: {Format(value.Total)} of at most {Format(limit)}",
         { Target: { } target } => $"{t.Name}: {Format(value.Total)} of {Format(target)}",
         _ => $"{t.Name}: {Format(value.Total)}",
     };
