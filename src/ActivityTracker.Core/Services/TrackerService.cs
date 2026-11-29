@@ -38,7 +38,22 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
             return;
         }
 
-        _data = TrackerJson.Deserialize(await store.LoadAsync());
+        var json = await store.LoadAsync();
+        if (_loaded)
+        {
+            return; // loaded by another caller meanwhile: keep its data (and a new app's single Mood tracker)
+        }
+
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            // A new app starts with the Mood tracker, saved so that it keeps its id.
+            _data = ActivityTemplates.NewAppData(Today);
+            _loaded = true;
+            await PersistAsync();
+            return;
+        }
+
+        _data = TrackerJson.Deserialize(json);
         _loaded = true;
         Changed?.Invoke();
     }

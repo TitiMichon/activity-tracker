@@ -18,6 +18,12 @@ public sealed class TrackerData
     public List<Entry> Entries { get; set; } = [];
 
     public List<TaskItem> Tasks { get; set; } = [];
+
+    /// <summary>
+    /// One-time upgrades of the content already applied (see <c>TrackerUpgrades</c>), e.g. <c>mood-tracker</c>.
+    /// An optional field: older apps ignore it, and data without it gets every upgrade once.
+    /// </summary>
+    public List<string> Upgrades { get; set; } = [];
 }
 
 public sealed class TrackerSettings

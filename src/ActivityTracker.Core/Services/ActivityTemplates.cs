@@ -1,10 +1,23 @@
 using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Persistence;
 
 namespace ActivityTracker.Core.Services;
 
 /// <summary>Ready-made activities to get started quickly.</summary>
 public static class ActivityTemplates
 {
+    /// <summary>
+    /// Levels of the Mood tracker, calm colors from blue (bad) to yellow (good) and no emoji: one can be added per level.
+    /// </summary>
+    public static IReadOnlyList<(string Id, string Label, string Color, double Score)> MoodLevels { get; } =
+    [
+        ("awful", "Awful", "#3b82f6", 1),
+        ("bad", "Bad", "#6f9fe0", 2),
+        ("ok", "Okay", "#a8b4c0", 3),
+        ("good", "Good", "#e0cd78", 4),
+        ("great", "Great", "#facc15", 5),
+    ];
+
     public static IReadOnlyList<(string Key, Func<DateOnly, Activity> Create)> All { get; } =
     [
         ("music", start => new Activity
@@ -26,16 +39,9 @@ public static class ActivityTemplates
         }),
         ("mood", start => new Activity
         {
-            Name = "Mood", Icon = "🙂", Color = "#14b8a6", Kind = ActivityKind.Scale, StartDate = start,
+            Name = "Mood", Icon = "🙂", Color = "#14b8a6", Kind = ActivityKind.Scale, StartDate = start, IsTracker = true,
             Schedule = new Schedule { Frequency = Frequency.Daily },
-            Options =
-            [
-                new ActivityOption { Id = "awful", Label = "Awful", Icon = "😫", Color = "#dc2626", Score = 1 },
-                new ActivityOption { Id = "bad", Label = "Bad", Icon = "😕", Color = "#f97316", Score = 2 },
-                new ActivityOption { Id = "ok", Label = "Okay", Icon = "😐", Color = "#eab308", Score = 3 },
-                new ActivityOption { Id = "good", Label = "Good", Icon = "🙂", Color = "#84cc16", Score = 4 },
-                new ActivityOption { Id = "great", Label = "Great", Icon = "😄", Color = "#16a34a", Score = 5 },
-            ],
+            Options = MoodLevels.Select(l => new ActivityOption { Id = l.Id, Label = l.Label, Icon = "", Color = l.Color, Score = l.Score }).ToList(),
         }),
         ("meditation", start => new Activity
         {
@@ -54,4 +60,12 @@ public static class ActivityTemplates
 
     public static Activity Create(string key, DateOnly start) =>
         All.First(t => t.Key == key).Create(start);
+
+    /// <summary>The data of a new app: the Mood tracker, every one-time upgrade already applied.</summary>
+    public static TrackerData NewAppData(DateOnly today)
+    {
+        var data = new TrackerData { Activities = [Create("mood", today)] };
+        data.Upgrades.AddRange(TrackerUpgrades.Keys);
+        return data;
+    }
 }
