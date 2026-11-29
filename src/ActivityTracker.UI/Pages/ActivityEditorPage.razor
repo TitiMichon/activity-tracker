@@ -21,6 +21,12 @@
     <ActivityBadge Icon="@_model.Icon" Color="@_model.Color" Size="lg" />
 </div>
 
+@if (!IsNew && !_model.IsTracker)
+{
+    @* Outside the form: its tasks are saved right away, and their panels have forms of their own. *@
+    <ActivityRoadmap Activity="_model" />
+}
+
 <form class="activity-form" @onsubmit="SaveAsync" @onsubmit:preventDefault data-testid="activity-form">
     <section class="card">
         <h2>General</h2>
@@ -220,7 +226,7 @@
     <div class="actions sticky">
         @if (!IsNew)
         {
-            <ConfirmButton Text="Delete" ConfirmText="Delete it and all its entries?" OnConfirm="DeleteAsync" />
+            <ConfirmButton Text="Delete" ConfirmText="Delete it and all its entries? Its tasks are kept." OnConfirm="DeleteAsync" />
             <button type="button" class="btn ghost" @onclick="ToggleArchiveAsync">@(_model.Archived ? "Unarchive" : "Archive")</button>
         }
         <span class="spacer"></span>

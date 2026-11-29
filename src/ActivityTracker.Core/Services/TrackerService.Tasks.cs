@@ -33,7 +33,7 @@ public sealed partial class TrackerService
         return task;
     }
 
-    /// <summary>Adds or replaces a task (task editor, undo of a deletion).</summary>
+    /// <summary>Adds or replaces a task (an undone deletion goes back to its place with <see cref="RestoreTaskAsync"/>).</summary>
     /// <exception cref="ArgumentException">A title is empty or too long, or there are too many subtasks.</exception>
     /// <exception cref="KeyNotFoundException">The activity does not exist.</exception>
     public async Task SaveTaskAsync(TaskItem task)
@@ -91,9 +91,69 @@ public sealed partial class TrackerService
         await PersistAsync();
     }
 
-    public async Task DeleteTaskAsync(Guid id)
+    /// <summary>Deletes a task.</summary>
+    /// <returns>Its place in the list, to put it back with <see cref="RestoreTaskAsync"/>; -1 if it did not exist.</returns>
+    public async Task<int> DeleteTaskAsync(Guid id)
     {
-        if (_data.Tasks.RemoveAll(t => t.Id == id) > 0)
+        var index = _data.Tasks.FindIndex(t => t.Id == id);
+        if (index >= 0)
+        {
+            _data.Tasks.RemoveAt(index);
+            await PersistAsync();
+        }
+
+        return index;
+    }
+
+    /// <summary>Puts a deleted task back at its place (undo), so it keeps its place in its activity's roadmap.</summary>
+    public async Task RestoreTaskAsync(TaskItem task, int index)
+    {
+        if (GetTask(task.Id) is not null)
+        {
+            return;
+        }
+
+        if (task.ActivityId is { } activityId && GetActivity(activityId) is null)
+        {
+            task.ActivityId = null; // the activity was deleted meanwhile
+        }
+
+        _data.Tasks.Insert(Math.Clamp(index, 0, _data.Tasks.Count), task);
+        await PersistAsync();
+    }
+
+    // ---------- Roadmaps ----------
+
+    /// <summary>The tasks linked to an activity, in roadmap order (see <see cref="Services.Roadmap"/>).</summary>
+    public IReadOnlyList<TaskItem> Roadmap(Guid activityId) => Services.Roadmap.For(_data.Tasks, activityId);
+
+    /// <summary>
+    /// Links a task to an activity (it goes at the end of that activity's roadmap), or unlinks it with null.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The task or the activity does not exist.</exception>
+    public async Task LinkTaskAsync(Guid taskId, Guid? activityId)
+    {
+        var task = RequireTask(taskId);
+        RequireActivityOrNone(activityId);
+        if (task.ActivityId == activityId)
+        {
+            return;
+        }
+
+        task.ActivityId = activityId;
+        if (activityId is not null)
+        {
+            _data.Tasks.Remove(task);
+            _data.Tasks.Add(task);
+        }
+
+        await PersistAsync();
+    }
+
+    /// <summary>Moves a task up (negative <paramref name="offset"/>) or down its activity's roadmap.</summary>
+    public async Task MoveRoadmapTaskAsync(Guid taskId, int offset)
+    {
+        if (Services.Roadmap.Move(_data.Tasks, RequireTask(taskId), offset))
         {
             await PersistAsync();
         }
@@ -219,7 +279,7 @@ public sealed partial class TrackerService
         await PersistAsync();
     }
 
-    /// <summary>Tasks of a deleted activity are kept, without the link.</summary>
+    /// <summary>Tasks of a deleted activity are kept, without the link (an archived activity keeps its tasks linked).</summary>
     private void UnlinkTasks(Guid activityId)
     {
         foreach (var task in _data.Tasks.Where(t => t.ActivityId == activityId))
