@@ -11,7 +11,7 @@ public class WeekHourJourneyTests(AppFixture app)
     public async Task Hours_grid_shows_when_entries_happen_and_fits_a_phone()
     {
         var page = await app.NewPageAsync();
-        await page.SetViewportSizeAsync(360, 780);
+        await page.SetViewportSizeAsync(320, 780);
 
         // A new app has the Mood tracker: one tap logs it now.
         await page.GetByTestId("tracker").Locator(".tracker-circle").ClickAsync();
@@ -25,8 +25,13 @@ public class WeekHourJourneyTests(AppFixture app)
         await Expect(panel.Locator(".wh-grid .hm-cell")).ToHaveCountAsync(7 * 24);
         await Expect(panel.Locator(".wh-grid .hm-cell.l4")).ToHaveCountAsync(1);
 
-        var overflows = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > document.documentElement.clientWidth");
-        Assert.False(overflows);
+        var wide = await page.EvaluateAsync<string[]>(@"() => {
+            const w = document.documentElement.clientWidth;
+            return [...document.querySelectorAll('body *')]
+                .filter(e => e.getBoundingClientRect().right > w + 0.5)
+                .map(e => e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).trim().replace(/\s+/g, '.') : '') + ' ' + Math.round(e.getBoundingClientRect().right) + 'px');
+        }");
+        Assert.True(wide.Length == 0, "Wider than the phone: " + string.Join(", ", wide));
         var cellWidth = await panel.Locator(".wh-grid .hm-cell").First.EvaluateAsync<double>("e => e.getBoundingClientRect().width");
         Assert.True(cellWidth >= 6, $"Cells are {cellWidth}px wide");
     }
