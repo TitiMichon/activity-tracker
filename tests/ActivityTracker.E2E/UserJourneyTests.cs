@@ -230,7 +230,7 @@ public class UserJourneyTests(AppFixture app)
     }
 
     [E2EFact]
-    public async Task Backlog_task_is_planned_for_today_and_sent_back()
+    public async Task Backlog_task_is_planned_sent_back_and_brought_back_by_its_due_date()
     {
         var page = await app.NewPageAsync();
         var input = page.GetByTestId("backlog-add-input");
@@ -244,12 +244,21 @@ public class UserJourneyTests(AppFixture app)
         await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(0);
 
         await page.GetByTestId("backlog-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
-        await page.GetByTestId("task-plan-today").ClickAsync();
+        await page.GetByTestId("task-planned-today").ClickAsync();
         await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(0);
         await Expect(page.GetByTestId("day-task")).ToContainTextAsync("Repair the car");
 
         await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
-        await page.GetByTestId("task-to-backlog").ClickAsync();
+        await page.GetByTestId("task-planned-clear").ClickAsync();
+        await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(1);
+
+        // A deadline today brings it back to Today without planning it, flagged "due today".
+        await page.GetByTestId("backlog-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
+        await page.GetByTestId("task-due-today").ClickAsync();
+        await Expect(page.GetByTestId("day-task")).ToHaveClassAsync(new Regex("due-today"));
+        await Expect(page.GetByTestId("day-task").GetByTestId("task-tag")).ToHaveTextAsync("due today");
+        await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
+        await page.GetByTestId("task-due-clear").ClickAsync();
         await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(1);
 
         // Phone: one column at a time.

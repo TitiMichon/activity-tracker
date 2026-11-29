@@ -1,8 +1,8 @@
-@* One task in a list (Today or the backlog): checkbox, title and badges; tapping the title opens rename, plan, delete and the subtasks. *@
+@* One task in a list (Today or the backlog): checkbox, title and badges; tapping the title opens rename, delete, the dates and the subtasks. *@
 @inject TrackerService Tracker
 @inject ToastService Toasts
 
-<li class="todo @(Item.IsDone ? "done" : "") @State" data-testid="@TestId" @key="Item.Id">
+<li class="todo @(Item.IsDone ? "done" : "") @UrgencyClass" data-testid="@TestId" @key="Item.Id">
     <div class="todo-row">
         <input type="checkbox" class="todo-check" checked="@Item.IsDone" aria-label="Done: @Item.Title" @onchange="OnDoneAsync" />
         <button type="button" class="todo-title" aria-expanded="@(_editing ? "true" : "false")" @onclick="ToggleEdit">
@@ -26,29 +26,15 @@
                 <input class="input" aria-label="Title" maxlength="@TaskItem.MaxTitleLength" @bind="_title" @bind:event="oninput" />
                 <div class="actions left">
                     <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_title)">Save</button>
-                    @if (InBacklog)
-                    {
-                        <button type="button" class="btn" data-testid="task-plan-today" @onclick="() => PlanAsync(Tracker.Today)">Plan for today</button>
-                    }
-                    else if (CanGoBack)
-                    {
-                        <button type="button" class="btn" data-testid="task-to-backlog" @onclick="() => PlanAsync(null)">Back to backlog</button>
-                    }
                     <span class="spacer"></span>
                     <button type="button" class="btn ghost danger-text" data-testid="task-delete" @onclick="DeleteAsync">Delete</button>
                 </div>
             </form>
+            <div class="todo-dates">
+                @DateField("planned", "Planned", "When I intend to do it: puts the task in Today", Item.PlannedDay, PlanAsync)
+                @DateField("due", "Due", "Deadline: in Today on that day, overdue after", Item.DueDate, SetDueAsync)
+            </div>
             <SubtaskList Item="Item" />
-            @if (InBacklog)
-            {
-                <div class="todo-plan">
-                    <label for="plan-@Item.Id">Plan for a day</label>
-                    <input id="plan-@Item.Id" type="date" class="input" data-testid="task-plan-day" min="@Tracker.Today.ToString("yyyy-MM-dd")"
-                           @bind="_day" />
-                    <button type="button" class="btn" data-testid="task-plan-day-button" disabled="@(_day is null)"
-                            @onclick="() => PlanAsync(_day)">Plan</button>
-                </div>
-            }
         </div>
     }
 </li>
@@ -59,28 +45,64 @@
     /// <summary>Badges after the title (nulls are skipped).</summary>
     [Parameter] public IEnumerable<string?> Tags { get; set; } = [];
 
-    /// <summary>Extra CSS class: "overdue" or "soon" color the badges.</summary>
-    [Parameter] public string? State { get; set; }
-
-    /// <summary>Backlog rows offer planning; Today rows offer sending back to the backlog.</summary>
+    /// <summary>Backlog rows confirm a tick with an undo toast (the task leaves the list).</summary>
     [Parameter] public bool InBacklog { get; set; }
 
     [Parameter] public string TestId { get; set; } = "day-task";
 
     private bool _editing;
     private string _title = "";
-    private DateOnly? _day;
 
-    /// <summary>On today's list only because it is planned (a due date would keep it there).</summary>
-    private bool CanGoBack => !Item.IsDone && Item.PlannedDay is not null
-        && TodayTasks.TimingOf(Item, Tracker.Today) is TaskTiming.Planned or TaskTiming.CarriedOver;
+    private static readonly (QuickDay Choice, string Text, string Key)[] QuickChoices =
+    [
+        (QuickDay.Today, "Today", "today"),
+        (QuickDay.Tomorrow, "Tomorrow", "tomorrow"),
+        (QuickDay.NextWeek, "Next week", "next-week"),
+    ];
+
+    /// <summary>"overdue" and "due-today" color the row, "soon" the due badge.</summary>
+    private string? UrgencyClass => TaskDates.Urgency(Item, Tracker.Today) switch
+    {
+        TaskUrgency.Overdue => "overdue",
+        TaskUrgency.DueToday => "due-today",
+        TaskUrgency.Soon => "soon",
+        _ => null,
+    };
 
     private void ToggleEdit()
     {
         _editing = !_editing;
         _title = Item.Title;
-        _day = null;
     }
+
+    /// <summary>A date input with quick choices (today, tomorrow, next week) and "None" when set.</summary>
+    private RenderFragment DateField(string key, string label, string hint, DateOnly? value, Func<DateOnly?, Task> set) => __builder =>
+    {
+        var id = $"{key}-{Item.Id}";
+        <div class="todo-date" data-testid="task-@key">
+            <label for="@id" title="@hint">@label</label>
+            <input id="@id" type="date" class="input" data-testid="task-@key-input" value="@value?.ToString("yyyy-MM-dd")"
+                   @onchange="e => OnDateInputAsync(e, set)" />
+            <div class="chips">
+                @foreach (var (choice, text, slug) in QuickChoices)
+                {
+                    var day = TaskDates.Quick(choice, Tracker.Today, Tracker.FirstDayOfWeek);
+                    <button type="button" class="chip @(value == day ? "active" : "")" data-testid="task-@key-@slug"
+                            aria-pressed="@(value == day ? "true" : "false")" title="@day.ToString("dddd d MMMM")"
+                            @onclick="() => set(day)">@text</button>
+                }
+                @if (value is not null)
+                {
+                    <button type="button" class="chip" data-testid="task-@key-clear" @onclick="() => set(null)">None</button>
+                }
+            </div>
+        </div>
+    };
+
+    private static Task OnDateInputAsync(ChangeEventArgs e, Func<DateOnly?, Task> set) =>
+        DateOnly.TryParseExact(e.Value as string, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? set(day)
+            : set(null); // the input was cleared
 
     private async Task OnDoneAsync(ChangeEventArgs e)
     {
@@ -108,12 +130,30 @@
     {
         var id = Item.Id;
         var before = Item.PlannedDay;
-        _editing = false;
+        if (before == day)
+        {
+            return;
+        }
+
         await Tracker.PlanTaskAsync(id, day);
-        var where = day is not { } d ? "moved to the backlog"
-            : d == Tracker.Today ? "planned for today"
-            : $"planned for {d:ddd d MMM}";
+        var where = day is { } d ? $"planned for {TaskDates.Label(d, Tracker.Today)}"
+            : Tracker.Backlog().Any(t => t.Id == id) ? "moved to the backlog"
+            : "has no planned day";
         Toasts.Show($"“{Item.Title}” {where}", "Undo", () => Tracker.PlanTaskAsync(id, before));
+    }
+
+    private async Task SetDueAsync(DateOnly? day)
+    {
+        var id = Item.Id;
+        var before = Item.DueDate;
+        if (before == day)
+        {
+            return;
+        }
+
+        await Tracker.SetTaskDueDateAsync(id, day);
+        var when = day is { } d ? $"due {TaskDates.Label(d, Tracker.Today)}" : "has no due date";
+        Toasts.Show($"“{Item.Title}” {when}", "Undo", () => Tracker.SetTaskDueDateAsync(id, before));
     }
 
     private async Task DeleteAsync()

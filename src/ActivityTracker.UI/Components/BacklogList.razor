@@ -26,8 +26,7 @@
             @foreach (var task in Tasks)
             {
                 <TaskRow @key="task.Id" Item="task" InBacklog="true" TestId="backlog-task"
-                         Tags="[Backlog.DueTag(task, Tracker.Today), Backlog.PlannedTag(task, Tracker.Today)]"
-                         State="@(Backlog.IsDueSoon(task, Tracker.Today) ? "soon" : null)" />
+                         Tags="[Backlog.DueTag(task, Tracker.Today), Backlog.PlannedTag(task, Tracker.Today)]" />
             }
         </ul>
     }
