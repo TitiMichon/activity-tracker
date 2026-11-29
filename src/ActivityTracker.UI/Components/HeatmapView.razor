@@ -39,11 +39,12 @@ else
 }
 
 @code {
-    [SupplyParameterFromQuery(Name = "activity")] public string? ActivityParam { get; set; }
+    /// <summary>Query values of the calendar page (only routable pages read the query: the Android app does not supply them to other components).</summary>
+    [Parameter] public string? ActivityParam { get; set; }
 
-    [SupplyParameterFromQuery(Name = "range")] public string? RangeParam { get; set; }
+    [Parameter] public string? RangeParam { get; set; }
 
-    [SupplyParameterFromQuery(Name = "separate")] public string? SeparateParam { get; set; }
+    [Parameter] public string? SeparateParam { get; set; }
 
     private Activity? Selected => Guid.TryParse(ActivityParam, out var id) ? Tracker.GetActivity(id) : null;
 

@@ -36,7 +36,7 @@
 @switch (View)
 {
     case "heatmap":
-        <HeatmapView />
+        <HeatmapView ActivityParam="@ActivityParam" RangeParam="@RangeParam" SeparateParam="@SeparateParam" />
         break;
 
     case "month":
@@ -148,6 +148,10 @@
     [SupplyParameterFromQuery(Name = "date")] public string? DateParam { get; set; }
 
     [SupplyParameterFromQuery(Name = "activity")] public string? ActivityParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "range")] public string? RangeParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "separate")] public string? SeparateParam { get; set; }
 
     private string View => ViewParam is "day" or "week" or "heatmap" ? ViewParam : "month";
 
