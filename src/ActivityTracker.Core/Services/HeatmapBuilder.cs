@@ -8,9 +8,14 @@ namespace ActivityTracker.Core.Services;
 /// Null for the "all activities" heatmap.
 /// </param>
 /// <param name="InRange">False for padding cells outside the requested range.</param>
-public sealed record HeatmapCell(DateOnly Date, double Value, int Level, string? Color, bool InRange, int EntryCount);
+/// <param name="OverLimit">For an "at most" goal: the limit was exceeded that day (shown as a warning).</param>
+public sealed record HeatmapCell(DateOnly Date, double Value, int Level, string? Color, bool InRange, int EntryCount, bool OverLimit = false);
 
-public sealed record Heatmap(DateOnly From, DateOnly To, IReadOnlyList<HeatmapCell[]> Weeks, double Max)
+/// <param name="IsLimit">
+/// The activity has an "at most" goal: the level tells how well the day stayed within the limit
+/// (4 = nothing logged, 1 = right at the limit) and days over it are flagged with <see cref="HeatmapCell.OverLimit"/>.
+/// </param>
+public sealed record Heatmap(DateOnly From, DateOnly To, IReadOnlyList<HeatmapCell[]> Weeks, double Max, bool IsLimit = false)
 {
     public IEnumerable<HeatmapCell> Cells => Weeks.SelectMany(w => w).Where(c => c.InRange);
 
@@ -25,8 +30,13 @@ public static class HeatmapBuilder
     public const int MaxLevel = 4;
 
     /// <param name="activity">Null means "all activities" (value = number of entries).</param>
-    public static Heatmap Build(Activity? activity, IEnumerable<Entry> entries, DateOnly from, DateOnly to, DayOfWeek firstDay)
+    /// <param name="today">With an "at most" goal, days after it are not judged yet (left empty).</param>
+    public static Heatmap Build(Activity? activity, IEnumerable<Entry> entries, DateOnly from, DateOnly to, DayOfWeek firstDay, DateOnly? today = null)
     {
+        entries = entries as IReadOnlyCollection<Entry> ?? entries.ToList();
+        var limit = activity is { Goal: { IsLimit: true } goal, Kind: not ActivityKind.Scale }
+            ? GoalCalculator.LimitDays(activity, entries, from, today is { } t && t < to ? t : to, firstDay).ToDictionary(d => d.Date)
+            : null;
         var byDay = entries
             .Where(e => activity is null || e.ActivityId == activity.Id)
             .Where(e => e.Date >= from && e.Date <= to)
@@ -46,12 +56,31 @@ public static class HeatmapBuilder
                 var dayEntries = byDay.GetValueOrDefault(date);
                 var value = values.GetValueOrDefault(date);
                 var color = activity is null ? null : DayColor(activity, dayEntries);
-                var level = activity?.Kind == ActivityKind.Scale && dayEntries is not null ? MaxLevel : Level(value, max);
-                return new HeatmapCell(date, value, inRange ? level : 0, color, inRange, inRange ? dayEntries?.Count ?? 0 : 0);
+                var judged = limit?.GetValueOrDefault(date);
+                var level = limit is not null ? (judged is null ? 0 : LimitLevel(judged, activity!.Goal!.Target))
+                    : activity?.Kind == ActivityKind.Scale && dayEntries is not null ? MaxLevel
+                    : Level(value, max);
+                var over = inRange && judged is { Within: false };
+                return new HeatmapCell(date, value, inRange ? level : 0, color, inRange, inRange ? dayEntries?.Count ?? 0 : 0, over);
             }).ToArray());
         }
 
-        return new Heatmap(from, to, weeks, max);
+        return new Heatmap(from, to, weeks, max, limit is not null);
+    }
+
+    /// <summary>
+    /// Level of a day judged against an "at most" goal: the further under the limit, the stronger
+    /// (4 when nothing was logged, 1 right at the limit); a day over the limit is at full strength (and flagged).
+    /// </summary>
+    public static int LimitLevel(LimitDay day, double target)
+    {
+        if (!day.Within || day.SoFar <= 0)
+        {
+            return MaxLevel;
+        }
+
+        var left = target <= 0 ? 0 : 1 - (day.SoFar / target);
+        return Math.Clamp((int)Math.Ceiling(left * MaxLevel), 1, MaxLevel);
     }
 
     /// <summary>

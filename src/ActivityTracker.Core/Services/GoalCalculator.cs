@@ -2,14 +2,31 @@ using ActivityTracker.Core.Models;
 
 namespace ActivityTracker.Core.Services;
 
-public sealed record GoalProgress(DateOnly Start, DateOnly End, double Current, double Target)
+/// <param name="Direction">"At least" (reach the target) or "at most" (stay within it).</param>
+public sealed record GoalProgress(DateOnly Start, DateOnly End, double Current, double Target, GoalDirection Direction = GoalDirection.AtLeast)
 {
-    public double Ratio => Target <= 0 ? 0 : Math.Min(1, Current / Target);
+    public bool IsLimit => Direction == GoalDirection.AtMost;
 
-    public bool IsMet => Current >= Target;
+    /// <summary>How full the bar is: the share of the target reached, or of the allowance used for a limit. Capped at 1.</summary>
+    public double Ratio => Target <= 0 ? (IsLimit && Current > 0 ? 1 : 0) : Math.Min(1, Current / Target);
 
+    /// <summary>Target reached, or (for a limit) still within it.</summary>
+    public bool IsMet => IsLimit ? Current <= Target : Current >= Target;
+
+    /// <summary>A limit that has been exceeded.</summary>
+    public bool IsOver => IsLimit && Current > Target;
+
+    /// <summary>Still to do to reach the target, or still allowed before reaching the limit.</summary>
     public double Remaining => Math.Max(0, Target - Current);
+
+    /// <summary>How far above the limit (0 when within it or for an "at least" goal).</summary>
+    public double Excess => IsOver ? Current - Target : 0;
 }
+
+/// <summary>A day judged against an "at most" goal.</summary>
+/// <param name="SoFar">Measured in the goal's period from its start up to this day included.</param>
+/// <param name="Within">True when <paramref name="SoFar"/> stays within the limit: the day is a success.</param>
+public sealed record LimitDay(DateOnly Date, double SoFar, bool Within);
 
 /// <summary>Computes objective progress for the period containing a given date.</summary>
 public static class GoalCalculator
@@ -39,7 +56,52 @@ public static class GoalCalculator
 
         var (start, end) = PeriodRange(activity, goal.Period, date, firstDay);
         var inPeriod = allEntries.Where(e => e.ActivityId == activity.Id && e.Date >= start && e.Date <= end);
-        return new GoalProgress(start, end, Measure(activity, goal.Metric, inPeriod), goal.Target);
+        return new GoalProgress(start, end, Measure(activity, goal.Metric, inPeriod), goal.Target, goal.Direction);
+    }
+
+    /// <summary>
+    /// Judges each day from <paramref name="from"/> to <paramref name="to"/> against an "at most" goal: a day is within
+    /// the limit when what was logged in its period so far (that day for a daily limit, the week up to that day for a
+    /// weekly one…) does not exceed the target. Only days from the start date up to the deadline are judged, every
+    /// day whatever the schedule: a limit applies every day.
+    /// </summary>
+    /// <returns>The judged days in order; empty when the activity has no "at most" goal.</returns>
+    public static IReadOnlyList<LimitDay> LimitDays(Activity activity, IEnumerable<Entry> entries, DateOnly from, DateOnly to, DayOfWeek firstDay)
+    {
+        if (activity.Goal is not { IsLimit: true } goal)
+        {
+            return [];
+        }
+
+        var first = from > activity.StartDate ? from : activity.StartDate;
+        var last = activity.Deadline is { } deadline && deadline < to ? deadline : to;
+        var days = new List<LimitDay>();
+        if (first > last)
+        {
+            return days;
+        }
+
+        var perDay = entries.Where(e => e.ActivityId == activity.Id)
+            .GroupBy(e => e.Date)
+            .ToDictionary(g => g.Key, g => Measure(activity, goal.Metric, g));
+
+        DateOnly? periodStart = null;
+        double soFar = 0;
+        for (var day = first; day <= last; day = day.AddDays(1))
+        {
+            var (start, _) = PeriodRange(activity, goal.Period, day, firstDay);
+            if (start != periodStart)
+            {
+                // New period, or the first judged day in the middle of one: count what was logged earlier in it.
+                periodStart = start;
+                soFar = perDay.Where(kv => kv.Key >= start && kv.Key < day).Sum(kv => kv.Value);
+            }
+
+            soFar += perDay.GetValueOrDefault(day);
+            days.Add(new LimitDay(day, soFar, soFar <= goal.Target));
+        }
+
+        return days;
     }
 
     public static string Describe(Activity activity)
@@ -60,6 +122,6 @@ public static class GoalCalculator
             GoalPeriod.Year => "per year",
             _ => activity.Deadline is { } d ? $"by {d:yyyy-MM-dd}" : "in total",
         };
-        return $"{what} {when}";
+        return goal.IsLimit ? $"at most {what} {when}" : $"{what} {when}";
     }
 }
