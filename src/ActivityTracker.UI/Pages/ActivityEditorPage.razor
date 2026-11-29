@@ -173,7 +173,14 @@
         {
             <div class="field-row goal-row">
                 <label class="field">
-                    <span>Target</span>
+                    <span>Goal</span>
+                    <select class="input" @bind="_goal.Direction" data-testid="goal-direction">
+                        <option value="@GoalDirection.AtLeast">at least (reach it)</option>
+                        <option value="@GoalDirection.AtMost">at most (stay under)</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>@(_goal.IsLimit ? "Limit" : "Target")</span>
                     <input class="input" type="number" min="0" step="any" @bind="_goal.Target" data-testid="goal-target" />
                 </label>
                 @if (_model.Kind == ActivityKind.Quantity)
@@ -188,7 +195,7 @@
                 }
                 <label class="field">
                     <span>Per</span>
-                    <select class="input" @bind="_goal.Period">
+                    <select class="input" @bind="_goal.Period" data-testid="goal-period">
                         <option value="@GoalPeriod.Day">day</option>
                         <option value="@GoalPeriod.Week">week</option>
                         <option value="@GoalPeriod.Month">month</option>

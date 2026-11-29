@@ -1,10 +1,10 @@
 @if (Progress is { } p)
 {
-    <div class="goal" style="--c:@Activity.Color" data-testid="goal">
+    <div class="goal @(p.IsOver ? "over" : "")" style="--c:@Activity.Color" data-testid="goal">
         <div class="goal-head">
             <ActivityBadge Icon="@Activity.Icon" Color="@Activity.Color" Size="sm" />
             <span class="goal-name">@Activity.Name</span>
-            <span class="goal-numbers">@Format(p.Current) / @Format(p.Target) @Unit @(p.IsMet ? "✅" : "")</span>
+            <span class="goal-numbers">@Format(p.Current) / @Format(p.Target) @Unit @Mark(p)</span>
         </div>
         <div class="progress" role="progressbar" aria-label="@Activity.Name objective" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)(p.Ratio * 100))">
             <div class="progress-fill" style="width:@((p.Ratio * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></div>
@@ -26,24 +26,37 @@
 
     private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
+    private bool Ended(GoalProgress p) => p.End < Today;
+
+    /// <summary>✅ once reached; for a limit, ⚠️ as soon as it is exceeded and ✅ once the period ended within it.</summary>
+    private string Mark(GoalProgress p) => p.IsLimit
+        ? p.IsOver ? "⚠️" : Ended(p) ? "✅" : ""
+        : p.IsMet ? "✅" : "";
+
     private string PeriodText(GoalProgress p)
     {
+        if (p.IsLimit)
+        {
+            if (p.IsOver)
+            {
+                return $"over the limit by {Format(p.Excess)}";
+            }
+
+            return Ended(p) ? "objective reached" : $"{Format(p.Remaining)} more allowed · {DaysLeft(p)}";
+        }
+
         if (p.IsMet)
         {
             return "objective reached";
         }
 
-        var daysLeft = p.End.DayNumber - Today.DayNumber;
-        if (daysLeft < 0)
-        {
-            return "period ended";
-        }
-
-        return daysLeft switch
-        {
-            0 => "last day",
-            1 => "1 day left",
-            _ => $"{daysLeft} days left",
-        };
+        return Ended(p) ? "period ended" : DaysLeft(p);
     }
+
+    private string DaysLeft(GoalProgress p) => (p.End.DayNumber - Today.DayNumber) switch
+    {
+        0 => "last day",
+        1 => "1 day left",
+        var n => $"{n} days left",
+    };
 }
