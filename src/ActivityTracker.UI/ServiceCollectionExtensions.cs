@@ -19,7 +19,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TrackerService>();
         services.AddSingleton<ToastService>();
         services.AddSingleton<ReminderService>();
-        services.AddSingleton<IReleaseSource>(_ => new GitHubReleases(GitHubReleases.CreateClient()));
+        services.AddSingleton<IReleaseSource>(_ => new FallbackReleaseSource(
+            new GitHubReleases(GitHubReleases.CreateClient()),
+            new GitHubReleaseFeed(GitHubReleaseFeed.CreateClient())));
         services.AddSingleton<UpdateService>();
         services.AddSingleton<BackupService>();
         return services;

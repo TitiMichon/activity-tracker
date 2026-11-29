@@ -99,6 +99,18 @@ public class UpdateServiceTests : WebTestBase
     }
 
     [Fact]
+    public async Task When_github_cannot_be_reached_at_all_both_answers_and_the_phone_settings_are_shown()
+    {
+        Releases.Failure = new GitHubUnreachableException("api.github.com: Unable to resolve host · github.com: Unable to resolve host", new IOException("Unable to resolve host"));
+
+        await _sut.CheckAsync();
+
+        Assert.Equal(UpdateService.UnreachableMessage, _sut.Error);
+        Assert.Contains("Apps → Activity Tracker", _sut.Error);
+        Assert.Equal("api.github.com: Unable to resolve host · github.com: Unable to resolve host", _sut.ErrorDetail);
+    }
+
+    [Fact]
     public async Task Rate_limit_message_is_shown()
     {
         Releases.Failure = new HttpRequestException("GitHub limits how often updates can be checked. Try again in an hour.", null, HttpStatusCode.Forbidden);

@@ -14,6 +14,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Automatic backups**: Settings → Backups. In the Android app, choose a folder (phone storage, Downloads, or a cloud folder the system picker offers) and a backup file is written there every day or every week, even when the app is closed; the last 8 are kept. In the browser, which cannot save files on its own, the same schedule is a reminder with a one-tap download. Either way, Settings reminds you when the last backup is old (or there was none), and backup files are normal exports that Import backup restores (#45).
 - **Restore points**: Settings → Restore points goes back to an earlier version of your data ("restore yesterday"). The app keeps the data as it was before the first change of each day (every day for a week, then one a week for a month) and before an import, a restore or "Delete all data"; **Create restore point** adds a named checkpoint (the last 10 are kept). Restoring asks to confirm and can be undone. Restore points are compressed and stay on this device, within a fixed size (#44).
 
+## [1.3.3] - 2026-11-30
+
+### Fixed
+
+- **Updates when api.github.com is blocked**: some phones, DNS filters or ad-blockers block GitHub's API host. The app now falls back to the public releases feed on github.com (the same site the browser downloads from). If GitHub still cannot be reached, Settings → Updates shows what each host answered and where to check the app's network access (#86).
+
 ## [1.3.2] - 2026-11-29
 
 ### Fixed
