@@ -1,8 +1,13 @@
-@* The heatmap view of Calendar: a year of one activity (or all), or one small map per activity. *@
+@* The heatmap view of Calendar: a year of one activity (or all), or one small map per activity;
+   by days (GitHub-style) or by weekday × hour ("when do things happen"). *@
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 
 <div class="toolbar heatmap-toolbar">
+    <div class="segmented" role="group" aria-label="Grid">
+        <button type="button" class="@(ByHour ? "" : "active")" aria-pressed="@(ByHour ? "false" : "true")" @onclick="@(() => SetQuery("grid", null))">Days</button>
+        <button type="button" class="@(ByHour ? "active" : "")" aria-pressed="@(ByHour ? "true" : "false")" @onclick="@(() => SetQuery("grid", "hours"))">Hours</button>
+    </div>
     <select class="input" aria-label="Period" value="@RangeKey" @onchange="@(e => SetQuery("range", e.Value?.ToString()))">
         <option value="12m">Last 12 months</option>
         @foreach (var y in Years)
@@ -28,13 +33,27 @@
         }
     </div>
 
-    <HeatmapPanel Activity="Selected" From="Range.From" To="Range.To" />
+    @if (ByHour)
+    {
+        <WeekHourPanel Activity="Selected" From="Range.From" To="Range.To" />
+    }
+    else
+    {
+        <HeatmapPanel Activity="Selected" From="Range.From" To="Range.To" />
+    }
 }
 else
 {
     @foreach (var a in Tracker.ActiveActivities)
     {
-        <HeatmapPanel Activity="a" From="Range.From" To="Range.To" Compact="true" />
+        if (ByHour)
+        {
+            <WeekHourPanel Activity="a" From="Range.From" To="Range.To" Compact="true" />
+        }
+        else
+        {
+            <HeatmapPanel Activity="a" From="Range.From" To="Range.To" Compact="true" />
+        }
     }
 }
 
@@ -46,9 +65,14 @@ else
 
     [Parameter] public string? SeparateParam { get; set; }
 
+    /// <summary>"hours" shows the weekday × hour grid instead of the days.</summary>
+    [Parameter] public string? GridParam { get; set; }
+
     private Activity? Selected => Guid.TryParse(ActivityParam, out var id) ? Tracker.GetActivity(id) : null;
 
     private bool Separate => SeparateParam == "1";
+
+    private bool ByHour => GridParam == "hours";
 
     private string RangeKey => int.TryParse(RangeParam, out _) ? RangeParam! : "12m";
 

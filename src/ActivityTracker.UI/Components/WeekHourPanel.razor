@@ -1,0 +1,73 @@
+@* When things happen: entries per weekday × hour of the day, for one activity or all. *@
+@inherits TrackerComponentBase
+
+@{ var map = WeekHourBuilder.Build(Activity, Tracker.Entries, From, To, Tracker.FirstDayOfWeek); }
+
+<section class="card heatmap-panel @(Compact ? "compact" : "")" data-testid="week-hour-panel">
+    <div class="heatmap-title">
+        @if (Activity is { } a)
+        {
+            <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
+            <h2>@a.Name</h2>
+        }
+        else
+        {
+            <h2>All activities</h2>
+        }
+    </div>
+
+    <div class="stats">
+        <div class="stat"><span class="stat-value" data-testid="stat-timed-entries">@map.TotalEntries</span><span class="stat-label">entries</span></div>
+        @if (map.Peak is { } peak)
+        {
+            <div class="stat"><span class="stat-value" data-testid="stat-busiest-time">@WeekHourBuilder.SlotLabel(peak)</span><span class="stat-label">busiest hour</span></div>
+            <div class="stat"><span class="stat-value" data-testid="stat-busiest-day">@map.BusiestDay</span><span class="stat-label">busiest day</span></div>
+        }
+    </div>
+
+    <div class="week-hour" data-testid="week-hour">
+        <div class="wh-grid" role="group" aria-label="@($"{Activity?.Name ?? "All activities"} by weekday and hour")">
+            <span class="wh-corner" aria-hidden="true"></span>
+            @for (var h = 0; h < WeekHourBuilder.Hours; h += 3)
+            {
+                <span class="wh-hour" aria-hidden="true">@h</span>
+            }
+            @foreach (var row in map.Days)
+            {
+                <span class="wh-day" aria-hidden="true">@row[0].Day.ToString()[..3]</span>
+                @foreach (var cell in row)
+                {
+                    <span class="hm-cell l@(cell.Level)" role="img" style="--c:@Color" title="@Tooltip(cell)" aria-label="@Tooltip(cell)"
+                          data-day="@cell.Day" data-hour="@cell.Hour" data-level="@cell.Level"></span>
+                }
+            }
+        </div>
+        <div class="heatmap-legend muted" aria-hidden="true">
+            <text>Less</text>
+            @for (var l = 0; l <= HeatmapBuilder.MaxLevel; l++)
+            {
+                <span class="hm-cell l@(l)" style="--c:@Color"></span>
+            }
+            <text>More</text>
+        </div>
+        @if (map.Untimed > 0)
+        {
+            <p class="wh-untimed muted" data-testid="untimed">Not shown: @(map.Untimed == 1 ? "1 entry" : $"{map.Untimed} entries") without a time of day (logged at 00:00).</p>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public Activity? Activity { get; set; }
+
+    [Parameter, EditorRequired] public DateOnly From { get; set; }
+
+    [Parameter, EditorRequired] public DateOnly To { get; set; }
+
+    [Parameter] public bool Compact { get; set; }
+
+    private string Color => Activity?.Color ?? "var(--accent)";
+
+    private static string Tooltip(WeekHourCell cell) =>
+        $"{WeekHourBuilder.SlotLabel(cell)}: {cell.Count switch { 0 => "nothing", 1 => "1 entry", var n => $"{n} entries" }}";
+}

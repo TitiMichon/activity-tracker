@@ -347,6 +347,14 @@ textarea.input { resize: vertical; }
 .legend-option { display: inline-flex; align-items: center; gap: 2px; margin-left: .4rem; }
 .legend-gap { width: .6rem; }
 
+/* Weekday x hour grid: 24 flexible columns, so it fits a phone without scrolling. */
+.wh-grid { display: grid; grid-template-columns: 2rem repeat(24, minmax(0, 1fr)); gap: 2px; max-width: 46rem; }
+.wh-hour { grid-column: span 3; font-size: .65rem; color: var(--muted); line-height: 1rem; }
+.wh-day { font-size: .65rem; color: var(--muted); align-self: center; }
+.wh-grid .hm-cell { width: auto; height: auto; aspect-ratio: 1; border-radius: 2px; cursor: default; }
+.week-hour .heatmap-legend { max-width: 46rem; }
+.wh-untimed { font-size: .75rem; margin: .5rem 0 0; }
+
 /* ---------- Forms: activity editor ---------- */
 .activity-form { display: flex; flex-direction: column; gap: 1rem; }
 
