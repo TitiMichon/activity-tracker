@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ReminderService>();
         services.AddSingleton<IReleaseSource>(_ => new GitHubReleases(GitHubReleases.CreateClient()));
         services.AddSingleton<UpdateService>();
+        services.AddSingleton<BackupService>();
         return services;
     }
 
@@ -30,6 +31,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<INotificationPlatform, BrowserNotificationPlatform>();
         services.AddSingleton<IReminderScheduler, NoReminderScheduler>();
         services.AddSingleton<IAppUpdater, NoAppUpdater>(); // the service worker updates the web app
+        services.AddSingleton<IBackupFolder, NoBackupFolder>(); // a browser cannot write files on its own: reminder + download
+        services.AddSingleton<IBackupScheduler, NoBackupScheduler>();
         return services;
     }
 }

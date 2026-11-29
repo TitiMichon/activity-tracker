@@ -579,3 +579,11 @@ textarea.input { resize: vertical; }
 .todo.linked .todo-check { accent-color: var(--c); }
 .todo-row .icon-btn:disabled { opacity: .3; cursor: default; }
 .roadmap .todo-list { padding: 0; }
+
+/* ---------- Backups (Settings) ---------- */
+.backup-reminder {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .75rem; padding: .75rem 1rem;
+    border: 1px solid var(--warning); border-radius: var(--radius);
+    background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+}
+.backup-reminder p { flex: 1; min-width: 12rem; margin: 0; }

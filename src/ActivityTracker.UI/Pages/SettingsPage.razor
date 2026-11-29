@@ -4,6 +4,7 @@
 @inject PlatformInfo Platform
 @inject ToastService Toasts
 @inject ReminderService Reminders
+@inject BackupService Backups
 
 <PageTitle>Settings · Activity Tracker</PageTitle>
 
@@ -64,6 +65,8 @@
 
 <UpdateSettings />
 
+<BackupCard />
+
 <section class="card">
     <h2>Your data</h2>
     <p class="muted">
@@ -110,8 +113,12 @@
     private Task OnFirstDayChanged(ChangeEventArgs e) =>
         Enum.TryParse<DayOfWeek>(e.Value?.ToString(), out var day) ? Tracker.SetFirstDayOfWeekAsync(day) : Task.CompletedTask;
 
-    private async Task ExportAsync() =>
-        await Exporter.ExportAsync($"activity-tracker-{Tracker.Today:yyyy-MM-dd}.json", "application/json", Tracker.Export());
+    private async Task ExportAsync()
+    {
+        var name = $"activity-tracker-{Tracker.Today:yyyy-MM-dd}.json";
+        await Exporter.ExportAsync(name, "application/json", Tracker.Export());
+        await Backups.RecordExportAsync(name);
+    }
 
     private async Task ImportAsync(InputFileChangeEventArgs e)
     {

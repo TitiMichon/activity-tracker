@@ -23,6 +23,7 @@ What comes next is in the [roadmap](ROADMAP.md).
 | **Calendar** | Day / week / month / heatmap views, filter by activity, planned-but-missed markers. Activities can be hidden from the calendar. |
 | **Heatmap** | A view of the Calendar tab. Last 12 months or a given year, for all activities, one activity, or one per activity. Each day takes the color chosen that day (mood option, or the entry's custom color). Streaks and totals. **Hours** switches to a weekday × hour grid of when entries happen (entries at exactly 00:00 count as having no time and are left out). |
 | **Data** | Stored in the browser (localStorage). JSON export/import for backups and moving between devices. |
+| **Backups** | Settings → Backups. Android: choose a folder once (Storage Access Framework) and a backup file is written there daily or weekly, even with the app closed; the last 8 are kept. Web: a browser cannot write files on its own, so the schedule is a reminder with a one-tap download. Settings warns when the last backup is old. Backup files are exports: Import backup restores them. |
 
 ## Getting started
 
@@ -36,6 +37,13 @@ dotnet run --project src/ActivityTracker.Web      # then open the URL printed in
 
 The Android app (`src/ActivityTracker.Mobile`, .NET MAUI Blazor Hybrid) shows the same screens as the web app,
 stores its data in the app's private folder, exports backups through the share sheet and uses Android notifications.
+
+**Automatic backups** (Settings → Backups → Choose folder…): Android's folder picker (`ACTION_OPEN_DOCUMENT_TREE`) lets you
+pick a folder in the phone storage or a provider that supports folders; the app keeps a persisted permission on it and an
+inexact alarm (around 3 am on the due day) writes `activity-tracker-backup-YYYY-MM-DD.json` there while the app is closed.
+Android does not allow the root of *Download* itself: create or pick a subfolder. Google Drive only shows up if its app
+offers folders to the picker; otherwise pick a folder that a sync app uploads, or use *Export backup* → Drive.
+If the folder is removed, Settings shows the error and asks to choose it again.
 
 Requirements: the .NET `android` workload (`dotnet workload install maui-android`) and the Android SDK (installed with Visual Studio, or `dotnet build -t:InstallAndroidDependencies`).
 
