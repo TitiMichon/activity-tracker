@@ -41,6 +41,11 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
     /// <summary>The underlying reason when GitHub could not be reached (e.g. "Unable to resolve host"), to help find the cause.</summary>
     public string? ErrorDetail { get; private set; }
 
+    /// <summary>Shown when neither api.github.com nor github.com answered.</summary>
+    public const string UnreachableMessage =
+        "Could not reach GitHub. Check your connection, and that the app may use Wi-Fi and mobile data " +
+        "(phone Settings → Apps → Activity Tracker). A VPN, an ad-blocker or Private DNS can also block it.";
+
     /// <summary>Where the published versions can be downloaded by hand, from the browser.</summary>
     public const string ReleasesPage = "https://github.com/" + GitHubReleases.Repository + "/releases/latest";
 
@@ -97,7 +102,12 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            if (ex is HttpRequestException { StatusCode: null } or TaskCanceledException)
+            if (ex is GitHubUnreachableException unreachable)
+            {
+                Error = UnreachableMessage;
+                ErrorDetail = unreachable.Details;
+            }
+            else if (ex is HttpRequestException { StatusCode: null } or TaskCanceledException)
             {
                 Error = "Could not reach GitHub. Check your connection.";
                 ErrorDetail = ex is TaskCanceledException ? "No answer within 20 seconds." : Innermost(ex).Message;
