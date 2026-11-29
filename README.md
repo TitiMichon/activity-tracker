@@ -23,27 +23,9 @@ What comes next is in the [roadmap](ROADMAP.md).
 | **Custom look per entry** | Any entry can override its icon and color (e.g. a special 🎉 day). |
 | **Calendar** | Day / week / month / heatmap views, filter by activity or group, planned-but-missed markers. Activities can be hidden from the calendar. |
 | **Heatmap** | A view of the Calendar tab. Last 12 months or a given year, for all activities, a group, one activity, or one per activity. Each day takes the color chosen that day (mood option, or the entry's custom color). Streaks and totals. **Hours** switches to a weekday × hour grid of when entries happen (entries at exactly 00:00 count as having no time and are left out). **Tasks** maps the tasks done, on the day and at the hour each was ticked; with an activity selected, its roadmap tasks get a map of their own below its heatmap. |
-| **XP and levels** | Self-motivation, trust-based. The level and a small bar sit in the Today header; a tap shows today's XP, its sources and the rules. See [XP rules](#xp-rules). |
 | **Data** | Stored in the browser (localStorage). JSON export/import for backups and moving between devices. |
 | **Restore points** | Settings → Restore points: the data as it was at the start of each day (daily for a week, weekly for a month), before an import, a restore or "Delete all data", and named checkpoints. Restore asks to confirm and can be undone. Compressed, on this device only, within a fixed size. |
 | **Backups** | Settings → Backups. Android: choose a folder once (Storage Access Framework) and a backup file is written there daily or weekly, even with the app closed; the last 8 are kept. Web: a browser cannot write files on its own, so the schedule is a reminder with a one-tap download. Settings warns when the last backup is old. Backup files are exports: Import backup restores them. |
-
-## XP rules
-
-XP is computed from the history every time (entries, tasks with the time they were ticked, objectives, streaks), never stored as a running total: unticking, deleting, undo, import and restore points always agree with it. The current settings of an activity apply to its whole history, a deleted activity takes the XP of its entries with it, an archived one keeps it. The defaults live in `XpRules` (`src/ActivityTracker.Core/Services/XpCalculator.cs`) and can be tuned there.
-
-| What | XP |
-|---|---|
-| Task ticked | 10, on the day it was ticked |
-| Subtasks | 10 shared between the steps of a task (2.5 each for 4 steps), on the day each was ticked, on top of the task's 10 |
-| Activity entry | 5 for each of the first *times per day* entries of the activity in a day, then 1 (diminishing returns) |
-| "At most" objective (limit) | 5 for each finished day within the limit, even with nothing logged. Its entries earn nothing and cost nothing: going over only forgoes that day's XP. An archived limit stops counting after its last entry |
-| Streak | +2 per day in a row beyond the first (day 2: +2, day 3: +4…), at most +10 a day per activity. Same days as the streaks shown in the app |
-| Objective met | 5 per day, 20 per week, 50 per month, 150 per year, 100 in total: "at least" on the day the target is reached, "at most" when a period ends within the limit |
-| Daily cap | 150 XP a day, everything included; Today's breakdown shows what went over |
-| Levels | Level 2 at 100 XP, then each level needs 50 more than the one before (100, 150, 200…) |
-
-The total earned (`XpSummary.Total`) is what coins will be taken from (coins = earned − spent, #47).
 
 ## Getting started
 

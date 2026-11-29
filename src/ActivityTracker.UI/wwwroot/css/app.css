@@ -622,20 +622,3 @@ textarea.input { resize: vertical; }
 .restore-list li:first-child { border-top: none; }
 .restore-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
 .restore-text small { flex-basis: 100%; }
-
-/* XP and level (#46): a small badge in the Today header, its panel below it. */
-.level-badge {
-    display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .65rem; border-radius: 999px;
-    border: 1px solid var(--border); background: var(--surface); color: var(--text);
-    font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
-}
-.level-badge:hover { background: var(--surface-2); }
-.level-bar { width: 3rem; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.level-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
-.xp-panel { flex-basis: 100%; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
-.xp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; }
-.xp-totals { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: 0; font-weight: 600; }
-.xp-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
-.xp-sources li { display: flex; justify-content: space-between; gap: .75rem; }
-.xp-rules summary { cursor: pointer; color: var(--muted); }
-.xp-rules ul { margin: .4rem 0 0; padding-left: 1.2rem; color: var(--muted); font-size: .9rem; }
