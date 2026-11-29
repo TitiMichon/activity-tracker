@@ -27,6 +27,13 @@ public sealed class TaskItem
     /// <summary>Steps of the task (one level), in display order.</summary>
     public List<Subtask> Subtasks { get; set; } = [];
 
+    /// <summary>
+    /// False (the default): ticking every subtask ticks the task and unticking one reopens it.
+    /// True: the task is only ticked by hand.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepOpenWhenSubtasksDone { get; set; }
+
     /// <summary>Optional activity the task belongs to (e.g. "Learn a partition" for Music).</summary>
     public Guid? ActivityId { get; set; }
 

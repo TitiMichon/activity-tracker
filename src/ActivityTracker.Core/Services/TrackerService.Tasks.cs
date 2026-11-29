@@ -99,6 +99,126 @@ public sealed partial class TrackerService
         }
     }
 
+    /// <summary>Adds a subtask at the end of the list.</summary>
+    /// <exception cref="ArgumentException">The title is empty or too long, or the task has the maximum number of subtasks.</exception>
+    public async Task<Subtask> AddSubtaskAsync(Guid taskId, string title)
+    {
+        var task = RequireTask(taskId);
+        var subtask = new Subtask { Title = TaskValidator.CleanTitle(title, "A subtask") };
+        if (task.Subtasks.Count >= TaskItem.MaxSubtasks)
+        {
+            throw new ArgumentException($"A task has at most {TaskItem.MaxSubtasks} subtasks.", nameof(title));
+        }
+
+        task.Subtasks.Add(subtask);
+        await PersistAsync();
+        return subtask;
+    }
+
+    /// <summary>
+    /// Ticks or unticks a subtask. Ticking the last open one ticks the task, unticking one reopens it,
+    /// unless <see cref="TaskItem.KeepOpenWhenSubtasksDone"/> is set.
+    /// </summary>
+    public async Task SetSubtaskDoneAsync(Guid taskId, Guid subtaskId, bool done)
+    {
+        var (task, subtask) = RequireSubtask(taskId, subtaskId);
+        if (subtask.Done == done)
+        {
+            return;
+        }
+
+        subtask.Done = done;
+        if (!task.KeepOpenWhenSubtasksDone)
+        {
+            if (done && SubtaskProgress.AllDone(task))
+            {
+                task.DoneAt ??= Now;
+            }
+            else if (!done)
+            {
+                task.DoneAt = null;
+            }
+        }
+
+        await PersistAsync();
+    }
+
+    /// <exception cref="ArgumentException">The title is empty or too long.</exception>
+    public async Task RenameSubtaskAsync(Guid taskId, Guid subtaskId, string title)
+    {
+        RequireSubtask(taskId, subtaskId).Subtask.Title = TaskValidator.CleanTitle(title, "A subtask");
+        await PersistAsync();
+    }
+
+    /// <summary>Removes a subtask; when the ones left are all ticked, the task is ticked (unless turned off).</summary>
+    public async Task DeleteSubtaskAsync(Guid taskId, Guid subtaskId)
+    {
+        var (task, subtask) = RequireSubtask(taskId, subtaskId);
+        task.Subtasks.Remove(subtask);
+        if (SubtaskProgress.CompletesTask(task))
+        {
+            task.DoneAt ??= Now;
+        }
+
+        await PersistAsync();
+    }
+
+    /// <summary>Puts a deleted subtask back at its place (undo).</summary>
+    public async Task RestoreSubtaskAsync(Guid taskId, Subtask subtask, int index)
+    {
+        var task = RequireTask(taskId);
+        if (task.Subtasks.Any(s => s.Id == subtask.Id))
+        {
+            return;
+        }
+
+        task.Subtasks.Insert(Math.Clamp(index, 0, task.Subtasks.Count), subtask);
+        if (!subtask.Done && !task.KeepOpenWhenSubtasksDone)
+        {
+            task.DoneAt = null;
+        }
+
+        await PersistAsync();
+    }
+
+    /// <summary>Moves a subtask up (negative <paramref name="offset"/>) or down the list.</summary>
+    public async Task MoveSubtaskAsync(Guid taskId, Guid subtaskId, int offset)
+    {
+        var (task, subtask) = RequireSubtask(taskId, subtaskId);
+        if (SubtaskProgress.Move(task, subtask, offset))
+        {
+            await PersistAsync();
+        }
+    }
+
+    /// <summary>Unticks every subtask and reopens the task, to use the list again (e.g. groceries).</summary>
+    public async Task UntickAllSubtasksAsync(Guid taskId)
+    {
+        var task = RequireTask(taskId);
+        foreach (var subtask in task.Subtasks)
+        {
+            subtask.Done = false;
+        }
+
+        task.DoneAt = null;
+        await PersistAsync();
+    }
+
+    /// <summary>
+    /// Whether ticking every subtask ticks the task. Turning it back on ticks a task whose subtasks are all done.
+    /// </summary>
+    public async Task SetKeepOpenWhenSubtasksDoneAsync(Guid taskId, bool keepOpen)
+    {
+        var task = RequireTask(taskId);
+        task.KeepOpenWhenSubtasksDone = keepOpen;
+        if (SubtaskProgress.CompletesTask(task))
+        {
+            task.DoneAt ??= Now;
+        }
+
+        await PersistAsync();
+    }
+
     /// <summary>Tasks of a deleted activity are kept, without the link.</summary>
     private void UnlinkTasks(Guid activityId)
     {
@@ -117,4 +237,12 @@ public sealed partial class TrackerService
     }
 
     private TaskItem RequireTask(Guid id) => GetTask(id) ?? throw new KeyNotFoundException($"Task {id} not found.");
+
+    private (TaskItem Task, Subtask Subtask) RequireSubtask(Guid taskId, Guid subtaskId)
+    {
+        var task = RequireTask(taskId);
+        var subtask = task.Subtasks.FirstOrDefault(s => s.Id == subtaskId)
+            ?? throw new KeyNotFoundException($"Subtask {subtaskId} not found.");
+        return (task, subtask);
+    }
 }
