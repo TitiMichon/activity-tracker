@@ -1,0 +1,86 @@
+@inherits TrackerComponentBase
+@* The level in the Today header; a tap shows the XP of today, its sources and the rules (#46). *@
+
+<button type="button" class="level-badge" data-testid="xp-level" aria-expanded="@(_open ? "true" : "false")"
+        aria-label="@($"Level {L.Level}, {L.Into} of {L.Span} XP to level {L.Level + 1}")" @onclick="() => _open = !_open">
+    <span class="level-num">Lv @L.Level</span>
+    <span class="level-bar" aria-hidden="true"><span class="level-fill" style="width:@Percent"></span></span>
+</button>
+
+@if (_open)
+{
+    <div class="card xp-panel" data-testid="xp-panel">
+        <div class="xp-head">
+            <strong>Level @L.Level</strong>
+            <span class="muted" data-testid="xp-progress">@L.Into / @L.Span XP · @L.Remaining to level @(L.Level + 1)</span>
+        </div>
+        <div class="progress" style="--c:var(--accent)" role="progressbar" aria-label="To the next level"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)(L.Ratio * 100))">
+            <div class="progress-fill" style="width:@Percent"></div>
+        </div>
+        <p class="xp-totals">
+            <span data-testid="xp-today">+@Xp.Today XP today</span>
+            <span class="muted" data-testid="xp-total">@Xp.Total XP in all</span>
+        </p>
+
+        @if (Sources.Count > 0)
+        {
+            <ul class="xp-sources" data-testid="xp-sources">
+                @foreach (var (label, xp) in Sources)
+                {
+                    <li><span>@label</span><span>@xp</span></li>
+                }
+            </ul>
+        }
+
+        <details class="xp-rules">
+            <summary>How XP works</summary>
+            <ul>
+                <li>Task done: @N(R.Task) XP; its steps share @N(R.Subtasks) more.</li>
+                <li>Entry: @N(R.Entry) XP, up to the times per day, then @N(R.ExtraEntry).</li>
+                <li>Day within an "at most" objective: @N(R.LimitDay) XP. Logging never costs XP.</li>
+                <li>Streak: +@N(R.StreakStep) per day in a row, up to +@N(R.StreakMax) a day.</li>
+                <li>Objective met: @N(R.GoalDay) a day, @N(R.GoalWeek) a week, @N(R.GoalMonth) a month, @N(R.GoalYear) a year.</li>
+                <li>At most @N(R.DailyCap) XP a day. Undoing something takes its XP back.</li>
+            </ul>
+        </details>
+    </div>
+}
+
+@code {
+    private bool _open;
+
+    private static XpRules R => XpRules.Default;
+
+    private XpSummary Xp => Tracker.Xp();
+
+    private XpLevel L => Xp.Level;
+
+    private string Percent => (L.Ratio * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+
+    private static string N(double xp) => xp.ToString("0.##", CultureInfo.InvariantCulture);
+
+    /// <summary>The sources of all the XP earned, biggest first, without the empty ones.</summary>
+    private List<(string Label, string Xp)> Sources
+    {
+        get
+        {
+            var s = Xp.Sources;
+            var list = new (string Label, double Xp)[]
+            {
+                ("Tasks", s.Tasks), ("Steps", s.Subtasks), ("Entries", s.Entries),
+                ("Limits kept", s.Limits), ("Streaks", s.Streaks), ("Objectives", s.Goals),
+            }
+            .Where(x => Math.Round(x.Xp) > 0)
+            .OrderByDescending(x => x.Xp)
+            .Select(x => (x.Label, $"{Math.Round(x.Xp):0} XP"))
+            .ToList();
+            if (Xp.OverCap > 0)
+            {
+                list.Add(("Over the daily cap", $"−{Xp.OverCap} XP"));
+            }
+
+            return list;
+        }
+    }
+}
