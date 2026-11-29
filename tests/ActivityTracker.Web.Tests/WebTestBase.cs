@@ -43,6 +43,8 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<IBackupFolder>(BackupFolder);
         Services.AddSingleton<IBackupScheduler>(BackupScheduler);
         Services.AddSingleton<BackupService>();
+        Services.AddSingleton<RestorePointStore>();
+        Services.AddSingleton<RestorePointService>();
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
