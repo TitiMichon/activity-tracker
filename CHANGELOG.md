@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-11-29
+
 ### Fixed
 
 - **Calendar with large or wide fonts**: the view switch shrinks to fit instead of making the page scroll sideways (#83).
