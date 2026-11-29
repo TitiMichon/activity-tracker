@@ -2,13 +2,32 @@
 
 ## Workflow
 
+Work stays local. Only releases are pushed.
+
+| Branch | Role |
+|---|---|
+| `main` | Releases only; pushed with each release tag |
+| `staging` | Local integration branch; every finished issue is merged here |
+| `<issue-number>_<name-of-feature>` | One per issue, from `staging`, e.g. `6_reminder-time-reset` |
+
 1. Every change starts from a GitHub issue (create one if needed).
-2. Branch from `main`, one branch per issue: `<issue-number>_<name-of-feature>`, e.g. `6_reminder-time-reset`.
+2. Branch from an up-to-date `staging`.
 3. Split commits by concern (code, tests, docs). Message format: `<type>: <message> (#<issue-number>)`,
    with type one of `feat`, `fix`, `refacto`, `test`, `docs`, `ci`, `chore`, `perf`, `style`,
    e.g. `fix: keep the typed reminder time (#6)`.
-4. Add a line under `## [Unreleased]` in `CHANGELOG.md` (CI checks this when `src/` changes; label the PR `skip-changelog` to bypass).
-5. Run `./scripts/validate.ps1`, then open a pull request with `Closes #<issue-number>`. CI runs the same script.
+4. Add a line under `## [Unreleased]` in `CHANGELOG.md` for user-visible changes.
+5. Run `./scripts/validate.ps1`. When it passes, merge into `staging` with a merge commit that closes the issue:
+   `git checkout staging && git merge --no-ff <branch> -m "Merge #6: <title>" -m "Closes #6"`, then delete the branch.
+
+### Several agents at once
+
+Each agent works on its own issue branch from `staging`. Work in the main folder when you can. An agent running at the same time as another one gets its own worktree (`git worktree add ../Calendar-<issue> -b <branch> staging`), removed after the merge. Pick issues that touch different areas, rebase on `staging` and validate again before merging, and merge one branch at a time.
+
+### Release
+
+1. Create a "Release vX.Y.Z" issue and branch from `staging`, run `./scripts/bump-version.ps1 -Part minor|patch`, commit `chore: release vX.Y.Z (#<issue>)`, and validate.
+2. Merge into `staging`, then fast-forward `main`: `git checkout main && git merge --ff-only staging`.
+3. `git tag -a vX.Y.Z -m vX.Y.Z && git push origin main vX.Y.Z`. The `Closes #N` lines close the issues, and the release workflow publishes the web zip and the APK.
 
 ## Where tests go
 
