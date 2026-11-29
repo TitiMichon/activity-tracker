@@ -38,6 +38,12 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
 
     public string? Error { get; private set; }
 
+    /// <summary>The underlying reason when GitHub could not be reached (e.g. "Unable to resolve host"), to help find the cause.</summary>
+    public string? ErrorDetail { get; private set; }
+
+    /// <summary>Where the published versions can be downloaded by hand, from the browser.</summary>
+    public const string ReleasesPage = "https://github.com/" + GitHubReleases.Repository + "/releases/latest";
+
     /// <summary>A step the user has to take (not an error), e.g. allowing installs the first time.</summary>
     public string? Hint { get; private set; }
 
@@ -80,6 +86,7 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
 
         IsChecking = true;
         Error = null;
+        ErrorDetail = null;
         Changed?.Invoke();
         try
         {
@@ -90,15 +97,31 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            Error = ex is HttpRequestException { StatusCode: null } or TaskCanceledException
-                ? "Could not reach GitHub. Check your connection."
-                : ex.Message;
+            if (ex is HttpRequestException { StatusCode: null } or TaskCanceledException)
+            {
+                Error = "Could not reach GitHub. Check your connection.";
+                ErrorDetail = ex is TaskCanceledException ? "No answer within 20 seconds." : Innermost(ex).Message;
+            }
+            else
+            {
+                Error = ex.Message;
+            }
         }
         finally
         {
             IsChecking = false;
             Changed?.Invoke();
         }
+    }
+
+    private static Exception Innermost(Exception ex)
+    {
+        while (ex.InnerException is { } inner)
+        {
+            ex = inner;
+        }
+
+        return ex;
     }
 
     /// <summary>Saves the channel and checks again with it.</summary>

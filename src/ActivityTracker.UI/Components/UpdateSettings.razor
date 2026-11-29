@@ -28,6 +28,10 @@
             else if (Updates.Error is { } error)
             {
                 <span class="error">@error</span>
+                @if (Updates.ErrorDetail is { } detail)
+                {
+                    <span class="muted" data-testid="update-error-detail"> (@detail)</span>
+                }
             }
             else if (Updates.Available is { } release)
             {
@@ -45,6 +49,10 @@
                 <button type="button" class="btn primary" data-testid="update-install-settings" disabled="@Updates.IsInstalling" @onclick="Updates.InstallAsync">
                     @(Updates.IsInstalling ? "Downloading…" : $"Install v{Updates.Available.Version}")
                 </button>
+            }
+            @if (Updates.Error is not null)
+            {
+                <a class="btn" href="@UpdateService.ReleasesPage" target="_blank" rel="noopener" data-testid="update-download-page">Download from GitHub</a>
             }
             <button type="button" class="btn" data-testid="update-check" disabled="@(Updates.IsChecking || Updates.IsInstalling)" @onclick="Updates.CheckAsync">Check now</button>
         </div>
