@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Mood tracker by default, with a calm look**: every new app starts with the Mood tracker, its levels colored from blue (awful) to yellow (great) and without emoji (add one per level in the tracker's settings if you like). A Mood made from the template becomes this tracker when the app opens: its history is kept, and so are colors set on single entries and levels you changed (#68).
 
+### Fixed
+
+- **"Could not reach GitHub"** in Settings → Updates now says why (e.g. "Unable to resolve host") and offers **Download from GitHub**, which opens the latest release in the browser (#81).
+
 ## [1.2.1] - 2026-11-29
 
 ### Fixed
