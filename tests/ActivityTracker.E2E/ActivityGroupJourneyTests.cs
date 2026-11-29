@@ -1,0 +1,82 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace ActivityTracker.E2E;
+
+/// <summary>
+/// Activity groups (#43) on a phone: a group created from the activity editor, the Activities list folded by group
+/// (kept after a reload), and the calendar filter and heatmap chip of the group.
+/// </summary>
+[Collection(E2ECollection.Name)]
+public class ActivityGroupJourneyTests(AppFixture app)
+{
+    private async Task AddActivityAsync(IPage page, string name, string? group = null, string? newGroup = null)
+    {
+        await page.GotoAsync(app.BaseUrl + "activities/new");
+        await page.GetByTestId("activity-name").FillAsync(name);
+        if (newGroup is not null)
+        {
+            await page.GetByTestId("activity-group").SelectOptionAsync(new SelectOptionValue { Value = "new" });
+            await page.GetByTestId("activity-new-group").FillAsync(newGroup);
+        }
+        else if (group is not null)
+        {
+            await page.GetByTestId("activity-group").SelectOptionAsync(new SelectOptionValue { Label = group });
+        }
+
+        await page.GetByTestId("activity-save").ClickAsync();
+        await Expect(page.Locator(".activity-info").Filter(new() { HasText = name })).ToBeVisibleAsync();
+    }
+
+    private static async Task AssertFitsAsync(IPage page)
+    {
+        var wide = await page.EvaluateAsync<string[]>(@"() => {
+            const w = document.documentElement.clientWidth;
+            return [...document.querySelectorAll('body *')]
+                .filter(e => e.getBoundingClientRect().right > w + 0.5)
+                .map(e => e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).trim().replace(/\s+/g, '.') : '') + ' ' + Math.round(e.getBoundingClientRect().right) + 'px');
+        }");
+        Assert.True(wide.Length == 0, "Wider than the phone: " + string.Join(", ", wide));
+        Assert.False(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > document.documentElement.clientWidth"));
+    }
+
+    [E2EFact]
+    public async Task Activities_are_grouped_folded_and_filtered_by_group()
+    {
+        var page = await app.NewPageAsync();
+        await page.SetViewportSizeAsync(320, 780);
+
+        await AddActivityAsync(page, "Run", newGroup: "Health");
+        await AddActivityAsync(page, "Swimming in the lake", group: "Health");
+        await AddActivityAsync(page, "Guitar");
+
+        var heads = page.GetByTestId("group-head");
+        await Expect(heads.Locator(".group-name")).ToHaveTextAsync(["Health", "No group"]);
+        await Expect(heads.First.GetByTestId("group-summary")).ToContainTextAsync("2 activities");
+        await Expect(page.GetByTestId("group-item")).ToContainTextAsync("Health");
+        await AssertFitsAsync(page);
+
+        await heads.First.ClickAsync();
+        await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Run" })).ToHaveCountAsync(0);
+        await page.ReloadAsync();
+        await Expect(page.GetByTestId("group-head").First).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Guitar" })).ToBeVisibleAsync();
+        await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Run" })).ToHaveCountAsync(0);
+
+        await page.GotoAsync(app.BaseUrl + "calendar?view=day");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Log Run" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Log Guitar" }).ClickAsync();
+        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("Guitar");
+        await page.GetByTestId("calendar-filter").SelectOptionAsync(new SelectOptionValue { Label = "🗂️ Health" });
+        await Expect(page.GetByTestId("entry-list")).Not.ToContainTextAsync("Guitar");
+        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("Run");
+        await AssertFitsAsync(page);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
+        await page.GetByTestId("group-chip").ClickAsync();
+        var panel = page.GetByTestId("heatmap-panel");
+        await Expect(panel.Locator("h2")).ToHaveTextAsync("Health");
+        await Expect(panel.GetByTestId("stat-active-days")).ToHaveTextAsync("1");
+        await AssertFitsAsync(page);
+    }
+}
