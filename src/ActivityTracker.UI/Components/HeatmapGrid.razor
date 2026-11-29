@@ -83,6 +83,9 @@
     /// <summary>Formats the value shown in the tooltip (e.g. "45 min").</summary>
     [Parameter] public Func<HeatmapCell, string>? ValueFormatter { get; set; }
 
+    /// <summary>How a day's count reads in the tooltip ("2 tasks done"); "2 entries" by default.</summary>
+    [Parameter] public Func<int, string>? CountText { get; set; }
+
     [Parameter] public EventCallback<DateOnly> OnDayClick { get; set; }
 
     /// <summary>For Scale activities: shows each option's color in the legend instead of an intensity scale.</summary>
@@ -125,7 +128,7 @@
         }
 
         var detail = ValueFormatter?.Invoke(cell);
-        var entries = cell.EntryCount == 1 ? "1 entry" : $"{cell.EntryCount} entries";
+        var entries = CountText?.Invoke(cell.EntryCount) ?? (cell.EntryCount == 1 ? "1 entry" : $"{cell.EntryCount} entries");
         return string.IsNullOrEmpty(detail) ? $"{text}: {entries}{limit}" : $"{text}: {entries} ({detail}){limit}";
     }
 }

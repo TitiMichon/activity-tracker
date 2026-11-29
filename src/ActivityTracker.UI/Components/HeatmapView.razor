@@ -1,5 +1,6 @@
 @* The heatmap view of Calendar: a year of one activity (or all), or one small map per activity;
-   by days (GitHub-style) or by weekday × hour ("when do things happen"). *@
+   by days (GitHub-style) or by weekday × hour ("when do things happen"). "Tasks" maps the tasks done instead,
+   and a selected activity shows its roadmap tasks below its own map. *@
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 
@@ -24,7 +25,10 @@
 @if (!Separate)
 {
     <div class="chips" role="group" aria-label="Activity">
-        <button type="button" class="chip @(Selected is null ? "active" : "")" @onclick="@(() => SetQuery("activity", null))">All</button>
+        <button type="button" class="chip @(Selected is null && !TasksSelected ? "active" : "")" @onclick="@(() => SetQuery("activity", null))">All</button>
+        <button type="button" class="chip @(TasksSelected ? "active" : "")" data-testid="tasks-chip" @onclick="@(() => SetQuery("activity", TasksKey))">
+            @HeatmapPanel.TaskIcon Tasks
+        </button>
         @foreach (var a in Tracker.Activities)
         {
             <button type="button" class="chip @(Selected?.Id == a.Id ? "active" : "")" style="--c:@a.Color" @onclick="@(() => SetQuery("activity", a.Id.ToString()))">
@@ -33,13 +37,32 @@
         }
     </div>
 
-    @if (ByHour)
+    @if (TasksSelected)
+    {
+        if (ByHour)
+        {
+            <WeekHourPanel Tasks="true" From="Range.From" To="Range.To" />
+        }
+        else
+        {
+            <HeatmapPanel Tasks="true" From="Range.From" To="Range.To" />
+        }
+    }
+    else if (ByHour)
     {
         <WeekHourPanel Activity="Selected" From="Range.From" To="Range.To" />
+        @if (Selected is { } a && HasRoadmap(a))
+        {
+            <WeekHourPanel Activity="a" Tasks="true" From="Range.From" To="Range.To" Compact="true" />
+        }
     }
     else
     {
         <HeatmapPanel Activity="Selected" From="Range.From" To="Range.To" />
+        @if (Selected is { } a && HasRoadmap(a))
+        {
+            <HeatmapPanel Activity="a" Tasks="true" From="Range.From" To="Range.To" Compact="true" />
+        }
     }
 }
 else
@@ -58,6 +81,9 @@ else
 }
 
 @code {
+    /// <summary>The "activity" query value of the "Tasks" chip.</summary>
+    public const string TasksKey = "tasks";
+
     /// <summary>Query values of the calendar page (only routable pages read the query: the Android app does not supply them to other components).</summary>
     [Parameter] public string? ActivityParam { get; set; }
 
@@ -69,6 +95,8 @@ else
     [Parameter] public string? GridParam { get; set; }
 
     private Activity? Selected => Guid.TryParse(ActivityParam, out var id) ? Tracker.GetActivity(id) : null;
+
+    private bool TasksSelected => ActivityParam == TasksKey;
 
     private bool Separate => SeparateParam == "1";
 
@@ -84,10 +112,15 @@ else
     {
         get
         {
-            var first = Tracker.Entries.Count == 0 ? Tracker.Today.Year : Math.Min(Tracker.Today.Year, Tracker.Entries.Min(e => e.Timestamp.Year));
+            var years = Tracker.Entries.Select(e => e.Timestamp.Year)
+                .Concat(TaskHeatmap.Done(Tracker.Tasks).Select(t => t.DoneAt!.Value.Year));
+            var first = Math.Min(Tracker.Today.Year, years.DefaultIfEmpty(Tracker.Today.Year).Min());
             return Enumerable.Range(first, Tracker.Today.Year - first + 1).Reverse();
         }
     }
+
+    /// <summary>The activity has tasks linked to it (done or not): its roadmap gets a map of its own.</summary>
+    private bool HasRoadmap(Activity activity) => Tracker.Tasks.Any(t => t.ActivityId == activity.Id);
 
     private void SetQuery(string name, string? value) => Nav.NavigateTo(Nav.GetUriWithQueryParameter(name, value));
 }

@@ -1,12 +1,18 @@
+@* One heatmap of days: an activity's entries (or all), or with Tasks the tasks done (all, or the activity's roadmap). *@
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 
-<section class="card heatmap-panel @(Compact ? "compact" : "")" data-testid="heatmap-panel">
+<section class="card heatmap-panel @(Compact ? "compact" : "")" data-testid="@(Tasks ? "task-heatmap-panel" : "heatmap-panel")">
     <div class="heatmap-title">
         @if (Activity is { } a)
         {
             <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
-            <h2>@a.Name</h2>
+            <h2>@a.Name@(Tasks ? " roadmap" : "")</h2>
+        }
+        else if (Tasks)
+        {
+            <ActivityBadge Icon="@TaskIcon" Color="var(--accent)" Size="sm" />
+            <h2>Tasks</h2>
         }
         else
         {
@@ -14,37 +20,51 @@
         }
     </div>
 
-    <div class="stats">
-        <div class="stat"><span class="stat-value" data-testid="stat-active-days">@Map.ActiveDays</span><span class="stat-label">active days</span></div>
-        <div class="stat"><span class="stat-value">@Map.TotalEntries</span><span class="stat-label">entries</span></div>
-        @if (Activity is { } act)
-        {
-            @if (act.Kind == ActivityKind.Quantity)
+    @if (Tasks)
+    {
+        <div class="stats">
+            <div class="stat"><span class="stat-value" data-testid="stat-tasks-done">@Map.TotalEntries</span><span class="stat-label">tasks done</span></div>
+            <div class="stat"><span class="stat-value" data-testid="stat-task-days">@Map.ActiveDays</span><span class="stat-label">days with tasks done</span></div>
+            <div class="stat"><span class="stat-value" data-testid="stat-most-tasks">@Map.Max</span><span class="stat-label">most in a day</span></div>
+        </div>
+    }
+    else
+    {
+        <div class="stats">
+            <div class="stat"><span class="stat-value" data-testid="stat-active-days">@Map.ActiveDays</span><span class="stat-label">active days</span></div>
+            <div class="stat"><span class="stat-value">@Map.TotalEntries</span><span class="stat-label">entries</span></div>
+            @if (Activity is { } act)
             {
-                <div class="stat"><span class="stat-value">@Map.Cells.Sum(c => c.Value).ToString("0.#", CultureInfo.InvariantCulture)</span><span class="stat-label">@(act.Unit ?? "total")</span></div>
+                @if (act.Kind == ActivityKind.Quantity)
+                {
+                    <div class="stat"><span class="stat-value">@Map.Cells.Sum(c => c.Value).ToString("0.#", CultureInfo.InvariantCulture)</span><span class="stat-label">@(act.Unit ?? "total")</span></div>
+                }
+                else if (act.Kind == ActivityKind.Scale && Map.ActiveDays > 0)
+                {
+                    var avg = Map.Cells.Where(c => c.EntryCount > 0).Average(c => c.Value);
+                    var option = HeatmapBuilder.ClosestOption(act, avg);
+                    <div class="stat"><span class="stat-value">@option?.Icon @avg.ToString("0.0", CultureInfo.InvariantCulture)</span><span class="stat-label">average</span></div>
+                }
+                @if (Map.IsLimit)
+                {
+                    <div class="stat"><span class="stat-value" data-testid="stat-within-limit">@Map.Cells.Count(c => c.Level > 0 && !c.OverLimit)</span><span class="stat-label">days within limit</span></div>
+                    <div class="stat"><span class="stat-value" data-testid="stat-over-limit">@Map.Cells.Count(c => c.OverLimit)</span><span class="stat-label">days over</span></div>
+                }
+                <div class="stat"><span class="stat-value" data-testid="stat-current-streak">@StreakCalculator.Current(act, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek)</span><span class="stat-label">current streak</span></div>
+                <div class="stat"><span class="stat-value" data-testid="stat-best-streak">@StreakCalculator.Longest(act, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek)</span><span class="stat-label">best streak</span></div>
             }
-            else if (act.Kind == ActivityKind.Scale && Map.ActiveDays > 0)
-            {
-                var avg = Map.Cells.Where(c => c.EntryCount > 0).Average(c => c.Value);
-                var option = HeatmapBuilder.ClosestOption(act, avg);
-                <div class="stat"><span class="stat-value">@option?.Icon @avg.ToString("0.0", CultureInfo.InvariantCulture)</span><span class="stat-label">average</span></div>
-            }
-            @if (Map.IsLimit)
-            {
-                <div class="stat"><span class="stat-value" data-testid="stat-within-limit">@Map.Cells.Count(c => c.Level > 0 && !c.OverLimit)</span><span class="stat-label">days within limit</span></div>
-                <div class="stat"><span class="stat-value" data-testid="stat-over-limit">@Map.Cells.Count(c => c.OverLimit)</span><span class="stat-label">days over</span></div>
-            }
-            <div class="stat"><span class="stat-value" data-testid="stat-current-streak">@StreakCalculator.Current(act, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek)</span><span class="stat-label">current streak</span></div>
-            <div class="stat"><span class="stat-value" data-testid="stat-best-streak">@StreakCalculator.Longest(act, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek)</span><span class="stat-label">best streak</span></div>
-        }
-    </div>
+        </div>
+    }
 
     <HeatmapGrid Map="Map" DefaultColor="@(Activity?.Color ?? "var(--accent)")" FirstDayOfWeek="Tracker.FirstDayOfWeek" Today="Tracker.Today"
-                 Label="@($"{Activity?.Name ?? "All activities"} heatmap")" ValueFormatter="FormatValue" OnDayClick="OpenDay"
-                 Options="@(Activity?.Kind == ActivityKind.Scale ? Activity.Options : null)" />
+                 Label="@Label" ValueFormatter="FormatValue" CountText="@(Tasks ? TaskHeatmap.CountText : null)" OnDayClick="OpenDay"
+                 Options="@(!Tasks && Activity?.Kind == ActivityKind.Scale ? Activity.Options : null)" />
 </section>
 
 @code {
+    /// <summary>The icon of the "Tasks" heatmap and its chip.</summary>
+    public const string TaskIcon = "☑️";
+
     [Parameter] public Activity? Activity { get; set; }
 
     [Parameter, EditorRequired] public DateOnly From { get; set; }
@@ -53,15 +73,30 @@
 
     [Parameter] public bool Compact { get; set; }
 
-    private Heatmap Map => HeatmapBuilder.Build(Activity, Tracker.Entries, From, To, Tracker.FirstDayOfWeek, Tracker.Today);
+    /// <summary>Tasks done instead of entries: every task, or the roadmap of <see cref="Activity"/>.</summary>
+    [Parameter] public bool Tasks { get; set; }
 
-    private string FormatValue(HeatmapCell cell) => Activity?.Kind switch
+    private Heatmap Map => Tasks
+        ? TaskHeatmap.Build(Tracker.Tasks, Activity?.Id, From, To, Tracker.FirstDayOfWeek)
+        : HeatmapBuilder.Build(Activity, Tracker.Entries, From, To, Tracker.FirstDayOfWeek, Tracker.Today);
+
+    private string Label => Tasks
+        ? (Activity is null ? "Tasks heatmap" : $"{Activity.Name} roadmap heatmap")
+        : $"{Activity?.Name ?? "All activities"} heatmap";
+
+    private string FormatValue(HeatmapCell cell) => Tasks ? "" : Activity?.Kind switch
     {
         ActivityKind.Quantity => $"{cell.Value:0.##} {Activity.Unit}".TrimEnd(),
         ActivityKind.Scale => HeatmapBuilder.ClosestOption(Activity, cell.Value)?.Label ?? "",
         _ => "",
     };
 
-    private void OpenDay(DateOnly date) =>
-        Nav.NavigateTo($"calendar?view=day&date={date:yyyy-MM-dd}" + (Activity is null ? "" : $"&activity={Activity.Id}"));
+    /// <summary>The calendar's day view shows entries: a day of tasks has nothing to open there.</summary>
+    private void OpenDay(DateOnly date)
+    {
+        if (!Tasks)
+        {
+            Nav.NavigateTo($"calendar?view=day&date={date:yyyy-MM-dd}" + (Activity is null ? "" : $"&activity={Activity.Id}"));
+        }
+    }
 }
