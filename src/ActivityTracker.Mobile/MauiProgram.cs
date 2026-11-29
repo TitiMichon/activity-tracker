@@ -21,6 +21,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<INotificationPlatform, NativeNotificationPlatform>();
         builder.Services.AddSingleton<IReminderScheduler, AndroidReminderScheduler>();
         builder.Services.AddSingleton<IAppUpdater, AndroidAppUpdater>();
+        builder.Services.AddSingleton<IBackupFolder, AndroidBackupFolder>(_ => new AndroidBackupFolder());
+        builder.Services.AddSingleton<IBackupScheduler, AndroidBackupScheduler>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
