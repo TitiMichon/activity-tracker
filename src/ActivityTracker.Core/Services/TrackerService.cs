@@ -74,6 +74,11 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
         }
 
         activity.Name = activity.Name.Trim();
+        if (activity.GroupId is { } groupId && GetGroup(groupId) is null)
+        {
+            activity.GroupId = null; // its group was deleted meanwhile
+        }
+
         var index = _data.Activities.FindIndex(a => a.Id == activity.Id);
         if (index >= 0)
         {
@@ -104,7 +109,9 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
         await PersistAsync();
     }
 
-    /// <summary>Moves an activity one position up (-1) or down (+1) among the activities, or among the trackers.</summary>
+    /// <summary>
+    /// Moves an activity one position up (-1) or down (+1) among the activities, or among the trackers, inside its group.
+    /// </summary>
     public async Task MoveActivityAsync(Guid id, int direction)
     {
         var ordered = Activities.ToList();
@@ -114,9 +121,11 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
             return;
         }
 
-        // Trackers and activities are listed on separate pages: move past the neighbor of the same group.
+        // Trackers and activities are listed on separate pages, by group: move past the next one of the same list and group.
+        var moved = ordered[index];
+        var group = GroupOf(moved)?.Id;
         var target = index + Math.Sign(direction);
-        while (target >= 0 && target < ordered.Count && ordered[target].IsTracker != ordered[index].IsTracker)
+        while (target >= 0 && target < ordered.Count && (ordered[target].IsTracker != moved.IsTracker || GroupOf(ordered[target])?.Id != group))
         {
             target += Math.Sign(direction);
         }

@@ -53,6 +53,9 @@ public sealed class Activity
 
     public bool Archived { get; set; }
 
+    /// <summary>The <see cref="ActivityGroup"/> it belongs to (Health, Learning...); null when ungrouped.</summary>
+    public Guid? GroupId { get; set; }
+
     /// <summary>Keeps the activity (entries and planned markers) off the calendar views.</summary>
     public bool HideFromCalendar { get; set; }
 
