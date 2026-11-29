@@ -473,11 +473,29 @@ textarea.input { resize: vertical; }
 .todo.done .todo-title > span:first-child, .todo.done .day-activity-name { text-decoration: line-through; color: var(--muted); }
 .todo-tag { font-size: .75rem; color: var(--muted); white-space: nowrap; }
 .todo.overdue .todo-tag { color: var(--danger); font-weight: 600; }
-.todo.soon .todo-tag:nth-of-type(2) { color: var(--warning); font-weight: 600; }
+.todo.soon .todo-title > span:first-child + .todo-tag, .todo.soon .todo-chip + .todo-tag { color: var(--warning); font-weight: 600; }
 .todo-plan { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
 .todo-plan label { font-size: .85rem; color: var(--muted); }
 .todo-plan .input { width: auto; }
 .todo-edit { display: flex; flex-direction: column; gap: .25rem; padding: 0 0 .75rem 2.1rem; }
+.todo-rename { display: flex; flex-direction: column; gap: .25rem; }
+.todo-chip {
+    font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+    padding: .05rem .45rem; border-radius: 999px; background: var(--surface-2); color: var(--muted);
+}
+.todo-chip.full { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--accent); }
+
+/* Subtasks, in a task's edit panel. */
+.subtasks { display: flex; flex-direction: column; gap: .35rem; margin-top: .5rem; }
+.subtask-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+.subtask { display: flex; align-items: center; gap: .35rem; }
+.subtask .todo-check { margin: 0; }
+.subtask-title { flex: 1; min-width: 0; min-height: 36px; padding-top: .3rem; padding-bottom: .3rem; }
+.subtask.done .subtask-title { text-decoration: line-through; color: var(--muted); }
+.subtask .icon-btn:disabled { opacity: .3; cursor: default; }
+.subtask-add { display: flex; gap: .5rem; }
+.subtask-add .btn:disabled { opacity: .45; cursor: default; }
+.subtask-options { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .85rem; }
 .btn.danger-text { color: var(--danger); }
 
 /* Activity rows: a round log button in the activity color instead of a checkbox. */
