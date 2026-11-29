@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Limit goals** for things to reduce ("at most 5 cigarettes a day", "at most 2 coffees"): choose *at least* or *at most* in the activity's Objective. Staying under is the success: the objective shows what is still allowed and turns red with ⚠️ once exceeded, a tracker's circle turns red over its daily limit, streaks count the days within the limit (even with nothing logged), and the heatmap is strongest on days with nothing logged, paler near the limit and red over it. Existing objectives stay *at least* (#36).
+- **Subtasks**: split a task into steps (Cleanup → windows, floor…) from its edit panel: add, tick, rename, reorder and delete them (with undo). The task shows its progress ("2/5"); ticking every step ticks the task and unticking one reopens it (can be turned off per task). **Untick all** reuses a list, e.g. groceries (#33).
 
 ### Changed
 

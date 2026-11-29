@@ -1,4 +1,4 @@
-@* One task in a list (Today or the backlog): checkbox, title and badges; tapping the title opens rename, plan and delete. *@
+@* One task in a list (Today or the backlog): checkbox, title and badges; tapping the title opens rename, plan, delete and the subtasks. *@
 @inject TrackerService Tracker
 @inject ToastService Toasts
 
@@ -7,6 +7,11 @@
         <input type="checkbox" class="todo-check" checked="@Item.IsDone" aria-label="Done: @Item.Title" @onchange="OnDoneAsync" />
         <button type="button" class="todo-title" aria-expanded="@(_editing ? "true" : "false")" @onclick="ToggleEdit">
             <span>@Item.Title</span>
+            @if (SubtaskProgress.Text(Item) is { } progress)
+            {
+                <span class="todo-chip @(SubtaskProgress.AllDone(Item) ? "full" : "")" data-testid="subtask-progress"
+                      title="Steps done">@progress</span>
+            }
             @foreach (var tag in Tags.Where(t => t is not null))
             {
                 <span class="todo-tag" data-testid="task-tag">@tag</span>
@@ -16,21 +21,24 @@
 
     @if (_editing)
     {
-        <form class="todo-edit" data-testid="task-edit" @onsubmit="RenameAsync">
-            <input class="input" aria-label="Title" maxlength="@TaskItem.MaxTitleLength" @bind="_title" @bind:event="oninput" />
-            <div class="actions left">
-                <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_title)">Save</button>
-                @if (InBacklog)
-                {
-                    <button type="button" class="btn" data-testid="task-plan-today" @onclick="() => PlanAsync(Tracker.Today)">Plan for today</button>
-                }
-                else if (CanGoBack)
-                {
-                    <button type="button" class="btn" data-testid="task-to-backlog" @onclick="() => PlanAsync(null)">Back to backlog</button>
-                }
-                <span class="spacer"></span>
-                <button type="button" class="btn ghost danger-text" data-testid="task-delete" @onclick="DeleteAsync">Delete</button>
-            </div>
+        <div class="todo-edit">
+            <form class="todo-rename" data-testid="task-edit" @onsubmit="RenameAsync">
+                <input class="input" aria-label="Title" maxlength="@TaskItem.MaxTitleLength" @bind="_title" @bind:event="oninput" />
+                <div class="actions left">
+                    <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_title)">Save</button>
+                    @if (InBacklog)
+                    {
+                        <button type="button" class="btn" data-testid="task-plan-today" @onclick="() => PlanAsync(Tracker.Today)">Plan for today</button>
+                    }
+                    else if (CanGoBack)
+                    {
+                        <button type="button" class="btn" data-testid="task-to-backlog" @onclick="() => PlanAsync(null)">Back to backlog</button>
+                    }
+                    <span class="spacer"></span>
+                    <button type="button" class="btn ghost danger-text" data-testid="task-delete" @onclick="DeleteAsync">Delete</button>
+                </div>
+            </form>
+            <SubtaskList Item="Item" />
             @if (InBacklog)
             {
                 <div class="todo-plan">
@@ -41,7 +49,7 @@
                             @onclick="() => PlanAsync(_day)">Plan</button>
                 </div>
             }
-        </form>
+        </div>
     }
 </li>
 
