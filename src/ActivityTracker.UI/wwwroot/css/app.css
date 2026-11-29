@@ -574,3 +574,8 @@ textarea.input { resize: vertical; }
 .update-text { flex: 1; min-width: 12rem; }
 .update-banner .btn { min-height: 36px; }
 .update-note { margin: 0; padding: .5rem 1rem; font-size: .9rem; }
+
+/* Tasks linked to an activity (roadmap, #38): the activity's color on the checkbox. */
+.todo.linked .todo-check { accent-color: var(--c); }
+.todo-row .icon-btn:disabled { opacity: .3; cursor: default; }
+.roadmap .todo-list { padding: 0; }

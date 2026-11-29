@@ -23,12 +23,13 @@
         _ => "Check",
     };
 
-    private static string Summary(Activity a) => string.Join(" · ", new[]
+    private string Summary(Activity a) => string.Join(" · ", new[]
     {
         KindText(a),
         a.IsTracker ? null : ScheduleCalculator.Describe(a.Schedule), // trackers are every day anyway
         a.Goal is null ? null : $"🎯 {GoalCalculator.Describe(a)}",
         a.Deadline is { } d ? $"⏳ {d:d MMM yyyy}" : null,
+        Roadmap.Text(Tracker.Tasks, a.Id) is { } roadmap ? $"🗺️ {roadmap}" : null,
         a.Archived ? "archived" : null,
     }.Where(p => p is not null));
 }

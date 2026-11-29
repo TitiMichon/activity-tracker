@@ -1,0 +1,66 @@
+@* An activity's roadmap: its linked tasks in order, with "2 / 5" progress; add, reorder, and the usual task panel.
+   Ticking a task here (or anywhere) does not log the activity. *@
+@inherits TrackerComponentBase
+
+<section class="card roadmap" data-testid="roadmap" aria-label="Roadmap">
+    <div class="card-head">
+        <h2>Roadmap</h2>
+        @if (Roadmap.Text(Tracker.Tasks, Activity.Id) is { } progress)
+        {
+            <span class="muted" data-testid="roadmap-progress">@progress done</span>
+        }
+    </div>
+
+    <form class="todo-add" @onsubmit="AddAsync">
+        <input class="input" placeholder="Add a step toward the goal" aria-label="New roadmap task" maxlength="@TaskItem.MaxTitleLength"
+               data-testid="roadmap-add-input" @bind="_draft" @bind:event="oninput" />
+        <button type="submit" class="btn primary round" aria-label="Add to the roadmap" disabled="@string.IsNullOrWhiteSpace(_draft)"><NavIcon Name="plus" /></button>
+    </form>
+
+    @if (Tasks.Count == 0)
+    {
+        <p class="muted todo-empty">
+            Steps toward a long-term goal, e.g. learn to read notes, then a partition. Plan each one for a day to see it in Today.
+            Ticking a step does not log the activity.
+        </p>
+    }
+    else
+    {
+        <ol class="todo-list">
+            @for (var i = 0; i < Tasks.Count; i++)
+            {
+                var task = Tasks[i];
+                var first = i == 0;
+                var last = i == Tasks.Count - 1;
+                <TaskRow @key="task.Id" Item="task" ShowActivity="false" TestId="roadmap-task" Tags="[Roadmap.Tag(task, Tracker.Today)]">
+                    <Actions>
+                        <button type="button" class="icon-btn" aria-label="Move @task.Title up" disabled="@first"
+                                @onclick="() => Tracker.MoveRoadmapTaskAsync(task.Id, -1)"><NavIcon Name="up" /></button>
+                        <button type="button" class="icon-btn" aria-label="Move @task.Title down" disabled="@last"
+                                @onclick="() => Tracker.MoveRoadmapTaskAsync(task.Id, 1)"><NavIcon Name="down" /></button>
+                    </Actions>
+                </TaskRow>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Activity Activity { get; set; } = default!;
+
+    private string _draft = "";
+
+    private IReadOnlyList<TaskItem> Tasks => Tracker.Roadmap(Activity.Id);
+
+    /// <summary>A new step waits in the backlog until it is planned.</summary>
+    private async Task AddAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_draft))
+        {
+            return;
+        }
+
+        await Tracker.AddTaskAsync(_draft, activityId: Activity.Id);
+        _draft = "";
+    }
+}

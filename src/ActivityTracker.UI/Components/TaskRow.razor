@@ -1,10 +1,16 @@
-@* One task in a list (Today or the backlog): checkbox, title and badges; tapping the title opens rename, delete, the dates and the subtasks. *@
+@* One task in a list (Today, the backlog or a roadmap): checkbox, activity, title and badges; tapping the title opens rename, delete,
+   the dates, the activity and the subtasks. *@
 @inject TrackerService Tracker
 @inject ToastService Toasts
 
-<li class="todo @(Item.IsDone ? "done" : "") @UrgencyClass" data-testid="@TestId" @key="Item.Id">
+<li class="todo @(Item.IsDone ? "done" : "") @UrgencyClass @(Linked is null ? "" : "linked")" style="@(Linked is { } a ? $"--c:{a.Color}" : null)"
+    data-testid="@TestId" @key="Item.Id">
     <div class="todo-row">
         <input type="checkbox" class="todo-check" checked="@Item.IsDone" aria-label="Done: @Item.Title" @onchange="OnDoneAsync" />
+        @if (ShowActivity && Linked is { } activity)
+        {
+            <span data-testid="task-activity-badge"><ActivityBadge Icon="@activity.Icon" Color="@activity.Color" Size="sm" Title="@activity.Name" /></span>
+        }
         <button type="button" class="todo-title" aria-expanded="@(_editing ? "true" : "false")" @onclick="ToggleEdit">
             <span>@Item.Title</span>
             @if (SubtaskProgress.Text(Item) is { } progress)
@@ -17,6 +23,7 @@
                 <span class="todo-tag" data-testid="task-tag">@tag</span>
             }
         </button>
+        @Actions
     </div>
 
     @if (_editing)
@@ -33,6 +40,16 @@
             <div class="todo-dates">
                 @DateField("planned", "Planned", "When I intend to do it: puts the task in Today", Item.PlannedDay, PlanAsync)
                 @DateField("due", "Due", "Deadline: in Today on that day, overdue after", Item.DueDate, SetDueAsync)
+                <div class="todo-date" data-testid="task-activity">
+                    <label for="activity-@Item.Id" title="Puts the task in the activity's roadmap">Activity</label>
+                    <select id="activity-@Item.Id" class="input" data-testid="task-activity-select" @onchange="OnActivityChangedAsync">
+                        <option value="" selected="@(Item.ActivityId is null)">None</option>
+                        @foreach (var choice in ActivityChoices)
+                        {
+                            <option value="@choice.Id" selected="@(choice.Id == Item.ActivityId)">@choice.Icon @choice.Name</option>
+                        }
+                    </select>
+                </div>
             </div>
             <SubtaskList Item="Item" />
         </div>
@@ -49,6 +66,12 @@
     [Parameter] public bool InBacklog { get; set; }
 
     [Parameter] public string TestId { get; set; } = "day-task";
+
+    /// <summary>Shows the linked activity's icon before the title (not needed in that activity's own roadmap).</summary>
+    [Parameter] public bool ShowActivity { get; set; } = true;
+
+    /// <summary>Extra buttons at the end of the row (e.g. reorder in a roadmap).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
 
     private bool _editing;
     private string _title = "";
@@ -68,6 +91,12 @@
         TaskUrgency.Soon => "soon",
         _ => null,
     };
+
+    private Activity? Linked => Item.ActivityId is { } id ? Tracker.GetActivity(id) : null;
+
+    /// <summary>Activities a task can be linked to: the active ones (not trackers), and the current one even if archived.</summary>
+    private IEnumerable<Activity> ActivityChoices =>
+        Tracker.Activities.Where(a => (!a.Archived && !a.IsTracker) || a.Id == Item.ActivityId);
 
     private void ToggleEdit()
     {
@@ -156,11 +185,32 @@
         Toasts.Show($"“{Item.Title}” {when}", "Undo", () => Tracker.SetTaskDueDateAsync(id, before));
     }
 
+    private async Task OnActivityChangedAsync(ChangeEventArgs e)
+    {
+        var id = Item.Id;
+        var before = Item.ActivityId;
+        Guid? activityId = Guid.TryParse(e.Value as string, out var parsed) ? parsed : null;
+        if (before == activityId)
+        {
+            return;
+        }
+
+        await Tracker.LinkTaskAsync(id, activityId);
+        var what = Linked is { } a ? $"in the {a.Icon} {a.Name} roadmap" : "no longer in a roadmap";
+        Toasts.Show($"“{Item.Title}” {what}", "Undo", async () =>
+        {
+            if (before is null || Tracker.GetActivity(before.Value) is not null)
+            {
+                await Tracker.LinkTaskAsync(id, before);
+            }
+        });
+    }
+
     private async Task DeleteAsync()
     {
         var task = Item;
         _editing = false;
-        await Tracker.DeleteTaskAsync(task.Id);
-        Toasts.Show($"“{task.Title}” deleted", "Undo", () => Tracker.SaveTaskAsync(task));
+        var index = await Tracker.DeleteTaskAsync(task.Id);
+        Toasts.Show($"“{task.Title}” deleted", "Undo", () => Tracker.RestoreTaskAsync(task, index));
     }
 }
