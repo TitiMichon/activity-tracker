@@ -199,6 +199,37 @@ public class UserJourneyTests(AppFixture app)
     }
 
     [E2EFact]
+    public async Task Grocery_list_is_ticked_step_by_step_and_reused()
+    {
+        var page = await app.NewPageAsync();
+        var input = page.GetByTestId("day-add-input");
+        await input.FillAsync("Groceries");
+        await input.PressAsync("Enter");
+
+        await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Groceries" }).ClickAsync();
+        var step = page.GetByTestId("subtask-add-input");
+        foreach (var item in new[] { "Milk", "Bread" })
+        {
+            await step.FillAsync(item);
+            await step.PressAsync("Enter");
+        }
+
+        await Expect(page.GetByTestId("subtask-progress")).ToHaveTextAsync("0/2");
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Milk" }).CheckAsync();
+        await Expect(page.GetByTestId("subtask-progress")).ToHaveTextAsync("1/2");
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Bread" }).CheckAsync();
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Groceries" })).ToBeCheckedAsync();
+
+        // Next week: the same list again.
+        await page.ReloadAsync();
+        await Expect(page.GetByTestId("subtask-progress")).ToHaveTextAsync("2/2");
+        await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Groceries" }).ClickAsync();
+        await page.GetByTestId("subtask-untick-all").ClickAsync();
+        await Expect(page.GetByTestId("subtask-progress")).ToHaveTextAsync("0/2");
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Groceries" })).Not.ToBeCheckedAsync();
+    }
+
+    [E2EFact]
     public async Task Backlog_task_is_planned_for_today_and_sent_back()
     {
         var page = await app.NewPageAsync();
