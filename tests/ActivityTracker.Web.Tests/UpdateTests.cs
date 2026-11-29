@@ -88,11 +88,12 @@ public class UpdateServiceTests : WebTestBase
     [Fact]
     public async Task Offline_is_reported_without_throwing()
     {
-        Releases.Failure = new HttpRequestException("No such host");
+        Releases.Failure = new HttpRequestException("Connection failure", new IOException("Unable to resolve host \"api.github.com\""));
 
         await _sut.CheckAsync();
 
         Assert.Equal("Could not reach GitHub. Check your connection.", _sut.Error);
+        Assert.Equal("Unable to resolve host \"api.github.com\"", _sut.ErrorDetail);
         Assert.Null(_sut.LastCheck);
         Assert.False(_sut.IsChecking);
     }
@@ -217,6 +218,24 @@ public class UpdateUiTests : WebTestBase
 
         cut.WaitForAssertion(() => Assert.Contains("v1.1.1-dev.5 is available", cut.Find("[data-testid=update-status]").TextContent));
         Assert.NotNull(cut.Find("[data-testid=update-install-settings]"));
+        Assert.Empty(cut.FindAll("[data-testid=update-download-page]"));
+    }
+
+    [Fact]
+    public void Settings_show_why_github_was_not_reached_and_link_to_the_download_page()
+    {
+        Supported();
+        Releases.Failure = new HttpRequestException("Connection failure", new IOException("Unable to resolve host"));
+        var cut = Render<UpdateSettings>();
+
+        cut.Find("[data-testid=update-check]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("(Unable to resolve host)", cut.Find("[data-testid=update-error-detail]").TextContent));
+        Assert.Equal(UpdateService.ReleasesPage, cut.Find("[data-testid=update-download-page]").GetAttribute("href"));
+
+        Releases.Failure = null;
+        cut.Find("[data-testid=update-check]").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=update-download-page]")));
     }
 }
 
