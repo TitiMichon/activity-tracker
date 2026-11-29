@@ -20,7 +20,7 @@ public class LimitGoalJourneyTests(AppFixture app)
         await page.GetByTestId("goal-period").SelectOptionAsync("Day");
         await page.GetByTestId("activity-form").Locator("button[type=submit]").ClickAsync();
 
-        var circle = page.GetByTestId("tracker").Locator(".tracker-circle");
+        var circle = page.GetByTestId("tracker").Filter(new() { HasText = "Coffee" }).Locator(".tracker-circle");
         await circle.ClickAsync();
         await circle.ClickAsync();
         await Expect(circle).ToHaveAttributeAsync("aria-label", "Coffee: 2 of at most 2");
@@ -30,6 +30,6 @@ public class LimitGoalJourneyTests(AppFixture app)
         await Expect(circle).ToHaveClassAsync(new System.Text.RegularExpressions.Regex(@"\bover\b"));
 
         await page.ReloadAsync();
-        await Expect(page.GetByTestId("tracker").Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", "Coffee: 3, over the limit of 2");
+        await Expect(page.GetByTestId("tracker").Filter(new() { HasText = "Coffee" }).Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", "Coffee: 3, over the limit of 2");
     }
 }
