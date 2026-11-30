@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-11-30
+
 ### Fixed
 
 - **Updates on a phone that blocks the app's internet access**: when Android refuses network access to the app (`EPERM`), Settings → Updates now says so and offers **Open app settings**, where Wi-Fi, mobile and background data and the battery mode can be checked; a VPN, firewall or ad-blocking app can also be the cause (#92).
