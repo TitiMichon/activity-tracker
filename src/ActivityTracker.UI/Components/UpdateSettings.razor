@@ -50,6 +50,10 @@
                     @(Updates.IsInstalling ? "Downloading…" : $"Install v{Updates.Available.Version}")
                 </button>
             }
+            @if (Updates.NetworkBlocked)
+            {
+                <button type="button" class="btn primary" data-testid="update-open-app-settings" @onclick="Updates.OpenAppSettingsAsync">Open app settings</button>
+            }
             @if (Updates.Error is not null)
             {
                 <a class="btn" href="@UpdateService.ReleasesPage" target="_blank" rel="noopener" data-testid="update-download-page">Download from GitHub</a>

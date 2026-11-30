@@ -111,6 +111,37 @@ public class UpdateServiceTests : WebTestBase
     }
 
     [Fact]
+    public async Task When_android_blocks_the_app_network_it_says_so()
+    {
+        Releases.Failure = new GitHubUnreachableException(
+            "api.github.com: android_getaddrinfo failed: EPERM (Operation not permitted) · github.com: android_getaddrinfo failed: EPERM (Operation not permitted)",
+            new HttpRequestException("Connection failure", new IOException("Unable to resolve host \"github.com\": No address associated with hostname",
+                new Exception("android_getaddrinfo failed: EAI_NODATA", new Exception("android_getaddrinfo failed: EPERM (Operation not permitted)")))));
+
+        await _sut.CheckAsync();
+
+        Assert.True(_sut.NetworkBlocked);
+        Assert.Equal(UpdateService.NetworkBlockedMessage, _sut.Error);
+        Assert.Contains("EPERM", _sut.ErrorDetail);
+
+        Releases.Failure = null;
+        await _sut.CheckAsync();
+        Assert.False(_sut.NetworkBlocked);
+        Assert.Null(_sut.Error);
+    }
+
+    [Fact]
+    public async Task A_plain_dns_failure_is_not_reported_as_blocked()
+    {
+        Releases.Failure = new GitHubUnreachableException("api.github.com: Unable to resolve host · github.com: Unable to resolve host", new IOException("Unable to resolve host"));
+
+        await _sut.CheckAsync();
+
+        Assert.False(_sut.NetworkBlocked);
+        Assert.Equal(UpdateService.UnreachableMessage, _sut.Error);
+    }
+
+    [Fact]
     public async Task Rate_limit_message_is_shown()
     {
         Releases.Failure = new HttpRequestException("GitHub limits how often updates can be checked. Try again in an hour.", null, HttpStatusCode.Forbidden);
@@ -231,6 +262,25 @@ public class UpdateUiTests : WebTestBase
         cut.WaitForAssertion(() => Assert.Contains("v1.1.1-dev.5 is available", cut.Find("[data-testid=update-status]").TextContent));
         Assert.NotNull(cut.Find("[data-testid=update-install-settings]"));
         Assert.Empty(cut.FindAll("[data-testid=update-download-page]"));
+    }
+
+    [Fact]
+    public void Settings_offer_the_app_settings_when_android_blocks_the_network()
+    {
+        Supported();
+        Releases.Failure = new GitHubUnreachableException(
+            "api.github.com: android_getaddrinfo failed: EPERM (Operation not permitted) · github.com: android_getaddrinfo failed: EPERM (Operation not permitted)",
+            new HttpRequestException("Connection failure", new IOException("Unable to resolve host \"github.com\": No address associated with hostname",
+                new Exception("android_getaddrinfo failed: EAI_NODATA", new Exception("android_getaddrinfo failed: EPERM (Operation not permitted)")))));
+        var cut = Render<UpdateSettings>();
+
+        cut.Find("[data-testid=update-check]").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Android does not let Activity Tracker use the internet", cut.Find("[data-testid=update-status]").TextContent));
+
+        cut.Find("[data-testid=update-open-app-settings]").Click();
+
+        Assert.Equal(1, Updater.SettingsOpened);
+        Assert.NotNull(cut.Find("[data-testid=update-download-page]"));
     }
 
     [Fact]

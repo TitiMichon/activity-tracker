@@ -10,6 +10,14 @@ public sealed class FakeAppUpdater : IAppUpdater
 
     public List<AppRelease> Installed { get; } = [];
 
+    public int SettingsOpened { get; private set; }
+
+    public Task<bool> OpenAppSettingsAsync()
+    {
+        SettingsOpened++;
+        return Task.FromResult(true);
+    }
+
     public Exception? Failure { get; set; }
 
     public Task InstallAsync(AppRelease release, IProgress<double>? progress = null, CancellationToken cancellationToken = default)

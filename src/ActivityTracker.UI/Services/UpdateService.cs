@@ -41,6 +41,32 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
     /// <summary>The underlying reason when GitHub could not be reached (e.g. "Unable to resolve host"), to help find the cause.</summary>
     public string? ErrorDetail { get; private set; }
 
+    /// <summary>Shown when the system refuses network access to the app itself (EPERM), whatever the host.</summary>
+    public const string NetworkBlockedMessage =
+        "Android does not let Activity Tracker use the internet. In the app's settings, check Mobile data & Wi-Fi " +
+        "(allow Wi-Fi, mobile data and background data) and Battery (not Restricted). " +
+        "A VPN with \"Block connections without VPN\", a firewall or an ad-blocking app can also block it.";
+
+    /// <summary>True when the last check failed because the system blocks the app's network access (see <see cref="NetworkBlockedMessage"/>).</summary>
+    public bool NetworkBlocked { get; private set; }
+
+    /// <summary>Opens the app's system settings, where its network access can be allowed. False where there is no such screen.</summary>
+    public Task<bool> OpenAppSettingsAsync() => updater.OpenAppSettingsAsync();
+
+    /// <summary>"Operation not permitted" from the system resolver or socket: the app's network access is blocked.</summary>
+    public static bool IsNetworkBlocked(Exception ex)
+    {
+        for (Exception? e = ex; e is not null; e = e.InnerException)
+        {
+            if (e.Message.Contains("EPERM", StringComparison.Ordinal) || (e is GitHubUnreachableException u && u.Details.Contains("EPERM", StringComparison.Ordinal)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Shown when neither api.github.com nor github.com answered.</summary>
     public const string UnreachableMessage =
         "Could not reach GitHub. Check your connection, and that the app may use Wi-Fi and mobile data " +
@@ -92,6 +118,7 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
         IsChecking = true;
         Error = null;
         ErrorDetail = null;
+        NetworkBlocked = false;
         Changed?.Invoke();
         try
         {
@@ -103,7 +130,13 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            if (ex is GitHubUnreachableException unreachable)
+            if (IsNetworkBlocked(ex))
+            {
+                Error = NetworkBlockedMessage;
+                ErrorDetail = ex is GitHubUnreachableException blocked ? blocked.Details : Innermost(ex).Message;
+                NetworkBlocked = true;
+            }
+            else if (ex is GitHubUnreachableException unreachable)
             {
                 Error = UnreachableMessage;
                 ErrorDetail = unreachable.Details;

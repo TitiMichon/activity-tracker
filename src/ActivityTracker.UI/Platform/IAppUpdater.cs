@@ -9,6 +9,9 @@ public interface IAppUpdater
 
     /// <summary>Downloads the release and hands it to the system installer (which asks the user to confirm).</summary>
     Task InstallAsync(AppRelease release, IProgress<double>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Opens the system screen with this app's settings (network, battery, permissions). False where there is none.</summary>
+    Task<bool> OpenAppSettingsAsync() => Task.FromResult(false);
 }
 
 /// <summary>The system must first allow the app to install updates; its settings screen was opened for the user.</summary>

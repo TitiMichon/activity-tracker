@@ -65,6 +65,20 @@ public sealed class AndroidAppUpdater : IAppUpdater
         }));
     }
 
+    public async Task<bool> OpenAppSettingsAsync()
+    {
+        await MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            var context = Android.App.Application.Context;
+            var intent = new Android.Content.Intent(
+                Android.Provider.Settings.ActionApplicationDetailsSettings,
+                Android.Net.Uri.Parse($"package:{context.PackageName}"));
+            intent.AddFlags(Android.Content.ActivityFlags.NewTask);
+            context.StartActivity(intent);
+        });
+        return true;
+    }
+
     private static bool CanInstallPackages() =>
         !OperatingSystem.IsAndroidVersionAtLeast(26) || Android.App.Application.Context.PackageManager?.CanRequestPackageInstalls() != false;
 
