@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-30
+
 ### Added
 
 - **Activity roadmap**: the steps toward an activity's long-term goal (Music → learn to read notes, learn a partition). Add them from the activity's page, or link any task to an activity from its panel. The activity page lists them in order (reorder with the arrows) with their progress ("2 / 5 done", also on the Activities list); plan each one for a day like any task. Linked tasks show the activity's icon and color in Today and the backlog. Ticking one does not log the activity. Deleting an activity keeps its tasks, unlinked; archiving it keeps the roadmap (#38).
