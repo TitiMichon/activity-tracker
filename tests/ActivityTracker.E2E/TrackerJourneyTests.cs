@@ -152,4 +152,27 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByTestId("track-view-blocks").ClickAsync();
         await Expect(page.GetByTestId("tracker-blocks")).ToBeVisibleAsync();
     }
+
+    [E2EFact]
+    public async Task The_stats_view_shows_a_heatmap_and_stats_and_fits_a_small_phone()
+    {
+        var page = await app.NewPageAsync("track");
+        await page.SetViewportSizeAsync(320, 780);
+        await UseWideFontAsync(page);
+        await page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }).GetByTestId("tracker-block-plus").ClickAsync();
+
+        await page.GetByTestId("track-view-stats").ClickAsync();
+        await Expect(page.GetByTestId("tracker-stats-month").Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "4");
+        await Expect(page.GetByTestId("tracker-stats-periods").Locator(".ts-stat")).ToHaveCountAsync(3);
+        await AssertFitsAsync(page);
+
+        await page.GetByTestId("tracker-stats-settings").ClickAsync();
+        await page.GetByTestId("tracker-stats-mode-weeks").ClickAsync();
+        await Expect(page.GetByTestId("tracker-stats-weeks").Locator(".hm-cell.l4")).ToHaveCountAsync(1);
+        await AssertFitsAsync(page);
+
+        await page.GetByTestId("tracker-stats-mode-year").ClickAsync();
+        await Expect(page.GetByTestId("heatmap")).ToBeVisibleAsync();
+        await AssertFitsAsync(page);
+    }
 }

@@ -144,7 +144,7 @@ public class HeatmapTests : WebTestBase
         Services.GetRequiredService<NavigationManager>().NavigateTo("calendar?view=heatmap&separate=1");
         var cut = Render<CalendarPage>();
 
-        Assert.Equal(3, cut.FindAll("[data-testid=heatmap-panel]").Count);
+        Assert.Equal(2, cut.FindAll("[data-testid=heatmap-panel]").Count); // the mood is a tracker: its heatmap is in Track (#100)
     }
 
     [Fact]
