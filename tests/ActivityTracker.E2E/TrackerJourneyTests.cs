@@ -5,8 +5,8 @@ using static Microsoft.Playwright.Assertions;
 namespace ActivityTracker.E2E;
 
 /// <summary>
-/// Trackers as their own category (#95) on a phone: edited from the Track tab, turned inactive instead of archived,
-/// and old links to the activity editor still open them.
+/// Trackers as their own category (#95) on a phone: edited from the Track tab (a long press on a block, #98), turned
+/// inactive instead of archived, and old links to the activity editor still open them.
 /// </summary>
 [Collection(E2ECollection.Name)]
 public class TrackerJourneyTests(AppFixture app)
@@ -23,13 +23,20 @@ public class TrackerJourneyTests(AppFixture app)
         Assert.False(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > document.documentElement.clientWidth"));
     }
 
+    /// <summary>Wider fonts, like on Linux: what fits with them fits everywhere.</summary>
+    internal static Task UseWideFontAsync(IPage page) =>
+        page.AddStyleTagAsync(new() { Content = "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }" });
+
+    /// <summary>A long press on a block: the browser turns it into a context menu event, like a right click.</summary>
+    internal static Task LongPressAsync(ILocator block) => block.ClickAsync(new() { Button = MouseButton.Right });
+
     [E2EFact]
     public async Task An_inactive_tracker_leaves_today_and_is_faded_at_the_end_of_track()
     {
         var page = await app.NewPageAsync("track");
         await page.SetViewportSizeAsync(320, 780);
 
-        await page.GetByTestId("tracker-list").Locator(".activity-info").Filter(new() { HasText = "Mood" }).ClickAsync();
+        await LongPressAsync(page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }));
         await Expect(page).ToHaveURLAsync(new Regex("/track/[0-9a-f-]{36}$"));
         var moodUrl = page.Url;
         await AssertFitsAsync(page);
@@ -39,8 +46,10 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-save").ClickAsync();
 
         await Expect(page).ToHaveURLAsync(new Regex("/track$"));
-        await Expect(page.GetByTestId("inactive-trackers")).ToContainTextAsync("Mood");
-        await Expect(page.GetByTestId("inactive-trackers").Locator(".activity-row")).ToHaveClassAsync(new Regex(@"\barchived\b"));
+        await Expect(page.GetByTestId("tracker-block-inactive")).ToContainTextAsync("Mood");
+        await Expect(page.GetByTestId("tracker-block-inactive")).ToHaveClassAsync(new Regex(@"\binactive\b"));
+        await Expect(page.GetByTestId("tracker-block")).ToHaveCountAsync(0);
+        await AssertFitsAsync(page);
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await Expect(page.GetByTestId("tracker")).ToHaveCountAsync(0);
 
@@ -90,6 +99,33 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Replace the levels?" }).ClickAsync();
         await Expect(page.GetByTestId("tracker-level")).ToHaveCountAsync(5);
         await page.GetByTestId("tracker-save").ClickAsync();
-        await Expect(page.GetByTestId("tracker-list")).ToContainTextAsync("Energy");
+        await Expect(page.GetByTestId("tracker-blocks")).ToContainTextAsync("Energy");
+    }
+
+    [E2EFact]
+    public async Task Blocks_log_from_the_track_tab_and_fit_a_small_phone()
+    {
+        var page = await app.NewPageAsync("track/new");
+        await page.SetViewportSizeAsync(320, 780);
+        await UseWideFontAsync(page);
+
+        await page.GetByTestId("tracker-icon").FillAsync("💧");
+        await page.GetByTestId("tracker-name").FillAsync("Water with a long name");
+        await page.GetByTestId("tracker-kind-Quantity").ClickAsync();
+        await page.GetByTestId("tracker-goal").FillAsync("2");
+        await page.GetByTestId("tracker-save").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/track$"));
+        await UseWideFontAsync(page);
+
+        var water = page.GetByTestId("tracker-block").Filter(new() { HasText = "Water" });
+        await water.GetByTestId("tracker-block-plus").ClickAsync();
+        await water.GetByTestId("tracker-block-plus").ClickAsync();
+        await Expect(water.GetByTestId("tracker-block-value")).ToHaveTextAsync("2/2");
+        await Expect(water.GetByTestId("tracker-block-met")).ToBeVisibleAsync();
+        await AssertFitsAsync(page);
+
+        // Logged from Track, it shows on Today too.
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await Expect(page.GetByTestId("tracker").Filter(new() { HasText = "Water" }).Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", new Regex("^Water with a long name: 2 of 2"));
     }
 }

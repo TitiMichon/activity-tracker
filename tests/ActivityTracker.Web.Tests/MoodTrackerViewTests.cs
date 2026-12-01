@@ -41,8 +41,7 @@ public class NewAppTests() : WebTestBase(newApp: true)
         var track = Render<TrackPage>();
         var activities = Render<ActivitiesPage>();
 
-        Assert.Equal("Mood", Assert.Single(track.FindAll("[data-testid=tracker-list] strong")).TextContent);
-        Assert.Empty(track.FindAll("[data-testid=no-trackers]"));
+        Assert.Equal("Mood", Assert.Single(track.FindAll("[data-testid=tracker-block] .tb-name")).TextContent);
         Assert.Empty(activities.FindAll("[data-testid=activity-list]"));
     }
 }
