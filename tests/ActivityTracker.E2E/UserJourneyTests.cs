@@ -277,21 +277,29 @@ public class UserJourneyTests(AppFixture app)
 
         await page.GetByTestId("tracker-add").ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/track/new"));
-        await page.GetByTestId("tracker-name").FillAsync("Cigarettes");
+        await page.GetByTestId("tracker-name").FillAsync("Stretch");
         await page.GetByTestId("tracker-form").Locator("button[type=submit]").ClickAsync();
 
-        var cigarettes = page.GetByTestId("tracker").Filter(new() { HasText = "Cigarettes" });
-        var circle = cigarettes.Locator(".tracker-circle");
-        await Expect(circle).ToHaveAttributeAsync("aria-label", "Cigarettes: nothing yet");
+        // A check tracker (the default kind): a tap checks it, the next one unchecks it.
+        var stretch = page.GetByTestId("tracker").Filter(new() { HasText = "Stretch" });
+        var circle = stretch.Locator(".tracker-circle");
+        await Expect(circle).ToHaveAttributeAsync("aria-label", "Stretch: nothing yet");
         await circle.ClickAsync();
+        await Expect(circle).ToHaveAttributeAsync("aria-label", "Stretch: done");
+        await Expect(circle.GetByTestId("tracker-check-mark")).ToBeVisibleAsync();
         await circle.ClickAsync();
-        await Expect(circle).ToHaveTextAsync("2");
+        await Expect(circle).ToHaveAttributeAsync("aria-label", "Stretch: nothing yet");
+        await circle.ClickAsync();
 
         await circle.ClickAsync(new() { Button = MouseButton.Right }); // a long press on phones
-        await page.GetByTestId("tracker-minus").ClickAsync();
-        await Expect(circle).ToHaveTextAsync("1");
+        await page.GetByTestId("tracker-plus").ClickAsync(); // stays checked
+        await Expect(circle).ToHaveAttributeAsync("aria-label", "Stretch: done");
         await page.ReloadAsync();
-        await Expect(cigarettes.Locator(".tracker-circle")).ToHaveTextAsync("1");
+        await Expect(stretch.Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", "Stretch: done");
+
+        await stretch.Locator(".tracker-circle").ClickAsync(new() { Button = MouseButton.Right });
+        await page.GetByTestId("tracker-minus").ClickAsync();
+        await Expect(stretch.Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", "Stretch: nothing yet");
     }
 
     [E2EFact]

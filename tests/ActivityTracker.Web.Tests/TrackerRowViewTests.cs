@@ -18,15 +18,20 @@ public class TrackerRowViewTests : WebTestBase
     private Activity Mood() => AddTracker(Core.Services.ActivityTemplates.Create("mood", Today.AddDays(-30)));
 
     [Fact]
-    public void Empty_circles_with_the_name_below_and_an_add_circle()
+    public void Empty_circles_with_the_icon_below_and_an_add_circle()
     {
         Mood();
         var cut = Render<TrackerRow>();
 
         var tracker = cut.Find("[data-testid=tracker]");
-        Assert.Contains("empty", tracker.QuerySelector(".tracker-circle")!.ClassName);
-        Assert.Equal("Mood: nothing yet", tracker.QuerySelector(".tracker-circle")!.GetAttribute("aria-label"));
-        Assert.Equal("Mood", tracker.QuerySelector(".tracker-name")!.TextContent);
+        var circle = tracker.QuerySelector(".tracker-circle")!;
+        Assert.Contains("empty", circle.ClassName);
+        Assert.Equal("", circle.TextContent.Trim());
+        Assert.Null(circle.GetAttribute("style"));
+        Assert.Equal("Mood: nothing yet", circle.GetAttribute("aria-label"));
+        Assert.Equal("🙂", tracker.QuerySelector(".tracker-label-icon")!.TextContent);
+        Assert.Equal("Mood", tracker.QuerySelector(".tracker-name")!.GetAttribute("title"));
+        Assert.Equal("Mood", tracker.QuerySelector(".tracker-name .sr-only")!.TextContent);
         Assert.Equal("track/new?from=today", cut.Find("[data-testid=tracker-add]").GetAttribute("href"));
     }
 
@@ -46,7 +51,7 @@ public class TrackerRowViewTests : WebTestBase
     }
 
     [Fact]
-    public void A_counter_shows_the_total_and_the_daily_target()
+    public void A_counter_shows_only_its_total_and_the_target_is_read_out()
     {
         AddTracker(new Activity
         {
@@ -58,7 +63,8 @@ public class TrackerRowViewTests : WebTestBase
         cut.Find(".tracker-circle").Click();
         cut.Find(".tracker-circle").Click();
 
-        Assert.Equal("2/8", cut.Find(".tracker-circle").TextContent.Trim());
+        Assert.Equal("2", cut.Find(".tracker-circle").TextContent.Trim());
+        Assert.Empty(cut.FindAll("[data-testid=tracker-goal-mark]"));
         Assert.Equal("Water: 2 of 8", cut.Find(".tracker-circle").GetAttribute("aria-label"));
     }
 
