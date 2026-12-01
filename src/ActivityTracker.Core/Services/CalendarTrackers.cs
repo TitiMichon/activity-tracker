@@ -1,0 +1,50 @@
+using System.Globalization;
+using ActivityTracker.Core.Models;
+
+namespace ActivityTracker.Core.Services;
+
+/// <summary>
+/// A tracker's value of a day as the calendar shows it (#101): a color, how strongly to apply it and a short text.
+/// </summary>
+/// <param name="Color">The level's color (scale with <see cref="Activity.UseScaleColors"/>), else the tracker's color.</param>
+/// <param name="Strength">
+/// From 0 to 1: 1 for a level, a check, a quantity without a target or a reached target; less on the way to the daily
+/// goal or limit, never below <see cref="CalendarTrackers.MinStrength"/> so that a logged day always shows.
+/// </param>
+/// <param name="Text">A few characters: "5", "5/8", "✓", "2/3", or empty for a level (its color says it).</param>
+public sealed record CalendarMark(string Color, double Strength, string Text);
+
+/// <summary>How trackers show on the calendar: a mark per tracker and day, and the tint of the background tracker.</summary>
+public static class CalendarTrackers
+{
+    /// <summary>The weakest tint of a day with a value, so that a first glass of water still shows.</summary>
+    public const double MinStrength = 0.35;
+
+    /// <summary>The tracker's mark for a day, null when nothing is logged.</summary>
+    public static CalendarMark? Mark(Activity tracker, TrackerValue value)
+    {
+        if (value.IsEmpty)
+        {
+            return null;
+        }
+
+        var color = ColorOf(tracker, value);
+        if (tracker.Kind == ActivityKind.Scale)
+        {
+            return value.Level is null ? null : new CalendarMark(color, 1, "");
+        }
+
+        var target = value.Goal ?? value.Limit;
+        var strength = target is > 0 ? MinStrength + ((1 - MinStrength) * Math.Min(1, value.Total / target.Value)) : 1;
+        var total = Format(value.Total);
+        var text = target is { } t ? $"{total}/{Format(t)}"
+            : tracker.Kind == ActivityKind.Check ? (value.Total > 1 ? $"×{total}" : "✓")
+            : total;
+        return new CalendarMark(color, Math.Round(strength, 2), text);
+    }
+
+    private static string ColorOf(Activity tracker, TrackerValue value) =>
+        tracker.UseScaleColors && value.Level is { } level && EntryAppearance.IsHexColor(level.Color) ? level.Color : tracker.Color;
+
+    private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+}

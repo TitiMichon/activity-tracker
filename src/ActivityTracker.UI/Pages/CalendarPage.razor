@@ -71,10 +71,20 @@
                 foreach (var day in week)
                 {
                     var items = DayItems(day);
-                    <button type="button" class="month-day @(day.Month != Current.Month ? "other" : "") @(day == Tracker.Today ? "today" : "")"
-                            aria-label="@day.ToString("dddd d MMMM"): @items.Where(i => !i.Planned).Sum(i => i.Count) entries" data-date="@day.ToString("yyyy-MM-dd")"
+                    var marks = TrackerMarks(day);
+                    var tint = Tracker.CalendarTintOn(day);
+                    <button type="button" class="month-day @(day.Month != Current.Month ? "other" : "") @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted")"
+                            style="@TintStyle(tint)"
+                            aria-label="@day.ToString("dddd d MMMM"): @items.Where(i => !i.Planned).Sum(i => i.Count) entries@(MarksLabel(marks, tint))" data-date="@day.ToString("yyyy-MM-dd")"
                             @onclick="@(() => Go("day", day))">
-                        <span class="month-num">@day.Day</span>
+                        <span class="month-head">
+                            <span class="month-num">@day.Day</span>
+                            @* The background tracker's dot would repeat the tint: it is left out here. *@
+                            @foreach (var m in marks.Where(m => tint is null || m.Tracker.Id != Background?.Id))
+                            {
+                                <span class="cal-dot" style="--c:@m.Mark.Color;--k:@K(m.Mark.Strength)" data-testid="calendar-tracker-dot"></span>
+                            }
+                        </span>
                         <span class="month-icons">
                             @foreach (var item in items.Take(MaxIcons))
                             {
@@ -102,15 +112,36 @@
             @foreach (var day in CalendarMath.WeekDays(Current, Tracker.FirstDayOfWeek))
             {
                 var entries = VisibleEntries(day);
-                <div class="week-col card @(day == Tracker.Today ? "today" : "")">
+                var marks = TrackerMarks(day);
+                var tint = Tracker.CalendarTintOn(day);
+                <div class="week-col card @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted")" style="@TintStyle(tint)" data-date="@day.ToString("yyyy-MM-dd")">
                     <button type="button" class="week-head" @onclick="@(() => Go("day", day))">
                         <span class="muted">@day.ToString("ddd")</span> <strong>@day.Day</strong>
                     </button>
+                    @if (marks.Count > 0)
+                    {
+                        <div class="week-trackers">
+                            @foreach (var m in marks)
+                            {
+                                <span class="cal-tracker" style="--c:@m.Mark.Color;--k:@K(m.Mark.Strength)" title="@MarkText(m)" aria-label="@MarkText(m)" role="img" data-testid="calendar-tracker">
+                                    <span class="cal-dot" aria-hidden="true"></span>
+                                    @if (!string.IsNullOrWhiteSpace(m.Tracker.Icon))
+                                    {
+                                        <span aria-hidden="true">@m.Tracker.Icon</span>
+                                    }
+                                    @if (m.Mark.Text.Length > 0)
+                                    {
+                                        <span aria-hidden="true">@m.Mark.Text</span>
+                                    }
+                                </span>
+                            }
+                        </div>
+                    }
                     @foreach (var e in entries)
                     {
-                        if (Tracker.GetActivity(e.ActivityId) is not { } a)
+                        if (Tracker.GetActivity(e.ActivityId) is not { IsTracker: false } a)
                         {
-                            continue;
+                            continue; // trackers show as the marks above
                         }
 
                         <button type="button" class="week-item" style="--c:@EntryAppearance.Color(a, e)" @onclick="() => _editing = e">
@@ -232,9 +263,9 @@
         var items = new List<DayItem>();
         foreach (var group in entries.GroupBy(e => e.ActivityId))
         {
-            if (Tracker.GetActivity(group.Key) is not { } a)
+            if (Tracker.GetActivity(group.Key) is not { IsTracker: false } a)
             {
-                continue;
+                continue; // trackers show as dots next to the day number
             }
 
             items.AddRange(group
@@ -248,9 +279,50 @@
         return items;
     }
 
-    /// <summary>Activities planned on a day that are not done yet (fewer entries than "times per day").</summary>
+    /// <summary>
+    /// Activities planned on a day that are not done yet (fewer entries than "times per day"). Trackers are measured
+    /// every day without being "planned": they only show once something is logged.
+    /// </summary>
     private IEnumerable<Activity> Missing(DateOnly day, IReadOnlyCollection<Entry> entries) =>
-        Tracker.DueOn(day).Where(a => (Filter is null ? IsShown(a) : a.Id == Filter) && !DayProgress.Of(a, entries, day).IsDone);
+        Tracker.DueOn(day).Where(a => !a.IsTracker && (Filter is null ? IsShown(a) : a.Id == Filter) && !DayProgress.Of(a, entries, day).IsDone);
+
+    private sealed record TrackerMark(Activity Tracker, CalendarMark Mark);
+
+    /// <summary>The trackers shown in the calendar (or picked in the filter) with a value that day, in the user's order.</summary>
+    private List<TrackerMark> TrackerMarks(DateOnly day)
+    {
+        var marks = new List<TrackerMark>();
+        foreach (var t in Tracker.AllTrackers().Where(t => Filter is null ? IsShown(t) : t.Id == Filter))
+        {
+            if (CalendarTrackers.Mark(t, Tracker.TrackerValueOn(t, day)) is { } mark)
+            {
+                marks.Add(new(t, mark));
+            }
+        }
+
+        return marks;
+    }
+
+    private Activity? Background => Tracker.CalendarBackgroundTracker();
+
+
+    /// <summary>The background tracker's color and strength, read by the <c>.tinted</c> rule (see app.css).</summary>
+    private static string? TintStyle(CalendarMark? tint) => tint is null ? null : $"--day-c:{tint.Color};--day-k:{K(tint.Strength)}";
+
+    private static string K(double strength) => strength.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string MarkText(TrackerMark m) => m.Mark.Text.Length > 0 ? $"{m.Tracker.Name} {m.Mark.Text}" : m.Tracker.Name;
+
+    private string MarksLabel(List<TrackerMark> marks, CalendarMark? tint)
+    {
+        var parts = marks.Select(MarkText).ToList();
+        if (tint is not null && Background is { } bg && marks.All(m => m.Tracker.Id != bg.Id))
+        {
+            parts.Add(bg.Name); // hidden from the calendar, but it tints the day
+        }
+
+        return parts.Count == 0 ? "" : ", " + string.Join(", ", parts);
+    }
 
     private void Go(string view, DateOnly date) =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
