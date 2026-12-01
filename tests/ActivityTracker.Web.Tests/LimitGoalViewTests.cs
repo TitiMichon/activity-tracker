@@ -126,7 +126,8 @@ public class LimitGoalViewTests : WebTestBase
     [Fact]
     public void Tracker_turns_red_over_its_daily_limit()
     {
-        Cigarettes(1, tracker: true);
+        // A check tracker is done or not (one entry a day): counting toward a limit is a quantity tracker.
+        Add(new Activity { Name = "Cigarettes", Kind = ActivityKind.Quantity, StartDate = Today, IsTracker = true, DailyLimit = 1 });
         var cut = Render<TrackerRow>();
 
         cut.Find(".tracker-circle").Click();
