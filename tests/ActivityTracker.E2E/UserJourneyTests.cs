@@ -12,7 +12,7 @@ public class UserJourneyTests(AppFixture app)
     /// Clicks "Log {name}" on Today: in the day list when the activity is planned today (depends on the real date),
     /// otherwise in the folded "More for today" section.
     /// </summary>
-    private static async Task LogOnTodayAsync(IPage page, string name)
+    internal static async Task LogOnTodayAsync(IPage page, string name)
     {
         // Role queries skip hidden elements, such as the content of a closed <details>.
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Log {name}", Exact = true, IncludeHidden = true }).First).ToBeAttachedAsync();
@@ -115,10 +115,13 @@ public class UserJourneyTests(AppFixture app)
         await Expect(circle).ToHaveAttributeAsync("style", new Regex("#facc15"));
         await Expect(circle.Locator(".tracker-icon")).ToHaveCountAsync(0);
 
+        // Trackers have their heatmap in the Track tab (#100), not in the Calendar's.
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "🙂 Mood" }).ClickAsync();
-        await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("style", new Regex("#facc15"));
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "🙂 Mood" })).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Track", Exact = true }).ClickAsync();
+        await page.GetByTestId("track-view-stats").ClickAsync();
+        await Expect(page.GetByTestId("tracker-stats-month").Locator(".hm-cell.today")).ToHaveAttributeAsync("style", new Regex("#facc15"));
     }
 
     [E2EFact]

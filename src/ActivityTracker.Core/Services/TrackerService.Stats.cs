@@ -1,0 +1,20 @@
+using ActivityTracker.Core.Models;
+
+namespace ActivityTracker.Core.Services;
+
+public sealed partial class TrackerService
+{
+    /// <summary>The activities, without the trackers: the Heatmap view is for activities only (#100).</summary>
+    public IReadOnlyList<Activity> PlannedActivities => Activities.Where(a => !a.IsTracker).ToList();
+
+    /// <summary>The entries of the activities, without those of the trackers (they have their own stats in the Track tab).</summary>
+    public IEnumerable<Entry> ActivityEntries()
+    {
+        var trackers = Activities.Where(a => a.IsTracker).Select(a => a.Id).ToHashSet();
+        return Entries.Where(e => !trackers.Contains(e.ActivityId));
+    }
+
+    /// <summary>This week, this month and the lifetime of a tracker, up to today.</summary>
+    public IReadOnlyList<TrackerPeriodStats> TrackerStatsOf(Activity tracker) =>
+        TrackerStats.All(tracker, EntriesFor(tracker.Id), Today, FirstDayOfWeek);
+}

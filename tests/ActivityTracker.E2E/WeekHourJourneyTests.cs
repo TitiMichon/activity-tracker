@@ -10,11 +10,14 @@ public class WeekHourJourneyTests(AppFixture app)
     [E2EFact]
     public async Task Hours_grid_shows_when_entries_happen_and_fits_a_phone()
     {
-        var page = await app.NewPageAsync();
+        var page = await app.NewPageAsync("activities");
         await page.SetViewportSizeAsync(320, 780);
 
-        // A new app has the Mood tracker: one tap logs it now.
-        await page.GetByTestId("tracker").Locator(".tracker-circle").ClickAsync();
+        // One entry logged now (an activity: trackers are not on this heatmap since #100).
+        await page.GetByTestId("template-sport").ClickAsync();
+        await Expect(page.GetByTestId("activity-name")).ToHaveValueAsync("Sport");
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await UserJourneyTests.LogOnTodayAsync(page, "Sport");
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();

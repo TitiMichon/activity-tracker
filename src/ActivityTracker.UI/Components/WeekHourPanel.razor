@@ -4,7 +4,9 @@
 
 @{ var map = Tasks
        ? TaskHeatmap.ByHour(Tracker.Tasks, Activity?.Id, From, To, Tracker.FirstDayOfWeek)
-       : WeekHourBuilder.Build(Activity, Activity is null && Group is { } group ? ActivityGroups.EntriesOf(Tracker.Entries, Tracker.Activities, group.Id) : Tracker.Entries,
+       : WeekHourBuilder.Build(Activity, Activity is not null ? Tracker.Entries
+                                   : Group is { } group ? ActivityGroups.EntriesOf(Tracker.Entries, Tracker.PlannedActivities, group.Id)
+                                   : Tracker.ActivityEntries(), // without the trackers (#100)
                                From, To, Tracker.FirstDayOfWeek); }
 
 <section class="card heatmap-panel @(Compact ? "compact" : "")" data-testid="@(Tasks ? "task-week-hour-panel" : "week-hour-panel")">

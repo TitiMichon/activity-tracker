@@ -91,9 +91,10 @@
         ? TaskHeatmap.Build(Tracker.Tasks, Activity?.Id, From, To, Tracker.FirstDayOfWeek)
         : HeatmapBuilder.Build(Activity, Entries, From, To, Tracker.FirstDayOfWeek, Tracker.Today);
 
-    private IEnumerable<Entry> Entries => Activity is null && Group is { } g
-        ? ActivityGroups.EntriesOf(Tracker.Entries, Tracker.Activities, g.Id)
-        : Tracker.Entries;
+    /// <summary>A whole group or all activities: without the trackers (#100).</summary>
+    private IEnumerable<Entry> Entries => Activity is not null ? Tracker.Entries
+        : Group is { } g ? ActivityGroups.EntriesOf(Tracker.Entries, Tracker.PlannedActivities, g.Id)
+        : Tracker.ActivityEntries();
 
     private string Label => Tasks
         ? (Activity is null ? "Tasks heatmap" : $"{Activity.Name} roadmap heatmap")
