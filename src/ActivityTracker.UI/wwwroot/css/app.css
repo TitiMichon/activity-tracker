@@ -712,6 +712,31 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .tb-check { margin-left: auto; color: transparent; }
 .tb-check.done { background: var(--c); border-color: var(--c); color: #fff; }
 
+/* Track tab: the switch of views, and the week view (#99). */
+.track-views button { display: inline-flex; align-items: center; padding: .4rem .75rem; }
+.track-views .nav-icon { width: 18px; height: 18px; }
+.tracker-week { padding: .75rem; }
+.tw-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.tw-range { font-weight: 600; text-align: center; min-width: 0; }
+.tw-grid { display: flex; flex-direction: column; gap: .4rem; }
+.tw-row { display: grid; grid-template-columns: minmax(3.5rem, 1fr) repeat(7, minmax(0, 1.75rem)); gap: .3rem; align-items: center; }
+.tw-name { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.tw-icon { flex-shrink: 0; font-size: 1.1rem; line-height: 1; }
+.tw-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .9rem; }
+.tw-dow { text-align: center; font-size: .75rem; font-weight: 600; color: var(--muted); }
+.tw-dow.today { color: var(--accent); }
+.tw-sq {
+    --c: var(--accent); width: 100%; aspect-ratio: 1; border-radius: 5px; box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; color: #fff;
+}
+.tw-sq.empty { border: 1.5px solid var(--border); }
+.tw-sq.full { background: var(--c); }
+.tw-sq.progress { background: color-mix(in srgb, var(--c) var(--p, 50%), transparent); }
+.tw-sq.under { background: #16a34a; }
+.tw-sq.at { background: #f97316; }
+.tw-sq.over { background: var(--danger); }
+.tw-sq.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
+
 /* ---------- In-app update (Android) ---------- */
 .update-banner {
     display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .6rem 1rem;
