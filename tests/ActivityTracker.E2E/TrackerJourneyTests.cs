@@ -128,4 +128,28 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await Expect(page.GetByTestId("tracker").Filter(new() { HasText = "Water" }).Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", new Regex("^Water with a long name: 2 of 2"));
     }
+
+    [E2EFact]
+    public async Task The_week_view_shows_each_tracker_day_and_fits_a_small_phone()
+    {
+        var page = await app.NewPageAsync("track");
+        await page.SetViewportSizeAsync(320, 780);
+        await UseWideFontAsync(page);
+        await page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }).GetByTestId("tracker-block-plus").ClickAsync();
+
+        await page.GetByTestId("track-view-week").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/track\?view=week$"));
+
+        var mood = page.GetByTestId("tracker-week-row").Filter(new() { HasText = "Mood" });
+        await Expect(mood.GetByTestId("tracker-week-day")).ToHaveCountAsync(7);
+        await Expect(mood.Locator("[data-state=Level].today")).ToHaveCountAsync(1);
+        await AssertFitsAsync(page);
+
+        await page.GetByTestId("tracker-week-prev").ClickAsync();
+        await Expect(mood.Locator("[data-state=Level]")).ToHaveCountAsync(0);
+        await AssertFitsAsync(page);
+
+        await page.GetByTestId("track-view-blocks").ClickAsync();
+        await Expect(page.GetByTestId("tracker-blocks")).ToBeVisibleAsync();
+    }
 }
