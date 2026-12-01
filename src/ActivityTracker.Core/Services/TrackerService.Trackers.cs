@@ -5,14 +5,20 @@ namespace ActivityTracker.Core.Services;
 /// <summary>Today's value of a tracker: the level picked (scale) or the count / total logged (others).</summary>
 /// <param name="Level">The scale option logged today, null if none.</param>
 /// <param name="Total">Number of check-ins, or sum of the values, logged today.</param>
-/// <param name="Target">Daily objective, if the tracker has one.</param>
-/// <param name="IsLimit">The daily objective is a limit ("at most 5 cigarettes"), not a target to reach.</param>
-public sealed record TrackerValue(ActivityOption? Level, double Total, double? Target, bool IsLimit = false)
+/// <param name="Goal">Amount to reach in the day (<see cref="Activity.DailyGoal"/>, or an "at least" objective per day).</param>
+/// <param name="Limit">Amount not to reach in the day (<see cref="Activity.DailyLimit"/>, or an "at most" objective per day).</param>
+public sealed record TrackerValue(ActivityOption? Level, double Total, double? Goal = null, double? Limit = null)
 {
     public bool IsEmpty => Level is null && Total == 0;
 
+    /// <summary>The daily goal is reached: the tracker shows a check.</summary>
+    public bool GoalReached => Goal is { } goal && Total >= goal;
+
+    /// <summary>The daily limit is reached: the tracker shows a cross.</summary>
+    public bool LimitReached => Limit is { } limit && Total >= limit;
+
     /// <summary>Today's total went over the daily limit.</summary>
-    public bool IsOver => IsLimit && Target is { } limit && Total > limit;
+    public bool IsOver => Limit is { } limit && Total > limit;
 }
 
 public sealed partial class TrackerService
@@ -27,21 +33,34 @@ public sealed partial class TrackerService
     public IReadOnlyList<Activity> AllTrackers() =>
         Activities.Where(a => a.IsTracker).OrderBy(a => a.Archived).ThenBy(a => a.SortOrder).ToList();
 
+    /// <summary>
+    /// The active tracker that tints the calendar days' background with its value of the day (#101), if any.
+    /// See <see cref="Activity.CalendarBackground"/>.
+    /// </summary>
+    public Activity? CalendarBackgroundTracker() =>
+        Trackers().FirstOrDefault(a => a.CalendarBackground);
+
     /// <summary>Turns a tracker on (back on Today) or off (inactive: off Today, faded at the end of the Track tab).</summary>
     public Task SetTrackerActiveAsync(Guid id, bool active) => SetArchivedAsync(id, !active);
 
     public TrackerValue TrackerValueOn(Activity tracker, DateOnly date)
     {
         var entries = EntriesOn(date, tracker.Id).ToList();
-        var daily = tracker.Goal is { Period: GoalPeriod.Day } goal ? goal : null;
-        var target = daily?.Target;
-        var isLimit = daily?.IsLimit == true;
-        return tracker.Kind switch
+        if (tracker.Kind == ActivityKind.Scale)
         {
-            ActivityKind.Scale => new(tracker.FindOption(entries.LastOrDefault()?.OptionId), 0, null),
-            ActivityKind.Quantity => new(null, entries.Sum(e => e.Value ?? 0), target, isLimit),
-            _ => new(null, entries.Count, target, isLimit),
-        };
+            return new(tracker.FindOption(entries.LastOrDefault()?.OptionId), 0);
+        }
+
+        // An objective per day counts too (trackers made before the daily goal and limit, and Check trackers).
+        var daily = tracker.Goal is { Period: GoalPeriod.Day } objective ? objective : null;
+        double? goal = daily is { IsLimit: false } ? daily.Target : null;
+        double? limit = daily is { IsLimit: true } ? daily.Target : null;
+        if (tracker.Kind == ActivityKind.Quantity)
+        {
+            return new(null, entries.Sum(e => e.Value ?? 0), tracker.DailyGoal ?? goal, tracker.DailyLimit ?? limit);
+        }
+
+        return new(null, entries.Count, goal, limit);
     }
 
     /// <summary>

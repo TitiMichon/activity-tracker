@@ -41,7 +41,7 @@ public static class ActivityTemplates
         {
             Name = "Mood", Icon = "🙂", Color = "#14b8a6", Kind = ActivityKind.Scale, StartDate = start, IsTracker = true,
             Schedule = new Schedule { Frequency = Frequency.Daily },
-            Options = MoodLevels.Select(l => new ActivityOption { Id = l.Id, Label = l.Label, Icon = "", Color = l.Color, Score = l.Score }).ToList(),
+            Options = MoodScale(),
         }),
         ("meditation", start => new Activity
         {
@@ -51,12 +51,29 @@ public static class ActivityTemplates
         ("water", start => new Activity
         {
             Name = "Water", Icon = "💧", Color = "#3b82f6", Kind = ActivityKind.Quantity, Unit = "glasses", DefaultValue = 1,
-            StartDate = start, Goal = new Goal { Period = GoalPeriod.Day, Metric = GoalMetric.Sum, Target = 8 },
+            StartDate = start, IsTracker = true, DailyGoal = 8,
         }),
     ];
 
     /// <summary>Templates offered on the Track page (measured every day) rather than on Activities.</summary>
     public static IReadOnlyList<string> TrackerKeys { get; } = ["mood", "water"];
+
+    /// <summary>The levels of the Mood tracker (blue to yellow): what Reset puts back in the tracker editor.</summary>
+    public static List<ActivityOption> MoodScale() =>
+        MoodLevels.Select(l => new ActivityOption { Id = l.Id, Label = l.Label, Icon = "", Color = l.Color, Score = l.Score }).ToList();
+
+    /// <summary>
+    /// The levels are still those of <see cref="MoodScale"/> (same levels, colors and icons): Reset would change nothing,
+    /// so it needs no confirmation.
+    /// </summary>
+    public static bool IsMoodScale(IReadOnlyList<ActivityOption> options)
+    {
+        var mood = MoodScale();
+        return options.Count == mood.Count
+            && options.Zip(mood).All(p => p.First.Id == p.Second.Id
+                && string.Equals(p.First.Color, p.Second.Color, StringComparison.OrdinalIgnoreCase)
+                && (p.First.Icon ?? "") == p.Second.Icon);
+    }
 
     public static Activity Create(string key, DateOnly start) =>
         All.First(t => t.Key == key).Create(start);

@@ -168,7 +168,7 @@ public class MoodTrackerTests
         Assert.False(reloaded.IsTracker);
         Assert.Equal("😄", reloaded.FindOption("great")!.Icon);
         Assert.Equal("#dc2626", reloaded.FindOption("awful")!.Color);
-        Assert.Equal([TrackerUpgrades.MoodTracker], again.Upgrades);
+        Assert.Equal(TrackerUpgrades.Keys, again.Upgrades);
     }
 
     [Fact]

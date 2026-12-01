@@ -590,6 +590,56 @@ textarea.input { resize: vertical; }
 .tracker-menu .btn.round { width: 40px; height: 40px; padding: 0; font-size: 1.25rem; }
 .tracker-menu .nav-icon { width: 18px; height: 18px; }
 .tracker-backdrop { position: fixed; inset: 0; z-index: 40; border: none; background: transparent; cursor: default; }
+.tracker-circle { position: relative; }
+.tracker-mark { position: absolute; top: 4px; left: 7px; font-size: .7rem; line-height: 1; }
+
+/* ---------- Tracker editor (Notion-like: no boxed fields, few words) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.tracker-editor .te-block { padding: .9rem 1rem; }
+.te-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .9rem; min-width: 0; }
+.te-plain {
+    min-width: 0; border: none; border-bottom: 1px solid transparent; border-radius: 0; background: transparent;
+    color: var(--text); font: inherit; padding: .35rem .1rem;
+}
+.te-plain:hover { border-bottom-color: var(--border); }
+.te-plain:focus { outline: none; border-bottom-color: var(--accent); }
+.te-plain::placeholder { color: var(--muted); opacity: .7; }
+select.te-plain { cursor: pointer; padding-right: .2rem; }
+.te-name { flex: 1; font-size: 1.4rem; font-weight: 700; }
+.te-icon {
+    flex-shrink: 0; width: 2.6rem; height: 2.6rem; padding: 0; text-align: center; font-size: 1.6rem; line-height: 1;
+    border: 1.5px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text); caret-color: transparent;
+}
+.te-icon.sm { width: 2.2rem; height: 2.2rem; font-size: 1.3rem; }
+.te-icon:placeholder-shown { border: 1.5px dashed var(--border); }
+.te-icon:hover, .te-icon:focus { outline: none; background: var(--surface-2); }
+.te-color {
+    position: relative; flex-shrink: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--c);
+    cursor: pointer; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 35%);
+}
+.te-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: none; padding: 0; }
+.te-color:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.te-kind { margin-bottom: 0; }
+.te-amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 1rem; }
+.te-field { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.te-field .te-plain { flex: 1; width: 100%; }
+.te-sym { width: 1.2rem; flex-shrink: 0; text-align: center; color: var(--muted); font-weight: 700; }
+.te-sym.goal { color: #16a34a; }
+.te-sym.limit { color: var(--danger); }
+.te-levels { list-style: none; margin: 0 0 .25rem; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.te-level {
+    display: inline-flex; align-items: center; gap: .2rem; padding: .2rem .2rem .2rem .45rem; border-radius: 999px;
+    background: color-mix(in srgb, var(--c) 18%, transparent);
+}
+.te-level .icon-btn { width: 28px; height: 28px; }
+.te-advanced { padding: .75rem 1rem; }
+.te-advanced summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+.te-advanced[open] summary { margin-bottom: .75rem; }
+.te-checks { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; margin-bottom: .6rem; }
+.te-objective { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin: 0 0 .6rem 1.6rem; }
+.te-num { width: 4.5rem; }
+.te-group { margin-top: .25rem; }
+.te-group select { flex: 1; width: 100%; }
 
 /* ---------- In-app update (Android) ---------- */
 .update-banner {

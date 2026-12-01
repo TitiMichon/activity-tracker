@@ -78,6 +78,16 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
             activity.GroupId = null; // its group was deleted meanwhile
         }
 
+        if (activity.CalendarBackground)
+        {
+            // One tracker at a time colors the calendar; an activity never does.
+            activity.CalendarBackground = activity.IsTracker;
+            foreach (var other in _data.Activities.Where(a => a.Id != activity.Id))
+            {
+                other.CalendarBackground = false;
+            }
+        }
+
         var index = _data.Activities.FindIndex(a => a.Id == activity.Id);
         if (index >= 0)
         {

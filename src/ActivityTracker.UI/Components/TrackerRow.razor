@@ -58,8 +58,17 @@
         }
         else if (!value.IsEmpty)
         {
+            @* A cross once the daily limit is reached, else a check once the daily goal is (#96); #97 redraws the circle. *@
+            @if (value.LimitReached)
+            {
+                <span class="tracker-mark limit" aria-hidden="true" data-testid="tracker-limit-mark">✕</span>
+            }
+            else if (value.GoalReached)
+            {
+                <span class="tracker-mark goal" aria-hidden="true" data-testid="tracker-goal-mark">✓</span>
+            }
             <span class="tracker-total">@Format(value.Total)</span>
-            @if (value.Target is { } target)
+            @if ((value.Goal ?? value.Limit) is { } target)
             {
                 <span class="tracker-target">/@Format(target)</span>
             }
@@ -68,13 +77,17 @@
 
     private static string Label(Activity t, TrackerValue value) => value switch
     {
-        { Level: { } level } => $"{t.Name}: {level.Label}",
+        { Level: { } level } => $"{t.Name}: {LevelName(t, level)}",
         { IsEmpty: true } => $"{t.Name}: nothing yet",
-        { IsOver: true, Target: { } limit } => $"{t.Name}: {Format(value.Total)}, over the limit of {Format(limit)}",
-        { IsLimit: true, Target: { } limit } => $"{t.Name}: {Format(value.Total)} of at most {Format(limit)}",
-        { Target: { } target } => $"{t.Name}: {Format(value.Total)} of {Format(target)}",
+        { IsOver: true, Limit: { } limit } => $"{t.Name}: {Format(value.Total)}, over the limit of {Format(limit)}",
+        { Goal: { } goal } => $"{t.Name}: {Format(value.Total)} of {Format(goal)}{(value.GoalReached ? ", reached" : "")}",
+        { Limit: { } limit } => $"{t.Name}: {Format(value.Total)} of at most {Format(limit)}",
         _ => $"{t.Name}: {Format(value.Total)}",
     };
+
+    /// <summary>A level's label, or its place ("level 2") for a tracker's levels, which have none since #96.</summary>
+    private static string LevelName(Activity t, ActivityOption level) =>
+        string.IsNullOrWhiteSpace(level.Label) ? $"level {t.Options.IndexOf(level) + 1}" : level.Label;
 
     private static string Format(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 }

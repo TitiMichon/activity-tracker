@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - **Trackers are their own category**: a tracker is created and edited from the Track tab (its own editor, `track/new` and `track/<id>`), and the activity editor no longer has the "Tracker" checkbox. Old links to a tracker in the activity editor open it in the Track tab (#95).
+- **A simpler tracker editor**: icon, name, color and type first, Notion-like, without boxed fields or helper text. Tap the empty slot before the name and type any emoji from the keyboard; the color is the small circle after the name. A Quantity tracker has a unit, a step, and an optional daily **goal** (a check on the tracker once reached) and **limit** (a cross once reached); a daily objective on its total from before becomes its goal or limit. A Scale tracker's levels are a color and an optional emoji, without labels; **Reset** puts back the blue to yellow levels, asking first when they were changed. Everything else is folded under **Advanced**: active, show in calendar, calendar background (one tracker at a time; the calendar shows it in a later version), icon on Today, scale colors, an objective over a period ("at least 5 times a week") and the group. Periodicity and Archive are gone from trackers (#96).
 - **Active / Inactive replaces Archive for trackers**: an inactive tracker leaves Today and shows faded at the end of the Track tab; turn it back on from its editor. Trackers archived before are inactive (#95).
 
 ## [1.4.1] - 2026-11-30

@@ -221,8 +221,8 @@ public class LimitGoalTests
     [Fact]
     public void Tracker_value_knows_a_daily_limit_is_exceeded()
     {
-        Assert.False(new TrackerValue(null, 5, 5, IsLimit: true).IsOver);
-        Assert.True(new TrackerValue(null, 6, 5, IsLimit: true).IsOver);
+        Assert.False(new TrackerValue(null, 5, Limit: 5).IsOver);
+        Assert.True(new TrackerValue(null, 6, Limit: 5).IsOver);
         Assert.False(new TrackerValue(null, 6, 5).IsOver);
     }
 }
@@ -242,7 +242,7 @@ public class LimitTrackerServiceTests
         await sut.SaveActivityAsync(smoke);
 
         await sut.StepTrackerAsync(smoke.Id, +1);
-        Assert.Equal(new TrackerValue(null, 1, 1, IsLimit: true), sut.TrackerValueOn(smoke, sut.Today));
+        Assert.Equal(new TrackerValue(null, 1, Limit: 1), sut.TrackerValueOn(smoke, sut.Today));
         await sut.StepTrackerAsync(smoke.Id, +1);
         Assert.True(sut.TrackerValueOn(smoke, sut.Today).IsOver);
     }

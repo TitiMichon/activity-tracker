@@ -14,10 +14,8 @@ public class LimitGoalJourneyTests(AppFixture app)
 
         await page.GetByTestId("tracker-add").ClickAsync();
         await page.GetByTestId("tracker-name").FillAsync("Coffee");
-        await page.GetByTestId("tracker-has-goal").CheckAsync();
-        await page.GetByTestId("goal-direction").SelectOptionAsync("AtMost");
-        await page.GetByTestId("goal-target").FillAsync("2");
-        await page.GetByTestId("goal-period").SelectOptionAsync("Day");
+        await page.GetByTestId("tracker-kind-Quantity").ClickAsync();
+        await page.GetByTestId("tracker-limit").FillAsync("2");
         await page.GetByTestId("tracker-form").Locator("button[type=submit]").ClickAsync();
 
         var circle = page.GetByTestId("tracker").Filter(new() { HasText = "Coffee" }).Locator(".tracker-circle");
@@ -25,6 +23,7 @@ public class LimitGoalJourneyTests(AppFixture app)
         await circle.ClickAsync();
         await Expect(circle).ToHaveAttributeAsync("aria-label", "Coffee: 2 of at most 2");
         await Expect(circle).Not.ToHaveClassAsync(new System.Text.RegularExpressions.Regex(@"\bover\b"));
+        await Expect(circle.GetByTestId("tracker-limit-mark")).ToBeVisibleAsync(); // the limit is reached
 
         await circle.ClickAsync();
         await Expect(circle).ToHaveClassAsync(new System.Text.RegularExpressions.Regex(@"\bover\b"));
