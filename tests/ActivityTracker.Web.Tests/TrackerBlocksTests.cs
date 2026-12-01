@@ -59,6 +59,10 @@ public class TrackerBlocksTests : WebTestBase
         Assert.Equal("true", cut.Find("[data-testid=tracker-block-check]").GetAttribute("aria-pressed"));
         Assert.Single(Tracker.EntriesOn(Today));
         Assert.Empty(cut.Find("[data-testid=tracker-block-value]").TextContent.Trim()); // the button says it all
+
+        cut.Find("[data-testid=tracker-block-check]").Click(); // a check toggles, like on Today (#97)
+        Assert.Equal("false", cut.Find("[data-testid=tracker-block-check]").GetAttribute("aria-pressed"));
+        Assert.Empty(Tracker.EntriesOn(Today));
     }
 
     [Fact]
