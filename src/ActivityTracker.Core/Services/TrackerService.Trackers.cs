@@ -40,6 +40,13 @@ public sealed partial class TrackerService
     public Activity? CalendarBackgroundTracker() =>
         Trackers().FirstOrDefault(a => a.CalendarBackground);
 
+    /// <summary>
+    /// How the background tracker tints a calendar day: its <see cref="CalendarTrackers.Mark"/> of that day, or null when
+    /// no tracker has the option or nothing is logged that day.
+    /// </summary>
+    public CalendarMark? CalendarTintOn(DateOnly date) =>
+        CalendarBackgroundTracker() is { } tracker ? CalendarTrackers.Mark(tracker, TrackerValueOn(tracker, date)) : null;
+
     /// <summary>Turns a tracker on (back on Today) or off (inactive: off Today, faded at the end of the Track tab).</summary>
     public Task SetTrackerActiveAsync(Guid id, bool active) => SetArchivedAsync(id, !active);
 

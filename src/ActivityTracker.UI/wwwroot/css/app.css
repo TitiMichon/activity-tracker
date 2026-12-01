@@ -16,6 +16,7 @@
     --radius-sm: 9px;
     --shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 2px 8px rgb(0 0 0 / 4%);
     --cell: 13px;
+    --tint-max: 26%;
     --nav-h: 64px;
     --rail-w: 84px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -34,6 +35,7 @@
         --danger: #f87171;
         --warning: #fb923c;
         --heat-empty: #262632;
+        --tint-max: 30%;
         --shadow: none;
     }
 }
@@ -308,6 +310,24 @@ textarea.input { resize: vertical; }
 .month-day.today { border: 2px solid var(--accent); }
 .month-day.today .month-num { color: var(--accent); }
 .month-num { font-weight: 700; font-size: .85rem; }
+.month-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 3px; }
+
+/* Trackers on the calendar (#101). The background tracker tints the whole day with its value of the day:
+   --day-c is the color, --day-k (0..1) how close to the daily goal; --tint-max keeps it light in both themes.
+   Only the background changes, so the today border and the hover border stay. */
+.month-day.tinted, .week-col.tinted {
+    background: color-mix(in srgb, var(--day-c) calc(var(--tint-max) * var(--day-k, 1)), var(--surface));
+}
+.cal-dot {
+    flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--c);
+    background: color-mix(in srgb, var(--c) calc(var(--k, 1) * 100%), transparent);
+}
+.week-trackers { display: flex; flex-wrap: wrap; gap: .25rem; }
+.cal-tracker {
+    display: inline-flex; align-items: center; gap: .2rem; max-width: 100%;
+    padding: .05rem .4rem; border-radius: 999px; font-size: .75rem; white-space: nowrap;
+    background: var(--surface); border: 1px solid color-mix(in srgb, var(--c) 50%, var(--border));
+}
 .month-icons { display: flex; flex-wrap: wrap; gap: 3px; }
 .more { font-size: .7rem; color: var(--muted); align-self: center; }
 

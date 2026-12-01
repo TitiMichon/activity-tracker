@@ -148,7 +148,7 @@ public class UserJourneyTests(AppFixture app)
         await Expect(row).ToContainTextAsync("Done ✓");
         await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
 
-        // Only the Mood tracker's faded "planned" badge is left: Water is hidden.
+        // Nothing is left on today: Water is hidden, and the Mood tracker is not "planned" (#101).
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await Expect(page.Locator(".month-day.today .badge:not(.faded)")).ToHaveCountAsync(0);
     }
