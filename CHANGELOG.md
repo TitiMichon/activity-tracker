@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-01
+
 ### Added
 
 - **Trackers in the Calendar**: a tracker shown in the calendar is a small dot next to the day number in the month (the level's color, or the tracker's color, lighter until its daily goal) and a short mark in the week (its icon and "3/8" or "✓"). Trackers are no longer shown as "planned" every day, only on days with a value. The tracker chosen for the **calendar background** tints the whole day with that day's value: the level's color for a scale, the tracker's color once done for a check, and for a quantity a tint that gets stronger toward the daily goal. The tint stays light in both themes and keeps the today border (#101).
