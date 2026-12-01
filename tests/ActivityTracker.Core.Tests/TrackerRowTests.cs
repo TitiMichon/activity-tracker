@@ -47,6 +47,40 @@ public class TrackerRowTests
     }
 
     [Fact]
+    public async Task Inactive_trackers_leave_today_and_come_last_in_the_track_tab()
+    {
+        var water = await AddAsync(Quantity("Water", "glasses"));
+        var mood = await AddAsync(Mood());
+        var coffee = await AddAsync(Check("Coffee"));
+        await _sut.SaveActivityAsync(Check("Sport"));
+
+        await _sut.SetTrackerActiveAsync(water.Id, false);
+
+        Assert.Equal(["Mood", "Coffee"], _sut.Trackers().Select(a => a.Name));
+        Assert.Equal(["Mood", "Coffee", "Water"], _sut.AllTrackers().Select(a => a.Name));
+        Assert.True(water.Archived);
+
+        await _sut.SetTrackerActiveAsync(water.Id, true);
+        Assert.Equal(["Water", "Mood", "Coffee"], _sut.Trackers().Select(a => a.Name));
+        Assert.Equal(coffee.Id, _sut.AllTrackers()[^1].Id);
+        Assert.Equal(mood.Id, _sut.AllTrackers()[1].Id);
+    }
+
+    [Fact]
+    public void Trackers_are_edited_in_the_track_tab_and_activities_in_activities()
+    {
+        var tracker = Check("Water");
+        tracker.IsTracker = true;
+        var activity = Check("Sport");
+
+        Assert.Equal($"track/{tracker.Id}", ActivityLinks.Editor(tracker));
+        Assert.Equal($"track/{tracker.Id}?from=today", ActivityLinks.Editor(tracker, "today"));
+        Assert.Equal($"activities/{activity.Id}", ActivityLinks.Editor(activity));
+        Assert.Equal("track/new", ActivityLinks.NewTracker());
+        Assert.Equal("track/new?from=today", ActivityLinks.NewTracker("today"));
+    }
+
+    [Fact]
     public async Task Tapping_a_scale_cycles_its_levels_with_one_entry_for_the_day()
     {
         var mood = await AddAsync(Mood());

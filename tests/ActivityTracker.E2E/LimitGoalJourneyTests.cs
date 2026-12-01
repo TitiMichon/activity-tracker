@@ -13,12 +13,12 @@ public class LimitGoalJourneyTests(AppFixture app)
         var page = await app.NewPageAsync();
 
         await page.GetByTestId("tracker-add").ClickAsync();
-        await page.GetByTestId("activity-name").FillAsync("Coffee");
-        await page.GetByTestId("activity-has-goal").CheckAsync();
+        await page.GetByTestId("tracker-name").FillAsync("Coffee");
+        await page.GetByTestId("tracker-has-goal").CheckAsync();
         await page.GetByTestId("goal-direction").SelectOptionAsync("AtMost");
         await page.GetByTestId("goal-target").FillAsync("2");
         await page.GetByTestId("goal-period").SelectOptionAsync("Day");
-        await page.GetByTestId("activity-form").Locator("button[type=submit]").ClickAsync();
+        await page.GetByTestId("tracker-form").Locator("button[type=submit]").ClickAsync();
 
         var circle = page.GetByTestId("tracker").Filter(new() { HasText = "Coffee" }).Locator(".tracker-circle");
         await circle.ClickAsync();
