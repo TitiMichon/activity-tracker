@@ -148,6 +148,39 @@ public class TrackerRowTests
     }
 
     [Fact]
+    public async Task A_tap_toggles_a_check_tracker_with_one_entry_a_day_at_most()
+    {
+        var stretch = await AddAsync(Check("Stretch"));
+
+        await _sut.StepTrackerAsync(stretch.Id, +1, wrap: true);
+        Assert.Single(_sut.EntriesOn(_sut.Today, stretch.Id));
+
+        await _sut.StepTrackerAsync(stretch.Id, +1, wrap: true);
+        Assert.Empty(_sut.EntriesOn(_sut.Today, stretch.Id));
+
+        await _sut.StepTrackerAsync(stretch.Id, +1, wrap: true);
+        Assert.Equal(1, _sut.TrackerValueOn(stretch, _sut.Today).Total);
+    }
+
+    [Fact]
+    public async Task Plus_checks_and_minus_unchecks_a_check_tracker()
+    {
+        var stretch = await AddAsync(Check("Stretch"));
+        await _sut.LogAsync(stretch.Id, at: _sut.Now.AddHours(-1)); // two entries from before the toggle
+        await _sut.LogAsync(stretch.Id);
+
+        await _sut.StepTrackerAsync(stretch.Id, +1);
+        Assert.Equal(2, _sut.EntriesOn(_sut.Today, stretch.Id).Count()); // + keeps it checked
+
+        await _sut.StepTrackerAsync(stretch.Id, -1);
+        Assert.Empty(_sut.EntriesOn(_sut.Today, stretch.Id)); // − clears the day
+
+        await _sut.StepTrackerAsync(stretch.Id, +1);
+        await _sut.StepTrackerAsync(stretch.Id, +1);
+        Assert.Single(_sut.EntriesOn(_sut.Today, stretch.Id));
+    }
+
+    [Fact]
     public async Task Yesterday_is_left_alone()
     {
         var mood = await AddAsync(Mood());

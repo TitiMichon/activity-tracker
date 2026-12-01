@@ -66,13 +66,33 @@ public sealed partial class TrackerService
     /// <summary>
     /// One step up (+1) or down (-1) for today. A scale moves to the next / previous level, keeping a single entry for the
     /// day; below the first level the day is cleared, and above the last one it is cleared too when
-    /// <paramref name="wrap"/> (a tap cycles), otherwise it stays on the last level. Other trackers log one more
-    /// (the default value for quantities) or remove the last entry of the day.
+    /// <paramref name="wrap"/> (a tap cycles), otherwise it stays on the last level. A check is done or not, with at most one
+    /// entry a day: up checks it (or, with <paramref name="wrap"/>, unchecks it when already checked) and down unchecks it.
+    /// Quantities log one more (the default value) or remove the last entry of the day.
     /// </summary>
     public async Task StepTrackerAsync(Guid id, int direction, bool wrap = false)
     {
         var tracker = GetActivity(id) ?? throw new KeyNotFoundException($"Activity {id} not found.");
         var today = EntriesOn(Today, id).ToList();
+
+        if (tracker.Kind == ActivityKind.Check)
+        {
+            // Done or not: at most one entry a day. A tap (wrap) toggles it; + checks it, − unchecks it.
+            if (direction > 0 && today.Count == 0)
+            {
+                await LogAsync(id);
+            }
+            else if (direction < 0 || wrap)
+            {
+                if (today.Count > 0)
+                {
+                    _data.Entries.RemoveAll(e => e.ActivityId == id && e.Date == Today);
+                    await PersistAsync();
+                }
+            }
+
+            return;
+        }
 
         if (tracker.Kind != ActivityKind.Scale)
         {

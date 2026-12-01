@@ -236,7 +236,7 @@ public class LimitTrackerServiceTests
         time.SetLocalTimeZone(TimeZoneInfo.Utc);
         var sut = new TrackerService(new InMemoryTrackerStore(), time);
         await sut.EnsureLoadedAsync();
-        var smoke = Check("Cigarettes");
+        var smoke = Quantity("Cigarettes", ""); // a check tracker is done or not: it never goes over
         smoke.IsTracker = true;
         smoke.Goal = new Goal { Period = GoalPeriod.Day, Target = 1, Direction = GoalDirection.AtMost };
         await sut.SaveActivityAsync(smoke);

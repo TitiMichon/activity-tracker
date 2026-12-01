@@ -1,5 +1,7 @@
-@* Row of trackers at the top of Today. Tap: a scale cycles its levels, a counter adds one. Long press (or right
-   click / context menu key): +, − and settings. The last circle adds a tracker. *@
+@* Row of trackers at the top of Today (#97). Each tracker is a circle filled with its color, or for a scale the color of
+   the day's level: a check mark (check), the day's number with a small check / cross at its goal / limit (quantity), or
+   the level's emoji (scale). Under it, the tracker's icon, or its name. Tap: a scale cycles its levels, a check toggles, a quantity adds one.
+   Long press (or right click / context menu key): +, − and settings. The last circle adds a tracker. *@
 @inherits TrackerComponentBase
 
 <div class="tracker-area">
@@ -7,14 +9,23 @@
     @foreach (var t in Tracker.Trackers())
     {
         var value = Tracker.TrackerValueOn(t, Tracker.Today);
-        var fill = value.Level?.Color ?? (value.IsEmpty ? null : t.Color);
+        var fill = Fill(t, value);
         <div class="tracker" style="--c:@t.Color" data-testid="tracker" @key="t.Id">
-            <button type="button" class="tracker-circle @(value.IsEmpty ? "empty" : "") @(value.IsOver ? "over" : "")" style="@(fill is null ? null : $"--fill:{fill}")"
+            <button type="button" class="tracker-circle @(value.IsEmpty ? "empty" : "") @(value.IsOver ? "over" : "")"
+                    style="@(fill is null ? null : $"--fill:{fill};--ink:{EntryAppearance.ContrastText(fill)}")"
                     aria-label="@Label(t, value)" aria-haspopup="menu" aria-expanded="@(_menu == t.Id ? "true" : "false")"
                     @onclick="() => TapAsync(t)" @oncontextmenu="() => _menu = t.Id" @oncontextmenu:preventDefault="true">
                 @Content(t, value)
             </button>
-            <span class="tracker-name">@t.Name</span>
+            @if (ShowsIcon(t))
+            {
+                @* The name stays in the text for search and assistive tools; the button already says it. *@
+                <span class="tracker-name" title="@t.Name"><span class="tracker-label-icon" aria-hidden="true">@t.Icon</span><span class="sr-only">@t.Name</span></span>
+            }
+            else
+            {
+                <span class="tracker-name">@t.Name</span>
+            }
         </div>
     }
     <div class="tracker">
@@ -39,6 +50,9 @@
 @code {
     private Guid? _menu;
 
+    /// <summary>What the circle shows: the day's level (scale), the day's number (quantity) or a check mark (check).</summary>
+    private enum CircleShape { Level, Number, Check }
+
     private Task TapAsync(Activity t)
     {
         _menu = null;
@@ -47,31 +61,57 @@
 
     private Task StepAsync(Activity t, int direction) => Tracker.StepTrackerAsync(t.Id, direction);
 
+    private static CircleShape Shape(Activity t, TrackerValue value) => t.Kind switch
+    {
+        ActivityKind.Scale => CircleShape.Level,
+        ActivityKind.Quantity => CircleShape.Number,
+        _ => CircleShape.Check, // done or not: a tap toggles it
+    };
+
+    /// <summary>The circle's color: none while empty, else the day's level color (scale colors on) or the tracker's own.</summary>
+    private static string? Fill(Activity t, TrackerValue value) => value switch
+    {
+        { IsEmpty: true } => null,
+        { Level: { } level } when t.UseScaleColors && EntryAppearance.IsHexColor(level.Color) => level.Color,
+        _ => t.Color,
+    };
+
+    /// <summary>Under the circle: the tracker's icon when it has one and shows it on Today, otherwise its name.</summary>
+    private static bool ShowsIcon(Activity t) => t.ShowIconOnToday && !string.IsNullOrWhiteSpace(t.Icon);
+
     private static RenderFragment Content(Activity t, TrackerValue value) => __builder =>
     {
-        if (value.Level is { } level)
+        if (value.IsEmpty)
         {
-            if (!string.IsNullOrWhiteSpace(level.Icon))
-            {
-                <span class="tracker-icon" aria-hidden="true">@level.Icon</span>
-            }
+            return;
         }
-        else if (!value.IsEmpty)
+
+        switch (Shape(t, value))
         {
-            @* A cross once the daily limit is reached, else a check once the daily goal is (#96); #97 redraws the circle. *@
-            @if (value.LimitReached)
-            {
-                <span class="tracker-mark limit" aria-hidden="true" data-testid="tracker-limit-mark">✕</span>
-            }
-            else if (value.GoalReached)
-            {
-                <span class="tracker-mark goal" aria-hidden="true" data-testid="tracker-goal-mark">✓</span>
-            }
-            <span class="tracker-total">@Format(value.Total)</span>
-            @if ((value.Goal ?? value.Limit) is { } target)
-            {
-                <span class="tracker-target">/@Format(target)</span>
-            }
+            case CircleShape.Level:
+                if (value.Level is { } level && !string.IsNullOrWhiteSpace(level.Icon))
+                {
+                    <span class="tracker-icon" aria-hidden="true">@level.Icon</span>
+                }
+                break;
+            case CircleShape.Check:
+                <span class="tracker-check" aria-hidden="true" data-testid="tracker-check-mark"><NavIcon Name="check" /></span>
+                break;
+            default:
+                var total = Format(value.Total);
+                @* The number keeps going past the goal; a small cross at the limit, else a small check at the goal (#96). *@
+                <span class="tracker-total @(total.Length > 4 ? "long longer" : total.Length > 3 ? "long" : "")">
+                    @if (value.LimitReached)
+                    {
+                        <span class="tracker-mark limit" aria-hidden="true" data-testid="tracker-limit-mark"><NavIcon Name="close" /></span>
+                    }
+                    else if (value.GoalReached)
+                    {
+                        <span class="tracker-mark goal" aria-hidden="true" data-testid="tracker-goal-mark"><NavIcon Name="check" /></span>
+                    }
+                    @total
+                </span>
+                break;
         }
     };
 
@@ -79,6 +119,7 @@
     {
         { Level: { } level } => $"{t.Name}: {LevelName(t, level)}",
         { IsEmpty: true } => $"{t.Name}: nothing yet",
+        _ when Shape(t, value) == CircleShape.Check => $"{t.Name}: done",
         { IsOver: true, Limit: { } limit } => $"{t.Name}: {Format(value.Total)}, over the limit of {Format(limit)}",
         { Goal: { } goal } => $"{t.Name}: {Format(value.Total)} of {Format(goal)}{(value.GoalReached ? ", reached" : "")}",
         { Limit: { } limit } => $"{t.Name}: {Format(value.Total)} of at most {Format(limit)}",
