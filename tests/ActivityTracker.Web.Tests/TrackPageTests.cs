@@ -21,40 +21,21 @@ public class TrackPageTests : WebTestBase
         var track = Render<TrackPage>();
         var activities = Render<ActivitiesPage>();
 
-        Assert.Equal("Water", Assert.Single(track.FindAll("[data-testid=tracker-list] strong")).TextContent);
+        Assert.Equal("Water", Assert.Single(track.FindAll("[data-testid=tracker-block] .tb-name")).TextContent);
         Assert.Equal("Sport", Assert.Single(activities.FindAll("[data-testid=activity-list] strong")).TextContent);
-        Assert.Equal("track/new", track.Find("[data-testid=new-tracker]").GetAttribute("href"));
-        Assert.Equal($"track/{water.Id}", track.Find("[data-testid=tracker-list] .activity-info").GetAttribute("href"));
+        Assert.Equal("track/new", track.Find("[data-testid=tracker-block-add]").GetAttribute("href"));
+        Assert.Equal($"track/{water.Id}", track.Find("[data-testid=tracker-block-edit]").GetAttribute("href"));
     }
 
     [Fact]
-    public void Mood_template_creates_a_tracker()
+    public void No_helper_text_and_no_templates_only_the_add_block()
     {
         var cut = Render<TrackPage>();
-        Assert.NotNull(cut.Find("[data-testid=no-trackers]"));
 
-        cut.Find("[data-testid=template-mood]").Click();
-
-        var mood = Assert.Single(Tracker.Activities);
-        Assert.True(mood.IsTracker);
-        Assert.EndsWith($"/track/{mood.Id}", Nav.Uri);
-        Assert.Empty(cut.FindAll("[data-testid=template-sport]")); // on the Activities page
-    }
-
-    [Fact]
-    public void Reordering_trackers_ignores_the_activities_in_between()
-    {
-        foreach (var name in new[] { "Mood", "Sport", "Water" })
-        {
-            var a = Check(name);
-            a.IsTracker = name != "Sport";
-            Add(a);
-        }
-
-        var cut = Render<TrackPage>();
-        cut.Find("[aria-label='Move Water up']").Click();
-
-        Assert.Equal(["Water", "Mood"], Tracker.Trackers().Select(a => a.Name));
+        Assert.Empty(cut.FindAll("p"));
+        Assert.Empty(cut.FindAll("[data-testid^=template-]"));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-block]"));
+        Assert.NotNull(cut.Find("[data-testid=tracker-block-add]"));
     }
 
     [Fact]
@@ -131,10 +112,10 @@ public class TrackPageTests : WebTestBase
 
         Assert.Equal(["Water"], Tracker.Trackers().Select(t => t.Name));
         var track = Render<TrackPage>();
-        Assert.Equal("Water", Assert.Single(track.FindAll("[data-testid=tracker-list] strong")).TextContent);
-        var inactive = Assert.Single(track.FindAll("[data-testid=inactive-trackers] .activity-row"));
-        Assert.Contains("archived", inactive.ClassName);
-        Assert.Contains("inactive", inactive.TextContent);
+        Assert.Equal("Water", Assert.Single(track.FindAll("[data-testid=tracker-block] .tb-name")).TextContent);
+        var inactive = Assert.Single(track.FindAll("[data-testid=tracker-block-inactive]"));
+        Assert.Contains("inactive", inactive.ClassName);
+        Assert.Equal("Mood, inactive", inactive.GetAttribute("aria-label"));
         Assert.DoesNotContain(Render<TrackerRow>().FindAll("[data-testid=tracker]"), t => t.TextContent.Contains("Mood"));
     }
 

@@ -1,0 +1,120 @@
+@* The Track tab's blocks (#98): one per active tracker (icon, name, today's value, + and − or a check button, a small
+   check at the top right once its goal or objective is met) in a light tint of its color of the day, then "Add", then
+   the inactive trackers, faded. A long press (or right click / context menu key) opens the tracker's editor, like on
+   Today's tracker row. *@
+@inherits TrackerComponentBase
+@inject NavigationManager Nav
+
+<div class="tracker-blocks" data-testid="tracker-blocks">
+    @foreach (var t in Active)
+    {
+        var value = Tracker.TrackerValueOn(t, Tracker.Today);
+        var met = TrackerDisplay.GoalMet(t, value, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek);
+        <div class="tb @(value.IsOver ? "over" : "") @(value.IsEmpty ? "empty" : "")" style="--c:@TrackerDisplay.Color(t, value)" @key="t.Id"
+             data-testid="tracker-block" @oncontextmenu="() => Open(t)" @oncontextmenu:preventDefault="true">
+            @if (met)
+            {
+                <span class="tb-met" aria-hidden="true" data-testid="tracker-block-met">✓</span>
+            }
+            <span class="tb-head">
+                @if (!string.IsNullOrWhiteSpace(t.Icon))
+                {
+                    <span class="tb-icon" aria-hidden="true">@t.Icon</span>
+                }
+                <span class="tb-name">@t.Name</span>
+            </span>
+            @* For keyboards and screen readers, which have no long press. *@
+            <a class="sr-only" href="@ActivityLinks.Editor(t)" data-testid="tracker-block-edit">Edit @t.Name</a>
+            <div class="tb-foot">
+                <span class="tb-value" aria-label="@Label(t, value, met)" role="status" data-testid="tracker-block-value">@Value(t, value)</span>
+                @if (TrackerDisplay.IsToggle(t, value))
+                {
+                    @* The same step as a tap on Today's circle: a check tracker toggles there (#97). *@
+                    var done = !value.IsEmpty;
+                    <button type="button" class="tb-btn tb-check @(done ? "done" : "")" aria-pressed="@(done ? "true" : "false")" aria-label="@t.Name done"
+                            data-testid="tracker-block-check" @onclick="() => Tracker.StepTrackerAsync(t.Id, +1, wrap: true)">✓</button>
+                }
+                else
+                {
+                    <span class="tb-buttons">
+                        <button type="button" class="tb-btn" aria-label="Less @t.Name" data-testid="tracker-block-minus"
+                                disabled="@value.IsEmpty" @onclick="() => Tracker.StepTrackerAsync(t.Id, -1)"><span aria-hidden="true">−</span></button>
+                        <button type="button" class="tb-btn" aria-label="More @t.Name" data-testid="tracker-block-plus"
+                                @onclick="() => Tracker.StepTrackerAsync(t.Id, +1)"><NavIcon Name="plus" /></button>
+                    </span>
+                }
+            </div>
+        </div>
+    }
+    <a class="tb add" href="@ActivityLinks.NewTracker()" aria-label="Add a tracker" data-testid="tracker-block-add">
+        <NavIcon Name="plus" />
+    </a>
+    @foreach (var t in Inactive)
+    {
+        @* Inactive: nothing to log, a tap opens the editor too. *@
+        <a class="tb inactive" style="--c:@t.Color" href="@ActivityLinks.Editor(t)" aria-label="@t.Name, inactive" @key="t.Id"
+           data-testid="tracker-block-inactive" @oncontextmenu="() => Open(t)" @oncontextmenu:preventDefault="true">
+            <span class="tb-head">
+                @if (!string.IsNullOrWhiteSpace(t.Icon))
+                {
+                    <span class="tb-icon" aria-hidden="true">@t.Icon</span>
+                }
+                <span class="tb-name">@t.Name</span>
+            </span>
+        </a>
+    }
+</div>
+
+@code {
+    private List<Activity> Active => Tracker.AllTrackers().Where(a => !a.Archived).ToList();
+
+    private List<Activity> Inactive => Tracker.AllTrackers().Where(a => a.Archived).ToList();
+
+    private void Open(Activity t) => Nav.NavigateTo(ActivityLinks.Editor(t));
+
+    private static RenderFragment Value(Activity t, TrackerValue value) => __builder =>
+    {
+        if (t.Kind == ActivityKind.Scale)
+        {
+            if (value.Level is { } level)
+            {
+                if (string.IsNullOrWhiteSpace(level.Icon))
+                {
+                    <span class="tb-dot" style="--c:@level.Color" aria-hidden="true"></span>
+                }
+                else
+                {
+                    <span class="tb-level" aria-hidden="true">@level.Icon</span>
+                }
+            }
+            else
+            {
+                <span class="tb-none" aria-hidden="true">–</span>
+            }
+        }
+        else if (!TrackerDisplay.IsToggle(t, value))
+        {
+            <span class="tb-total" aria-hidden="true">@Format(value.Total)</span>
+            @if ((value.Goal ?? value.Limit) is { } target)
+            {
+                <span class="tb-target" aria-hidden="true">/@Format(target)</span>
+            }
+        }
+    };
+
+    private static string Label(Activity t, TrackerValue value, bool met)
+    {
+        var text = value switch
+        {
+            { Level: { } level } => $"level {t.Options.IndexOf(level) + 1}",
+            { IsEmpty: true } => "nothing yet",
+            { IsOver: true, Limit: { } limit } => $"{Format(value.Total)}, over the limit of {Format(limit)}",
+            { Goal: { } goal } => $"{Format(value.Total)} of {Format(goal)}",
+            { Limit: { } limit } => $"{Format(value.Total)} of at most {Format(limit)}",
+            _ => $"{Format(value.Total)} {t.Unit}".TrimEnd(),
+        };
+        return $"{t.Name}: {text}{(met ? ", goal met" : "")}";
+    }
+
+    private static string Format(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

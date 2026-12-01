@@ -62,18 +62,6 @@ public class ActivityGroupViewTests : WebTestBase
     }
 
     [Fact]
-    public void Trackers_are_listed_by_group_on_the_track_page()
-    {
-        var health = Sync(Tracker.AddGroupAsync("Health"));
-        InGroup("Water", health, tracker: true);
-        InGroup("Mood", null, tracker: true);
-
-        var cut = Render<TrackPage>();
-
-        Assert.Equal(["Health", "No group"], cut.FindAll("[data-testid=tracker-list] .group-name").Select(h => h.TextContent));
-    }
-
-    [Fact]
     public void The_editor_assigns_an_existing_group()
     {
         Sync(Tracker.AddGroupAsync("Health"));
