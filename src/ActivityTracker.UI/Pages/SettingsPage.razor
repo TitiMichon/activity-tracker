@@ -40,7 +40,7 @@
             {
                 <li>
                     <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
-                    <a href="activities/@a.Id">@a.Name</a>
+                    <a href="@ActivityLinks.Editor(a)">@a.Name</a>
                     <span class="muted">@a.ReminderTime!.Value.ToString("HH:mm")</span>
                 </li>
             }

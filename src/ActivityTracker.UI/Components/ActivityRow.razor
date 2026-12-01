@@ -1,9 +1,10 @@
-@* One activity or tracker in its list (Activities or Track): badge, summary and reorder buttons. *@
+@* One activity or tracker in its list (Activities or Track): badge, summary and reorder buttons. An archived activity or
+   an inactive tracker is faded. *@
 @inject TrackerService Tracker
 
 <li class="card activity-row @(Item.Archived ? "archived" : "")">
     <ActivityBadge Icon="@Item.Icon" Color="@Item.Color" Size="lg" />
-    <a class="activity-info" href="activities/@Item.Id">
+    <a class="activity-info" href="@ActivityLinks.Editor(Item)">
         <strong>@Item.Name</strong>
         <span class="muted">@Summary(Item)</span>
     </a>
@@ -30,6 +31,6 @@
         a.Goal is null ? null : $"🎯 {GoalCalculator.Describe(a)}",
         a.Deadline is { } d ? $"⏳ {d:d MMM yyyy}" : null,
         Roadmap.Text(Tracker.Tasks, a.Id) is { } roadmap ? $"🗺️ {roadmap}" : null,
-        a.Archived ? "archived" : null,
+        a.Archived ? (a.IsTracker ? "inactive" : "archived") : null,
     }.Where(p => p is not null));
 }

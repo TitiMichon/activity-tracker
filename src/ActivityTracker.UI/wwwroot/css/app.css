@@ -258,6 +258,7 @@ textarea.input { resize: vertical; }
 
 .activity-row { display: flex; align-items: center; gap: .85rem; padding: .75rem 1rem; }
 .activity-row.archived { opacity: .55; }
+.inactive-trackers { margin-top: .75rem; }
 .activity-info { display: flex; flex-direction: column; flex: 1; min-width: 0; color: var(--text); text-decoration: none; }
 .activity-info .muted { font-size: .85rem; }
 .row-actions { display: flex; }

@@ -6,7 +6,7 @@
 
 <div class="page-head">
     <h1>Track</h1>
-    <a class="btn primary" href="activities/new?tracker=true" data-testid="new-tracker"><NavIcon Name="plus" /> New tracker</a>
+    <a class="btn primary" href="@ActivityLinks.NewTracker()" data-testid="new-tracker"><NavIcon Name="plus" /> New tracker</a>
 </div>
 
 <p class="muted">Trackers are measured every day (mood, water, cigarettes…) and shown at the top of Today: tap a circle to log, long press to correct it.</p>
@@ -24,23 +24,35 @@
     </div>
 </section>
 
-@if (Trackers.Count == 0)
+@if (Active.Count == 0 && Inactive.Count == 0)
 {
     <p class="muted" data-testid="no-trackers">No trackers yet. Create one or pick a template above.</p>
 }
-else
+@if (Active.Count > 0)
 {
-    <GroupedActivityList Items="Trackers" TestId="tracker-list" />
+    <GroupedActivityList Items="Active" TestId="tracker-list" />
+}
+@if (Inactive.Count > 0)
+{
+    @* Inactive trackers: off Today, faded at the end. *@
+    <ul class="activity-list inactive-trackers" data-testid="inactive-trackers">
+        @foreach (var a in Inactive)
+        {
+            <ActivityRow @key="a.Id" Item="a" />
+        }
+    </ul>
 }
 
 @code {
-    private List<Activity> Trackers => Tracker.Activities.Where(a => a.IsTracker).ToList();
+    private List<Activity> Active => Tracker.AllTrackers().Where(a => !a.Archived).ToList();
+
+    private List<Activity> Inactive => Tracker.AllTrackers().Where(a => a.Archived).ToList();
 
     private async Task AddTemplateAsync(string key)
     {
         var tracker = ActivityTemplates.Create(key, Tracker.Today);
         tracker.IsTracker = true;
         await Tracker.SaveActivityAsync(tracker);
-        Nav.NavigateTo($"activities/{tracker.Id}");
+        Nav.NavigateTo(ActivityLinks.Editor(tracker));
     }
 }

@@ -18,7 +18,7 @@
         </div>
     }
     <div class="tracker">
-        <a class="tracker-circle add" href="activities/new?tracker=true&from=today" aria-label="Add a tracker" data-testid="tracker-add"><NavIcon Name="plus" /></a>
+        <a class="tracker-circle add" href="@ActivityLinks.NewTracker("today")" aria-label="Add a tracker" data-testid="tracker-add"><NavIcon Name="plus" /></a>
         <span class="tracker-name muted">Add</span>
     </div>
 </section>
@@ -31,7 +31,7 @@
                 @onclick="() => StepAsync(open, +1)"><NavIcon Name="plus" /></button>
         <button type="button" role="menuitem" class="btn ghost round" aria-label="Less @open.Name" data-testid="tracker-minus"
                 @onclick="() => StepAsync(open, -1)"><span aria-hidden="true">−</span></button>
-        <a role="menuitem" class="btn ghost round" href="activities/@open.Id?from=today" aria-label="Edit @open.Name" data-testid="tracker-settings"><NavIcon Name="settings" /></a>
+        <a role="menuitem" class="btn ghost round" href="@ActivityLinks.Editor(open, "today")" aria-label="Edit @open.Name" data-testid="tracker-settings"><NavIcon Name="settings" /></a>
     </div>
 }
 </div>
