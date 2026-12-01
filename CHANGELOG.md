@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **Trackers are their own category**: a tracker is created and edited from the Track tab (its own editor, `track/new` and `track/<id>`), and the activity editor no longer has the "Tracker" checkbox. Old links to a tracker in the activity editor open it in the Track tab (#95).
+- **Active / Inactive replaces Archive for trackers**: an inactive tracker leaves Today and shows faded at the end of the Track tab; turn it back on from its editor. Trackers archived before are inactive (#95).
+
 ## [1.4.1] - 2026-11-30
 
 ### Fixed

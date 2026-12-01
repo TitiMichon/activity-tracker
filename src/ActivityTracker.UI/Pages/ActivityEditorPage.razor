@@ -5,10 +5,15 @@
 @inject ReminderService Reminders
 @using ActivityTracker.Core.Persistence
 
-<PageTitle>@(IsNew ? $"New {Noun}" : _model?.Name) · Activity Tracker</PageTitle>
+<PageTitle>@(IsNew ? "New activity" : _model?.Name) · Activity Tracker</PageTitle>
 
 @if (_model is null)
 {
+    if (_redirecting)
+    {
+        return;
+    }
+
     <div class="card">
         <h1>Activity not found</h1>
         <a href="activities">Back to activities</a>
@@ -17,11 +22,11 @@
 }
 
 <div class="page-head">
-    <h1>@(IsNew ? $"New {Noun}" : $"Edit {Noun}")</h1>
+    <h1>@(IsNew ? "New activity" : "Edit activity")</h1>
     <ActivityBadge Icon="@_model.Icon" Color="@_model.Color" Size="lg" />
 </div>
 
-@if (!IsNew && !_model.IsTracker)
+@if (!IsNew)
 {
     @* Outside the form: its tasks are saved right away, and their panels have forms of their own. *@
     <ActivityRoadmap Activity="_model" />
@@ -69,10 +74,6 @@
         <label class="check">
             <input type="checkbox" checked="@(!_model.HideFromCalendar)" @onchange="@(e => _model.HideFromCalendar = !(bool)(e.Value ?? true))" data-testid="activity-show-calendar" />
             Show on the calendar
-        </label>
-        <label class="check">
-            <input type="checkbox" @bind="_model.IsTracker" data-testid="activity-is-tracker" />
-            Tracker: measured every day (mood, water…), shown at the top of Today
         </label>
     </section>
 
@@ -261,13 +262,14 @@
     private bool _hasGoal;
     private IReadOnlyList<string> _errors = [];
     private Guid? _loadedFor;
+    private bool _redirecting;
 
     [Parameter] public Guid? Id { get; set; }
 
-    /// <summary>"?tracker=true" from the + at the end of the tracker row.</summary>
+    /// <summary>"?tracker=true": an old link to a new tracker, sent to the tracker editor.</summary>
     [SupplyParameterFromQuery(Name = "tracker")] public bool AsTracker { get; set; }
 
-    /// <summary>"?from=today" when opened from the tracker row: saving, cancelling or deleting goes back there.</summary>
+    /// <summary>"?from=today": saving, cancelling or deleting goes back to Today.</summary>
     [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
 
     /// <summary>The value of "+ New group…" in the group picker.</summary>
@@ -278,16 +280,28 @@
 
     private string GroupChoice => _creatingGroup ? NewGroupValue : _model?.GroupId is { } id && Tracker.GetGroup(id) is not null ? id.ToString() : "";
 
-    private string Back => From == "today" ? "" : _model?.IsTracker == true ? "track" : "activities";
+    private string Back => From == "today" ? "" : "activities";
 
     private bool IsNew => Id is null;
-
-    private string Noun => _model?.IsTracker == true ? "tracker" : "activity";
 
     protected override void OnParametersSet()
     {
         if (_loadedFor == (Id ?? Guid.Empty) && _model is not null)
         {
+            return;
+        }
+
+        if (_redirecting)
+        {
+            return; // the new address notifies this page once more before it leaves
+        }
+
+        // Trackers are edited in the Track tab: old links (bookmarks, "activities/new?tracker=true") go there.
+        var linked = Id is { } trackerId ? Tracker.GetActivity(trackerId) : null;
+        if (linked is { IsTracker: true } || (Id is null && AsTracker))
+        {
+            _redirecting = true;
+            Nav.NavigateTo(linked is null ? ActivityLinks.NewTracker(From) : ActivityLinks.Editor(linked, From), replace: true);
             return;
         }
 
@@ -303,7 +317,6 @@
             {
                 StartDate = Tracker.Today,
                 Color = ColorPicker.Palette[Tracker.Activities.Count % ColorPicker.Palette.Length],
-                IsTracker = AsTracker,
             };
         }
 

@@ -51,6 +51,10 @@ public sealed class Activity
     /// <summary>Optional deadline: the schedule stops and "Total" goals are measured up to this date.</summary>
     public DateOnly? Deadline { get; set; }
 
+    /// <summary>
+    /// Archived activity, or inactive tracker (<see cref="IsTracker"/>): trackers have no archive, this flag is their
+    /// Active / Inactive switch. Either way it leaves Today and the plans, and keeps its entries.
+    /// </summary>
     public bool Archived { get; set; }
 
     /// <summary>The <see cref="ActivityGroup"/> it belongs to (Health, Learning...); null when ungrouped.</summary>
@@ -61,7 +65,7 @@ public sealed class Activity
 
     /// <summary>
     /// Measured every day without a "done" state (mood, water, cigarettes...): shown in the tracker row at the top of
-    /// Today instead of the day's list.
+    /// Today instead of the day's list. Trackers are listed and edited in the Track tab (<c>track/{id}</c>), not in Activities.
     /// </summary>
     public bool IsTracker { get; set; }
 

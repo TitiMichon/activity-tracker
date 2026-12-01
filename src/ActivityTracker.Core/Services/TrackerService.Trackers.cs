@@ -20,6 +20,16 @@ public sealed partial class TrackerService
     /// <summary>Active trackers, in the user's order.</summary>
     public IReadOnlyList<Activity> Trackers() => ActiveActivities.Where(a => a.IsTracker).OrderBy(a => a.SortOrder).ToList();
 
+    /// <summary>
+    /// Every tracker, for the Track tab: the active ones in the user's order, then the inactive ones.
+    /// A tracker is inactive when <see cref="Activity.Archived"/> is set: it leaves Today but keeps its entries.
+    /// </summary>
+    public IReadOnlyList<Activity> AllTrackers() =>
+        Activities.Where(a => a.IsTracker).OrderBy(a => a.Archived).ThenBy(a => a.SortOrder).ToList();
+
+    /// <summary>Turns a tracker on (back on Today) or off (inactive: off Today, faded at the end of the Track tab).</summary>
+    public Task SetTrackerActiveAsync(Guid id, bool active) => SetArchivedAsync(id, !active);
+
     public TrackerValue TrackerValueOn(Activity tracker, DateOnly date)
     {
         var entries = EntriesOn(date, tracker.Id).ToList();

@@ -1,0 +1,314 @@
+@page "/track/new"
+@page "/track/{Id:guid}"
+@inherits TrackerComponentBase
+@inject NavigationManager Nav
+@using ActivityTracker.Core.Persistence
+
+<PageTitle>@(IsNew ? "New tracker" : _model?.Name) · Activity Tracker</PageTitle>
+
+@if (_model is null)
+{
+    if (_redirecting)
+    {
+        return;
+    }
+
+    <div class="card">
+        <h1>Tracker not found</h1>
+        <a href="track">Back to trackers</a>
+    </div>
+    return;
+}
+
+<div class="page-head">
+    <h1>@(IsNew ? "New tracker" : "Edit tracker")</h1>
+    <ActivityBadge Icon="@_model.Icon" Color="@_model.Color" Size="lg" />
+</div>
+
+<form class="activity-form" @onsubmit="SaveAsync" @onsubmit:preventDefault data-testid="tracker-form">
+    <section class="card">
+        <h2>General</h2>
+        <label class="field">
+            <span>Name</span>
+            <input class="input" @bind="_model.Name" @bind:event="oninput" placeholder="e.g. Mood, Water" required data-testid="tracker-name" />
+        </label>
+        <div class="field-row group-row">
+            <label class="field">
+                <span>Group <small>(optional)</small></span>
+                <select class="input" value="@GroupChoice" @onchange="OnGroupChanged" data-testid="tracker-group">
+                    <option value="">No group</option>
+                    @foreach (var g in Tracker.Groups)
+                    {
+                        <option value="@g.Id">@g.Name</option>
+                    }
+                    <option value="@NewGroupValue">+ New group…</option>
+                </select>
+            </label>
+            @if (_creatingGroup)
+            {
+                <label class="field">
+                    <span>New group</span>
+                    <input class="input" @bind="_newGroupName" @bind:event="oninput" placeholder="e.g. Health" data-testid="tracker-new-group" />
+                </label>
+            }
+        </div>
+        <div class="field">
+            <span>Logo</span>
+            <IconPicker @bind-Value="_model.Icon" />
+        </div>
+        <div class="field">
+            <span>Color</span>
+            <ColorPicker @bind-Value="_model.Color" />
+        </div>
+        <label class="check">
+            <input type="checkbox" checked="@(!_model.HideFromCalendar)" @onchange="@(e => _model.HideFromCalendar = !(bool)(e.Value ?? true))" data-testid="tracker-show-calendar" />
+            Show on the calendar
+        </label>
+        <label class="check">
+            <input type="checkbox" checked="@(!_model.Archived)" @onchange="@(e => _model.Archived = !(bool)(e.Value ?? true))" data-testid="tracker-active" />
+            Active
+        </label>
+    </section>
+
+    <section class="card">
+        <h2>What do you log?</h2>
+        <div class="segmented wide" role="group" aria-label="Type">
+            <button type="button" class="@(_model.Kind == ActivityKind.Check ? "active" : "")" @onclick="() => SetKind(ActivityKind.Check)">✓ Check</button>
+            <button type="button" class="@(_model.Kind == ActivityKind.Quantity ? "active" : "")" @onclick="() => SetKind(ActivityKind.Quantity)"># Quantity</button>
+            <button type="button" class="@(_model.Kind == ActivityKind.Scale ? "active" : "")" @onclick="() => SetKind(ActivityKind.Scale)">☺ Scale</button>
+        </div>
+
+        @if (_model.Kind == ActivityKind.Quantity)
+        {
+            <div class="field-row">
+                <label class="field">
+                    <span>Unit</span>
+                    <input class="input" @bind="_model.Unit" placeholder="min, glasses…" data-testid="tracker-unit" />
+                </label>
+                <label class="field">
+                    <span>Default value <small>(one tap)</small></span>
+                    <input class="input" type="number" step="any" min="0" @bind="_model.DefaultValue" />
+                </label>
+            </div>
+        }
+        else if (_model.Kind == ActivityKind.Scale)
+        {
+            <div class="options-editor">
+                @foreach (var o in _model.Options)
+                {
+                    <div class="option-edit" style="--c:@o.Color">
+                        <input class="input icon-input" @bind="o.Icon" aria-label="Option icon" placeholder="Emoji" maxlength="8" />
+                        <input class="input" @bind="o.Label" aria-label="Option label" placeholder="Label" />
+                        <input type="color" @bind="o.Color" aria-label="Option color" />
+                        <input class="input score" type="number" step="any" @bind="o.Score" aria-label="Option score" title="Score" />
+                        <button type="button" class="icon-btn" aria-label="Remove option @o.Label" @onclick="() => _model.Options.Remove(o)"><NavIcon Name="close" /></button>
+                    </div>
+                }
+            </div>
+            <div class="actions left">
+                <button type="button" class="btn ghost" @onclick="AddOption"><NavIcon Name="plus" /> Add option</button>
+                <button type="button" class="btn ghost" @onclick="UseMoodPreset">Use mood preset</button>
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Objective</h2>
+        <label class="check">
+            <input type="checkbox" @bind="_hasGoal" data-testid="tracker-has-goal" />
+            Set an objective
+        </label>
+        @if (_hasGoal)
+        {
+            <div class="field-row goal-row">
+                <label class="field">
+                    <span>Goal</span>
+                    <select class="input" @bind="_goal.Direction" data-testid="goal-direction">
+                        <option value="@GoalDirection.AtLeast">at least (reach it)</option>
+                        <option value="@GoalDirection.AtMost">at most (stay under)</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>@(_goal.IsLimit ? "Limit" : "Target")</span>
+                    <input class="input" type="number" min="0" step="any" @bind="_goal.Target" data-testid="goal-target" />
+                </label>
+                @if (_model.Kind == ActivityKind.Quantity)
+                {
+                    <label class="field">
+                        <span>Measured as</span>
+                        <select class="input" @bind="_goal.Metric">
+                            <option value="@GoalMetric.Count">times</option>
+                            <option value="@GoalMetric.Sum">@(string.IsNullOrWhiteSpace(_model.Unit) ? "total value" : _model.Unit)</option>
+                        </select>
+                    </label>
+                }
+                <label class="field">
+                    <span>Per</span>
+                    <select class="input" @bind="_goal.Period" data-testid="goal-period">
+                        <option value="@GoalPeriod.Day">day</option>
+                        <option value="@GoalPeriod.Week">week</option>
+                        <option value="@GoalPeriod.Month">month</option>
+                        <option value="@GoalPeriod.Year">year</option>
+                    </select>
+                </label>
+            </div>
+        }
+    </section>
+
+    @if (_errors.Count > 0)
+    {
+        <ul class="error card" role="alert" data-testid="tracker-errors">
+            @foreach (var e in _errors)
+            {
+                <li>@e</li>
+            }
+        </ul>
+    }
+
+    <div class="actions sticky">
+        @if (!IsNew)
+        {
+            <ConfirmButton Text="Delete" ConfirmText="Delete it and all its entries?" OnConfirm="DeleteAsync" />
+        }
+        <span class="spacer"></span>
+        <a class="btn ghost" href="@Back">Cancel</a>
+        <button type="submit" class="btn primary" data-testid="tracker-save">Save</button>
+    </div>
+</form>
+
+@code {
+    private Activity? _model;
+    private Goal _goal = new();
+    private bool _hasGoal;
+    private IReadOnlyList<string> _errors = [];
+    private Guid? _loadedFor;
+    private bool _redirecting;
+
+    [Parameter] public Guid? Id { get; set; }
+
+    /// <summary>"?from=today" when opened from the tracker row: saving, cancelling or deleting goes back there.</summary>
+    [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
+
+    /// <summary>The value of "+ New group…" in the group picker.</summary>
+    private const string NewGroupValue = "new";
+
+    private bool _creatingGroup;
+    private string _newGroupName = "";
+
+    private string GroupChoice => _creatingGroup ? NewGroupValue : _model?.GroupId is { } id && Tracker.GetGroup(id) is not null ? id.ToString() : "";
+
+    private string Back => From == "today" ? "" : "track";
+
+    private bool IsNew => Id is null;
+
+    protected override void OnParametersSet()
+    {
+        if (_redirecting || (_loadedFor == (Id ?? Guid.Empty) && _model is not null))
+        {
+            return; // a redirect's new address notifies this page once more before it leaves
+        }
+
+        _loadedFor = Id ?? Guid.Empty;
+        _errors = [];
+        if (Id is { } id)
+        {
+            var existing = Tracker.GetActivity(id);
+            if (existing is { IsTracker: false })
+            {
+                // An activity's link: it is edited in Activities.
+                _redirecting = true;
+                Nav.NavigateTo(ActivityLinks.Editor(existing, From), replace: true);
+                return;
+            }
+
+            _model = existing is null ? null : TrackerJson.Clone(existing);
+        }
+        else
+        {
+            _model = new Activity
+            {
+                StartDate = Tracker.Today,
+                Color = ColorPicker.Palette[Tracker.Activities.Count % ColorPicker.Palette.Length],
+                IsTracker = true,
+            };
+        }
+
+        _creatingGroup = false;
+        _newGroupName = "";
+        _hasGoal = _model?.Goal is not null;
+        _goal = _model?.Goal ?? new Goal { Period = GoalPeriod.Day };
+    }
+
+    private void OnGroupChanged(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+        _creatingGroup = value == NewGroupValue;
+        if (!_creatingGroup)
+        {
+            _model!.GroupId = Guid.TryParse(value, out var id) ? id : null;
+        }
+    }
+
+    private void SetKind(ActivityKind kind)
+    {
+        _model!.Kind = kind;
+        _goal.Metric = kind == ActivityKind.Quantity ? GoalMetric.Sum : GoalMetric.Count;
+        if (kind == ActivityKind.Scale && _model.Options.Count == 0)
+        {
+            UseMoodPreset();
+        }
+    }
+
+    private void AddOption() =>
+        _model!.Options.Add(new ActivityOption { Label = "", Icon = "⭐", Color = _model.Color, Score = _model.Options.Count + 1 });
+
+    private void UseMoodPreset() => _model!.Options = ActivityTemplates.Create("mood", Tracker.Today).Options;
+
+    private async Task SaveAsync()
+    {
+        var model = _model!;
+        model.IsTracker = true;
+        if (_hasGoal && model.Kind != ActivityKind.Quantity)
+        {
+            _goal.Metric = GoalMetric.Count;
+        }
+
+        model.Goal = _hasGoal ? _goal : null;
+        if (model.Kind != ActivityKind.Scale)
+        {
+            model.Options = [];
+        }
+
+        if (model.Kind != ActivityKind.Quantity)
+        {
+            model.Unit = null;
+            model.DefaultValue = null;
+        }
+
+        _errors = ActivityValidator.Validate(model);
+        if (_creatingGroup && string.IsNullOrWhiteSpace(_newGroupName))
+        {
+            _errors = [.. _errors, "Name the new group, or pick another one."];
+        }
+
+        if (_errors.Count > 0)
+        {
+            return;
+        }
+
+        if (_creatingGroup)
+        {
+            model.GroupId = (await Tracker.AddGroupAsync(_newGroupName)).Id;
+            _creatingGroup = false;
+        }
+
+        await Tracker.SaveActivityAsync(model);
+        Nav.NavigateTo(Back);
+    }
+
+    private async Task DeleteAsync()
+    {
+        await Tracker.DeleteActivityAsync(_model!.Id);
+        Nav.NavigateTo(Back);
+    }
+}

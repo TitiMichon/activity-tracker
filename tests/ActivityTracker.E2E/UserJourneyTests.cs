@@ -276,9 +276,9 @@ public class UserJourneyTests(AppFixture app)
         var page = await app.NewPageAsync();
 
         await page.GetByTestId("tracker-add").ClickAsync();
-        await Expect(page.GetByTestId("activity-is-tracker")).ToBeCheckedAsync();
-        await page.GetByTestId("activity-name").FillAsync("Cigarettes");
-        await page.GetByTestId("activity-form").Locator("button[type=submit]").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/track/new"));
+        await page.GetByTestId("tracker-name").FillAsync("Cigarettes");
+        await page.GetByTestId("tracker-form").Locator("button[type=submit]").ClickAsync();
 
         var cigarettes = page.GetByTestId("tracker").Filter(new() { HasText = "Cigarettes" });
         var circle = cigarettes.Locator(".tracker-circle");

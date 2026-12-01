@@ -27,7 +27,7 @@ public class TrackerRowViewTests : WebTestBase
         Assert.Contains("empty", tracker.QuerySelector(".tracker-circle")!.ClassName);
         Assert.Equal("Mood: nothing yet", tracker.QuerySelector(".tracker-circle")!.GetAttribute("aria-label"));
         Assert.Equal("Mood", tracker.QuerySelector(".tracker-name")!.TextContent);
-        Assert.Equal("activities/new?tracker=true&from=today", cut.Find("[data-testid=tracker-add]").GetAttribute("href"));
+        Assert.Equal("track/new?from=today", cut.Find("[data-testid=tracker-add]").GetAttribute("href"));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class TrackerRowViewTests : WebTestBase
 
         cut.Find("[data-testid=tracker-minus]").Click();
         Assert.Equal("Mood: Awful", cut.Find(".tracker-circle").GetAttribute("aria-label"));
-        Assert.Equal($"activities/{mood.Id}?from=today", cut.Find("[data-testid=tracker-settings]").GetAttribute("href"));
+        Assert.Equal($"track/{mood.Id}?from=today", cut.Find("[data-testid=tracker-settings]").GetAttribute("href"));
 
         cut.Find(".tracker-backdrop").Click();
         Assert.Empty(cut.FindAll("[data-testid=tracker-menu]"));
@@ -94,15 +94,14 @@ public class TrackerRowViewTests : WebTestBase
     }
 
     [Fact]
-    public void Add_circle_opens_the_editor_with_tracker_ticked_and_saving_returns_to_today()
+    public void Add_circle_opens_the_tracker_editor_and_saving_returns_to_today()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("activities/new?tracker=true&from=today");
-        var cut = Render<ActivityEditorPage>();
+        nav.NavigateTo("track/new?from=today");
+        var cut = Render<TrackerEditorPage>();
 
-        Assert.True(cut.Find("[data-testid=activity-is-tracker]").HasAttribute("checked"));
         Assert.Equal("New tracker", cut.Find("h1").TextContent);
-        cut.Find("[data-testid=activity-name]").Input("Water");
+        cut.Find("[data-testid=tracker-name]").Input("Water");
         cut.Find("form").Submit();
 
         Assert.True(Assert.Single(Tracker.Activities).IsTracker);
