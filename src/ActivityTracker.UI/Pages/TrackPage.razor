@@ -1,58 +1,10 @@
 @page "/track"
-@inherits TrackerComponentBase
-@inject NavigationManager Nav
+@* The Track tab: the trackers as blocks (#98). No helper text: the blocks say what they are. *@
 
 <PageTitle>Track · Activity Tracker</PageTitle>
 
 <div class="page-head">
     <h1>Track</h1>
-    <a class="btn primary" href="@ActivityLinks.NewTracker()" data-testid="new-tracker"><NavIcon Name="plus" /> New tracker</a>
 </div>
 
-<p class="muted">Trackers are measured every day (mood, water, cigarettes…) and shown at the top of Today: tap a circle to log, long press to correct it.</p>
-
-<section class="card">
-    <h2>Start from a template</h2>
-    <div class="chips">
-        @foreach (var key in ActivityTemplates.TrackerKeys)
-        {
-            var sample = ActivityTemplates.Create(key, Tracker.Today);
-            <button type="button" class="chip" style="--c:@sample.Color" data-testid="template-@key" @onclick="() => AddTemplateAsync(key)">
-                @sample.Icon @sample.Name
-            </button>
-        }
-    </div>
-</section>
-
-@if (Active.Count == 0 && Inactive.Count == 0)
-{
-    <p class="muted" data-testid="no-trackers">No trackers yet. Create one or pick a template above.</p>
-}
-@if (Active.Count > 0)
-{
-    <GroupedActivityList Items="Active" TestId="tracker-list" />
-}
-@if (Inactive.Count > 0)
-{
-    @* Inactive trackers: off Today, faded at the end. *@
-    <ul class="activity-list inactive-trackers" data-testid="inactive-trackers">
-        @foreach (var a in Inactive)
-        {
-            <ActivityRow @key="a.Id" Item="a" />
-        }
-    </ul>
-}
-
-@code {
-    private List<Activity> Active => Tracker.AllTrackers().Where(a => !a.Archived).ToList();
-
-    private List<Activity> Inactive => Tracker.AllTrackers().Where(a => a.Archived).ToList();
-
-    private async Task AddTemplateAsync(string key)
-    {
-        var tracker = ActivityTemplates.Create(key, Tracker.Today);
-        tracker.IsTracker = true;
-        await Tracker.SaveActivityAsync(tracker);
-        Nav.NavigateTo(ActivityLinks.Editor(tracker));
-    }
-}
+<TrackerBlocks />
