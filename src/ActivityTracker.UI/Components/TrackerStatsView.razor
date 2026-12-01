@@ -1,0 +1,203 @@
+@* The Track tab's stats view (#100): a tracker picked by its icon (or color), its heatmap (the days of the month by
+   default; the settings icon offers the weeks of the year, averaged, or the days of the year) and its stats this week,
+   this month and over its lifetime: the total of a quantity, the most frequent and average level of a scale, the days
+   done of a check. *@
+@inherits TrackerComponentBase
+
+@if (Selected is not { } t)
+{
+    <p class="muted" data-testid="tracker-stats-empty">–</p>
+    return;
+}
+
+<section class="card tracker-stats" data-testid="tracker-stats" style="--c:@t.Color">
+    <div class="ts-pick" role="group" aria-label="Tracker">
+        @foreach (var a in Tracker.AllTrackers())
+        {
+            var active = a.Id == t.Id;
+            <button type="button" class="ts-chip @(active ? "active" : "") @(a.Archived ? "inactive" : "")" style="--c:@a.Color"
+                    aria-pressed="@(active ? "true" : "false")" aria-label="@a.Name" title="@a.Name" data-testid="tracker-stats-pick" @onclick="() => Pick(a)">
+                @if (string.IsNullOrWhiteSpace(a.Icon))
+                {
+                    <span class="ts-dot" aria-hidden="true"></span>
+                }
+                else
+                {
+                    <span aria-hidden="true">@a.Icon</span>
+                }
+            </button>
+        }
+    </div>
+
+    <div class="ts-head">
+        <button type="button" class="icon-btn" aria-label="Previous" data-testid="tracker-stats-prev" @onclick="() => Move(-1)"><NavIcon Name="prev" /></button>
+        <span class="ts-title" data-testid="tracker-stats-period">@PeriodText</span>
+        <button type="button" class="icon-btn" aria-label="Next" data-testid="tracker-stats-next" disabled="@IsLast" @onclick="() => Move(1)"><NavIcon Name="next" /></button>
+        <button type="button" class="icon-btn @(_settings ? "active" : "")" aria-label="Heatmap options" aria-expanded="@(_settings ? "true" : "false")"
+                data-testid="tracker-stats-settings" @onclick="() => _settings = !_settings"><NavIcon Name="settings" /></button>
+    </div>
+    @if (_settings)
+    {
+        <div class="segmented wide ts-modes" role="group" aria-label="Heatmap">
+            @foreach (var (mode, text) in Modes)
+            {
+                <button type="button" class="@(_mode == mode ? "active" : "")" aria-pressed="@(_mode == mode ? "true" : "false")"
+                        data-testid="tracker-stats-mode-@mode" @onclick="() => SetMode(mode)">@text</button>
+            }
+        </div>
+    }
+
+    @switch (_mode)
+    {
+        case YearMode:
+            <HeatmapGrid Map="TrackerStats.Year(t, Tracker.Entries, _date.Year, Tracker.FirstDayOfWeek, Tracker.Today)" DefaultColor="@t.Color"
+                         FirstDayOfWeek="Tracker.FirstDayOfWeek" Today="Tracker.Today" Label="@($"{t.Name} heatmap")"
+                         Options="@(t.Kind == ActivityKind.Scale ? t.Options : null)" />
+            break;
+        case WeeksMode:
+            <div class="ts-weeks" role="grid" aria-label="@($"{t.Name}, weeks of {_date.Year}")" data-testid="tracker-stats-weeks">
+                @foreach (var cell in TrackerStats.WeekAverages(t, Tracker.Entries, _date.Year, Tracker.FirstDayOfWeek, Tracker.Today))
+                {
+                    <span class="hm-cell l@(cell.Level) @(cell.InRange ? "" : "future")" style="--c:@cell.Color" role="gridcell"
+                          title="@WeekText(t, cell)" aria-label="@WeekText(t, cell)"></span>
+                }
+            </div>
+            break;
+        default:
+            var month = TrackerStats.Month(t, Tracker.Entries, _date, Tracker.FirstDayOfWeek, Tracker.Today);
+            <div class="ts-month" role="grid" aria-label="@($"{t.Name}, {_date:MMMM yyyy}")" data-testid="tracker-stats-month">
+                @foreach (var day in ScheduleCalculator.OrderedWeek(Tracker.FirstDayOfWeek))
+                {
+                    <span class="ts-dow" aria-hidden="true">@day.ToString()[..1]</span>
+                }
+                @foreach (var cell in month.Weeks.SelectMany(w => w))
+                {
+                    if (!cell.InRange)
+                    {
+                        <span class="hm-cell out"></span>
+                        continue;
+                    }
+
+                    <span class="hm-cell l@(cell.Level) @(cell.OverLimit ? "over" : "") @(cell.Date == Tracker.Today ? "today" : "")" role="gridcell"
+                          style="--c:@cell.Color" title="@DayText(t, cell)" aria-label="@DayText(t, cell)" data-level="@cell.Level">@cell.Date.Day</span>
+                }
+            </div>
+            break;
+    }
+
+    <div class="ts-stats" data-testid="tracker-stats-periods">
+        @foreach (var s in Tracker.TrackerStatsOf(t))
+        {
+            <div class="ts-stat" data-testid="tracker-stats-@s.Period.ToString().ToLowerInvariant()">
+                <span class="stat-label">@PeriodName(s.Period)</span>
+                @switch (t.Kind)
+                {
+                    case ActivityKind.Quantity:
+                        <span class="stat-value">@Format(s.Total)</span>
+                        <span class="stat-label">@(t.Unit ?? "")</span>
+                        break;
+                    case ActivityKind.Scale:
+                        <span class="stat-value ts-levels">
+                            @Level(s.Dominant)
+                            @if (s.AverageLevel is { } avg)
+                            {
+                                <span class="ts-avg" title="Average">⌀ @Level(avg)</span>
+                            }
+                        </span>
+                        break;
+                    default:
+                        <span class="stat-value">@s.DaysLogged<small>/@s.Days</small></span>
+                        break;
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private const string MonthMode = "month";
+    private const string WeeksMode = "weeks";
+    private const string YearMode = "year";
+
+    private static readonly (string Mode, string Text)[] Modes = [(MonthMode, "Month"), (WeeksMode, "Weeks"), (YearMode, "Year")];
+
+    private Guid? _selected;
+    private string _mode = MonthMode;
+    private DateOnly _date;
+    private bool _settings;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _date = Tracker.Today;
+    }
+
+    /// <summary>The tracker picked, or the first one (active ones come first).</summary>
+    private Activity? Selected => Tracker.AllTrackers().FirstOrDefault(a => a.Id == _selected) ?? Tracker.AllTrackers().FirstOrDefault();
+
+    private void Pick(Activity a) => _selected = a.Id;
+
+    private void SetMode(string mode)
+    {
+        _mode = mode;
+        _date = Tracker.Today;
+    }
+
+    private bool IsLast => _mode == MonthMode
+        ? _date.Year == Tracker.Today.Year && _date.Month == Tracker.Today.Month
+        : _date.Year == Tracker.Today.Year;
+
+    private void Move(int step)
+    {
+        if (step > 0 && IsLast)
+        {
+            return;
+        }
+
+        _date = _mode == MonthMode ? _date.AddMonths(step) : _date.AddYears(step);
+    }
+
+    private string PeriodText => _mode == MonthMode ? _date.ToString("MMMM yyyy") : _date.Year.ToString(CultureInfo.InvariantCulture);
+
+    private static string PeriodName(StatsPeriod period) => period switch
+    {
+        StatsPeriod.Week => "Week",
+        StatsPeriod.Month => "Month",
+        _ => "All",
+    };
+
+    private static RenderFragment Level(ActivityOption? option) => __builder =>
+    {
+        if (option is null)
+        {
+            <span class="muted">–</span>
+        }
+        else if (string.IsNullOrWhiteSpace(option.Icon))
+        {
+            <span class="ts-dot" style="--c:@option.Color"></span>
+        }
+        else
+        {
+            <span>@option.Icon</span>
+        }
+    };
+
+    private static string DayText(Activity t, HeatmapCell cell)
+    {
+        var value = cell.EntryCount == 0 ? "nothing" : t.Kind switch
+        {
+            ActivityKind.Quantity => $"{Format(cell.Value)} {t.Unit}".TrimEnd(),
+            ActivityKind.Scale => HeatmapBuilder.ClosestOption(t, cell.Value) is { } o ? $"level {t.Options.IndexOf(o) + 1}" : "",
+            _ => "done",
+        };
+        return $"{cell.Date:ddd d MMM}: {value}";
+    }
+
+    private static string WeekText(Activity t, HeatmapCell cell) =>
+        !cell.InRange ? $"Week of {cell.Date:d MMM}"
+        : cell.EntryCount == 0 ? $"Week of {cell.Date:d MMM}: nothing"
+        : t.Kind == ActivityKind.Scale ? $"Week of {cell.Date:d MMM}: average {Format(cell.Value)}"
+        : $"Week of {cell.Date:d MMM}: {Format(cell.Value)} {(t.Kind == ActivityKind.Quantity ? t.Unit : "")} a day on average".Replace("  ", " ");
+
+    private static string Format(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+}

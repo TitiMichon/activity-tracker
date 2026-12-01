@@ -1,5 +1,6 @@
 @page "/track"
-@* The Track tab: the trackers as blocks (#98, the default) or their week (#99). A small switch of icons, no helper text. *@
+@* The Track tab: the trackers as blocks (#98, the default), their week (#99) or their heatmap and stats (#100).
+   A small switch of icons, no helper text. *@
 @inject NavigationManager Nav
 
 <PageTitle>Track · Activity Tracker</PageTitle>
@@ -22,6 +23,9 @@
     case WeekView:
         <TrackerWeekView />
         break;
+    case StatsView:
+        <TrackerStatsView />
+        break;
     default:
         <TrackerBlocks />
         break;
@@ -30,10 +34,11 @@
 @code {
     private const string BlocksView = "blocks";
     private const string WeekView = "week";
+    private const string StatsView = "stats";
 
-    private static readonly (string Key, string Label)[] Views = [(BlocksView, "Trackers"), (WeekView, "Week")];
+    private static readonly (string Key, string Label)[] Views = [(BlocksView, "Trackers"), (WeekView, "Week"), (StatsView, "Stats")];
 
-    /// <summary>"week" for the week view; the blocks otherwise.</summary>
+    /// <summary>"week" or "stats" for those views; the blocks otherwise.</summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
 
     private string View => Views.Any(v => v.Key == ViewParam) ? ViewParam! : BlocksView;
@@ -47,6 +52,9 @@
             {
                 case WeekView:
                     <path d="M3 6h4M3 12h4M3 18h4" /><rect x="10" y="4" width="4" height="4" rx="1" /><rect x="16" y="4" width="4" height="4" rx="1" /><rect x="10" y="10" width="4" height="4" rx="1" /><rect x="16" y="16" width="4" height="4" rx="1" />
+                    break;
+                case StatsView:
+                    <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
                     break;
                 default:
                     <rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" />

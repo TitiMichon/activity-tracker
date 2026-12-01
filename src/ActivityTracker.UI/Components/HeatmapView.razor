@@ -1,4 +1,5 @@
-@* The heatmap view of Calendar: a year of one activity (or all), or one small map per activity;
+@* The heatmap view of Calendar: a year of one activity (or all), or one small map per activity; activities only, the
+   trackers have their heatmap in the Track tab (#100);
    by days (GitHub-style) or by weekday × hour ("when do things happen"). "Tasks" maps the tasks done instead,
    and a selected activity shows its roadmap tasks below its own map. A group chip maps its activities together. *@
 @inherits TrackerComponentBase
@@ -35,7 +36,7 @@
                 @HeatmapPanel.GroupIcon @g.Name
             </button>
         }
-        @foreach (var a in Tracker.Activities)
+        @foreach (var a in Tracker.PlannedActivities)
         {
             <button type="button" class="chip @(Selected?.Id == a.Id ? "active" : "")" style="--c:@a.Color" @onclick="@(() => SetQuery("activity", a.Id.ToString()))">
                 @a.Icon @a.Name
@@ -84,7 +85,7 @@
 }
 else
 {
-    @foreach (var a in Tracker.ActiveActivities)
+    @foreach (var a in Tracker.ActiveActivities.Where(a => !a.IsTracker))
     {
         if (ByHour)
         {
@@ -111,7 +112,7 @@ else
     /// <summary>"hours" shows the weekday × hour grid instead of the days.</summary>
     [Parameter] public string? GridParam { get; set; }
 
-    private Activity? Selected => Guid.TryParse(ActivityParam, out var id) ? Tracker.GetActivity(id) : null;
+    private Activity? Selected => Guid.TryParse(ActivityParam, out var id) && Tracker.GetActivity(id) is { IsTracker: false } a ? a : null;
 
     private bool TasksSelected => ActivityParam == TasksKey;
 
@@ -132,7 +133,7 @@ else
     {
         get
         {
-            var years = Tracker.Entries.Select(e => e.Timestamp.Year)
+            var years = Tracker.ActivityEntries().Select(e => e.Timestamp.Year)
                 .Concat(TaskHeatmap.Done(Tracker.Tasks).Select(t => t.DoneAt!.Value.Year));
             var first = Math.Min(Tracker.Today.Year, years.DefaultIfEmpty(Tracker.Today.Year).Min());
             return Enumerable.Range(first, Tracker.Today.Year - first + 1).Reverse();
