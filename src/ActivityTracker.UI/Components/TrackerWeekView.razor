@@ -1,0 +1,106 @@
+@* The Track tab's week view (#99): every active tracker, one row each (icon, name, one square per day). A check fills its
+   square, a goal or objective fills it as it progresses (with a check once reached), a limit shows green under it,
+   orange at it and red over it, and a scale shows the day's level color. *@
+@inherits TrackerComponentBase
+
+<section class="card tracker-week" data-testid="tracker-week">
+    <div class="tw-nav">
+        <button type="button" class="icon-btn" aria-label="Previous week" data-testid="tracker-week-prev" @onclick="() => Move(-7)"><NavIcon Name="prev" /></button>
+        <span class="tw-range" data-testid="tracker-week-range">@RangeText</span>
+        <button type="button" class="icon-btn" aria-label="Next week" data-testid="tracker-week-next" disabled="@IsCurrentWeek" @onclick="() => Move(7)"><NavIcon Name="next" /></button>
+    </div>
+    <div class="tw-grid" role="table" aria-label="Trackers this week">
+        <div class="tw-row tw-head" role="row">
+            <span class="tw-name" role="columnheader"></span>
+            @foreach (var day in Days)
+            {
+                <span class="tw-dow @(day == Tracker.Today ? "today" : "")" role="columnheader" aria-label="@day.ToString("dddd d MMMM")">@day.ToString("ddd")[..1]</span>
+            }
+        </div>
+        @foreach (var t in Tracker.Trackers())
+        {
+            <div class="tw-row" role="row" data-testid="tracker-week-row" @key="t.Id">
+                <span class="tw-name" role="rowheader">
+                    @if (!string.IsNullOrWhiteSpace(t.Icon))
+                    {
+                        <span class="tw-icon" aria-hidden="true">@t.Icon</span>
+                    }
+                    <span class="tw-label">@t.Name</span>
+                </span>
+                @foreach (var day in Tracker.TrackerWeekDays(t, _date))
+                {
+                    <span class="tw-sq @StateClass(day.State) @(day.Date == Tracker.Today ? "today" : "")" role="cell"
+                          style="@Style(day)" title="@Text(t, day)" aria-label="@Text(t, day)" data-state="@day.State" data-testid="tracker-week-day">
+                        @if (day.State == TrackerDayState.Met)
+                        {
+                            <span aria-hidden="true">✓</span>
+                        }
+                    </span>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private DateOnly _date;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _date = Tracker.Today;
+    }
+
+    private IReadOnlyList<DateOnly> Days => TrackerWeek.Days(_date, Tracker.FirstDayOfWeek);
+
+    private bool IsCurrentWeek => Days[^1] >= Tracker.Today;
+
+    private void Move(int days)
+    {
+        if (days < 0 || !IsCurrentWeek)
+        {
+            _date = _date.AddDays(days);
+        }
+    }
+
+    private string RangeText
+    {
+        get
+        {
+            var (first, last) = (Days[0], Days[^1]);
+            var text = first.Month == last.Month ? $"{first.Day} – {last:d MMM}" : $"{first:d MMM} – {last:d MMM}";
+            return last.Year == Tracker.Today.Year ? text : $"{text} {last.Year}";
+        }
+    }
+
+    private static string StateClass(TrackerDayState state) => state switch
+    {
+        TrackerDayState.UnderLimit => "under",
+        TrackerDayState.AtLimit => "at",
+        TrackerDayState.OverLimit => "over",
+        TrackerDayState.Empty => "empty",
+        TrackerDayState.Progress => "progress",
+        _ => "full",
+    };
+
+    /// <summary>The color, as strong as the progress (from a fifth, so a first step shows).</summary>
+    private static string? Style(TrackerDay day) => day.Color is null ? null : day.State == TrackerDayState.Progress
+        ? $"--c:{day.Color};--p:{Math.Round(20 + (80 * day.Progress))}%"
+        : $"--c:{day.Color}";
+
+    private static string Text(Activity t, TrackerDay day)
+    {
+        var state = day.State switch
+        {
+            TrackerDayState.Empty => "nothing",
+            TrackerDayState.Done => "done",
+            TrackerDayState.Met => "reached",
+            TrackerDayState.Progress => $"{Math.Round(day.Progress * 100)}%",
+            TrackerDayState.UnderLimit => "under the limit",
+            TrackerDayState.AtLimit => "at the limit",
+            TrackerDayState.OverLimit => "over the limit",
+            _ => day.Value.Level is { } level ? $"level {t.Options.IndexOf(level) + 1}" : "",
+        };
+        return $"{t.Name}, {day.Date:ddd d MMM}: {state}";
+    }
+}

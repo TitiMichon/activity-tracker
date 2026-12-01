@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A tap toggles a check tracker**: the first tap checks it, the next one unchecks it, and it has at most one entry a day; on a long press, + checks it and − unchecks it. Quantities still add one per tap (#97).
 - **Active / Inactive replaces Archive for trackers**: an inactive tracker leaves Today and shows faded at the end of the Track tab; turn it back on from its editor. Trackers archived before are inactive (#95).
 - **The Track tab shows trackers as blocks**: one block per active tracker, tinted with its color (or its scale level of the day), with its icon, name and today's value, + and − or a check button, and a small check once its goal or objective is met; then an "Add" block with a dotted border and the inactive trackers, faded. A long press on a block opens its editor. The helper text and the templates are gone, and trackers are no longer listed by group (#98).
+- **Week view of the trackers**: a small switch at the top of the Track tab shows the week instead of the blocks: one row per active tracker with a square per day. A check fills its square; a goal or objective fills it as it progresses, with a check once reached; a limit shows green under it, orange at it and red over it; a scale shows the day's level color. The arrows go back to earlier weeks (#99).
 
 ## [1.4.1] - 2026-11-30
 

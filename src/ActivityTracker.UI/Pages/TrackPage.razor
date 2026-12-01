@@ -1,10 +1,57 @@
 @page "/track"
-@* The Track tab: the trackers as blocks (#98). No helper text: the blocks say what they are. *@
+@* The Track tab: the trackers as blocks (#98, the default) or their week (#99). A small switch of icons, no helper text. *@
+@inject NavigationManager Nav
 
 <PageTitle>Track · Activity Tracker</PageTitle>
 
 <div class="page-head">
     <h1>Track</h1>
+    <div class="segmented track-views" role="group" aria-label="View">
+        @foreach (var (key, label) in Views)
+        {
+            <button type="button" class="@(View == key ? "active" : "")" aria-pressed="@(View == key ? "true" : "false")" aria-label="@label" title="@label"
+                    data-testid="track-view-@key" @onclick="() => Show(key)">
+                @Icon(key)
+            </button>
+        }
+    </div>
 </div>
 
-<TrackerBlocks />
+@switch (View)
+{
+    case WeekView:
+        <TrackerWeekView />
+        break;
+    default:
+        <TrackerBlocks />
+        break;
+}
+
+@code {
+    private const string BlocksView = "blocks";
+    private const string WeekView = "week";
+
+    private static readonly (string Key, string Label)[] Views = [(BlocksView, "Trackers"), (WeekView, "Week")];
+
+    /// <summary>"week" for the week view; the blocks otherwise.</summary>
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
+
+    private string View => Views.Any(v => v.Key == ViewParam) ? ViewParam! : BlocksView;
+
+    private void Show(string key) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("view", key == BlocksView ? null : key), replace: true);
+
+    private static RenderFragment Icon(string key) => __builder =>
+    {
+        <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            @switch (key)
+            {
+                case WeekView:
+                    <path d="M3 6h4M3 12h4M3 18h4" /><rect x="10" y="4" width="4" height="4" rx="1" /><rect x="16" y="4" width="4" height="4" rx="1" /><rect x="10" y="10" width="4" height="4" rx="1" /><rect x="16" y="16" width="4" height="4" rx="1" />
+                    break;
+                default:
+                    <rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" />
+                    break;
+            }
+        </svg>
+    };
+}
