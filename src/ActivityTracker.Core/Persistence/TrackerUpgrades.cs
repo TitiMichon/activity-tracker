@@ -11,9 +11,12 @@ public static class TrackerUpgrades
 {
     public const string MoodTracker = "mood-tracker";
 
+    public const string TrackerDailyAmounts = "tracker-daily-amounts";
+
     private static readonly (string Key, Action<TrackerData> Apply)[] All =
     [
         (MoodTracker, MoodTemplateToTracker),
+        (TrackerDailyAmounts, DailyObjectiveToGoalOrLimit),
     ];
 
     public static IReadOnlyList<string> Keys { get; } = All.Select(u => u.Key).ToList();
@@ -64,6 +67,32 @@ public static class TrackerUpgrades
                     option.Color = ActivityTemplates.MoodLevels.First(l => l.Id == option.Id).Color;
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// A Quantity tracker's objective per day on its total ("8 glasses a day", "at most 3 coffees a day") becomes its
+    /// daily goal or limit (#96), which the tracker editor shows next to the unit. Other objectives stay.
+    /// </summary>
+    private static void DailyObjectiveToGoalOrLimit(TrackerData data)
+    {
+        foreach (var tracker in data.Activities.Where(a => a.IsTracker && a.Kind == ActivityKind.Quantity))
+        {
+            if (tracker.Goal is not { Period: GoalPeriod.Day, Metric: GoalMetric.Sum } goal)
+            {
+                continue;
+            }
+
+            if (goal.IsLimit)
+            {
+                tracker.DailyLimit ??= goal.Target;
+            }
+            else
+            {
+                tracker.DailyGoal ??= goal.Target;
+            }
+
+            tracker.Goal = null;
         }
     }
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ActivityTracker.Core.Models;
 
 /// <summary>How a single entry of an activity is measured.</summary>
@@ -22,7 +24,7 @@ public sealed class Activity
 
     public string? Description { get; set; }
 
-    /// <summary>An emoji (or short text) used as the activity logo.</summary>
+    /// <summary>An emoji (or short text) used as the activity logo. Optional for trackers (empty: no icon).</summary>
     public string Icon { get; set; } = "⭐";
 
     /// <summary>Hex color, e.g. <c>#4f46e5</c>.</summary>
@@ -76,6 +78,39 @@ public sealed class Activity
     public TimeOnly? ReminderTime { get; set; }
 
     public int SortOrder { get; set; }
+
+    // ---------- Tracker options (#96). Optional in the JSON: older data reads with these defaults. ----------
+
+    /// <summary>
+    /// Quantity trackers: amount to reach each day (e.g. 8 glasses). Once today's total reaches it, the tracker shows a
+    /// check (see <c>TrackerValue.GoalReached</c>); the total can keep going up. Null: no daily goal.
+    /// </summary>
+    public double? DailyGoal { get; set; }
+
+    /// <summary>
+    /// Quantity trackers: amount not to reach each day (e.g. 3 coffees). Once today's total reaches it, the tracker
+    /// shows a cross (see <c>TrackerValue.LimitReached</c>); above it, it is over (<c>TrackerValue.IsOver</c>). Null: no limit.
+    /// </summary>
+    public double? DailyLimit { get; set; }
+
+    /// <summary>
+    /// Scale trackers: the tracker takes the color of the level picked that day (true, the default) instead of its own
+    /// <see cref="Color"/>. For the circles on Today, the Track tab and the calendar background.
+    /// </summary>
+    public bool UseScaleColors { get; set; } = true;
+
+    /// <summary>
+    /// This tracker's value of the day tints the calendar days' background (e.g. Friday sad: a blue tint). At most one
+    /// tracker has it: saving one with it set clears it on the others (see <c>TrackerService.CalendarBackgroundTracker</c>).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CalendarBackground { get; set; }
+
+    /// <summary>
+    /// Today: under the tracker's circle, its <see cref="Icon"/> when it has one (true, the default), or always its
+    /// <see cref="Name"/> (false).
+    /// </summary>
+    public bool ShowIconOnToday { get; set; } = true;
 
     public ActivityOption? FindOption(string? optionId) =>
         optionId is null ? null : Options.FirstOrDefault(o => o.Id == optionId);

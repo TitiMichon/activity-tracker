@@ -12,7 +12,7 @@ public static class ActivityValidator
             errors.Add("Name is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(activity.Icon))
+        if (!activity.IsTracker && string.IsNullOrWhiteSpace(activity.Icon)) // a tracker's icon is optional
         {
             errors.Add("Icon is required.");
         }
@@ -28,7 +28,7 @@ public static class ActivityValidator
             {
                 errors.Add("A scale activity needs at least one option.");
             }
-            else if (activity.Options.Any(o => string.IsNullOrWhiteSpace(o.Label)))
+            else if (!activity.IsTracker && activity.Options.Any(o => string.IsNullOrWhiteSpace(o.Label))) // a tracker's levels are colors
             {
                 errors.Add("Every option needs a label.");
             }
@@ -57,6 +57,16 @@ public static class ActivityValidator
         else if (activity.Goal is { Direction: GoalDirection.AtLeast, Target: <= 0 })
         {
             errors.Add("Objective target must be greater than 0.");
+        }
+
+        if (activity.DailyGoal is <= 0)
+        {
+            errors.Add("Goal must be greater than 0.");
+        }
+
+        if (activity.DailyLimit is < 0)
+        {
+            errors.Add("Limit cannot be negative.");
         }
 
         if (activity.Deadline is { } deadline && deadline < activity.StartDate)
