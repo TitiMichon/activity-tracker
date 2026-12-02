@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - **Calendar week: today stands out, no tracker tint**: the week's days no longer take the background tracker's color, which was confusing; only today is highlighted, outlined and lightly tinted in the accent color, with its date in that color. Activities still to do today show at full opacity (with their dashed border); on the other days they stay faded. The month keeps the background tracker's tint (#130).
+- **Activities: quantity only, + and − on Today**: new activities are quantities (Check and Scale are no longer offered; older check and scale activities keep working, their kind shown in the editor). Each one has a **step**, required, 30 min by default; the Sport template is now 30 min a session. On Today, an activity's + adds its step; once something is logged, "− 60 min +" shows the day's total, − takes a step off (and removes the entry below one step), and a tap on the total sets an exact value (#132).
 
 ## [1.8.0] - 2026-12-02
 
