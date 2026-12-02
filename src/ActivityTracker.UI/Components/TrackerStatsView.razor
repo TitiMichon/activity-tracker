@@ -46,14 +46,13 @@
     {
         case YearMode:
             <HeatmapGrid Map="TrackerStats.Year(t, Tracker.Entries, _date.Year, Tracker.FirstDayOfWeek, Tracker.Today)" DefaultColor="@t.Color"
-                         FirstDayOfWeek="Tracker.FirstDayOfWeek" Today="Tracker.Today" Label="@($"{t.Name} heatmap")"
-                         Options="@(t.Kind == ActivityKind.Scale ? t.Options : null)" />
+                         FirstDayOfWeek="Tracker.FirstDayOfWeek" Today="Tracker.Today" Label="@($"{t.Name} heatmap")" />
             break;
         case WeeksMode:
             <div class="ts-weeks" role="grid" aria-label="@($"{t.Name}, weeks of {_date.Year}")" data-testid="tracker-stats-weeks">
                 @foreach (var cell in TrackerStats.WeekAverages(t, Tracker.Entries, _date.Year, Tracker.FirstDayOfWeek, Tracker.Today))
                 {
-                    <span class="hm-cell l@(cell.Level) @(cell.InRange ? "" : "future")" style="--c:@cell.Color" role="gridcell"
+                    <span class="hm-cell l@(cell.Level) @(cell.Intensity is null ? "" : "pct") @(cell.InRange ? "" : "future")" style="@HeatmapGrid.Style(cell, t.Color)" role="gridcell"
                           title="@WeekText(t, cell)" aria-label="@WeekText(t, cell)"></span>
                 }
             </div>
@@ -73,8 +72,8 @@
                         continue;
                     }
 
-                    <span class="hm-cell l@(cell.Level) @(cell.OverLimit ? "over" : "") @(cell.Date == Tracker.Today ? "today" : "")" role="gridcell"
-                          style="--c:@cell.Color" title="@DayText(t, cell)" aria-label="@DayText(t, cell)" data-level="@cell.Level">@cell.Date.Day</span>
+                    <span class="hm-cell l@(cell.Level) @(cell.Intensity is null ? "" : "pct") @(cell.OverLimit ? "over" : "") @(cell.Date == Tracker.Today ? "today" : "")" role="gridcell"
+                          style="@HeatmapGrid.Style(cell, t.Color)" title="@DayText(t, cell)" aria-label="@DayText(t, cell)" data-level="@cell.Level">@cell.Date.Day</span>
                 }
             </div>
             break;

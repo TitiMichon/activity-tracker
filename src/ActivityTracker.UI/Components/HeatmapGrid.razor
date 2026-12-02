@@ -1,3 +1,4 @@
+@* A GitHub-style heatmap of days, without a legend (#126): see HeatmapScale for how a day is colored. *@
 @inject IJSRuntime JS
 
 <div class="heatmap" data-testid="heatmap">
@@ -27,43 +28,14 @@
                                 continue;
                             }
 
-                            <button type="button" class="hm-cell l@(cell.Level) @(cell.OverLimit ? "over" : "") @(cell.Date == Today ? "today" : "")"
-                                    style="--c:@(cell.Color ?? DefaultColor)" title="@Tooltip(cell)" aria-label="@Tooltip(cell)"
+                            <button type="button" class="hm-cell l@(cell.Level) @(cell.Intensity is null ? "" : "pct") @(cell.OverLimit ? "over" : "") @(cell.Date == Today ? "today" : "")"
+                                    style="@Style(cell, DefaultColor)" title="@Tooltip(cell)" aria-label="@Tooltip(cell)"
                                     data-level="@cell.Level" @onclick="() => OnDayClick.InvokeAsync(cell.Date)"></button>
                         }
                     }
                 </div>
             </div>
         </div>
-    </div>
-    <div class="heatmap-legend muted" aria-hidden="true">
-        @if (Map.IsLimit)
-        {
-            <span class="hm-cell over"></span><text>Over the limit</text>
-            <span class="legend-gap"></span>
-            <text>At the limit</text>
-            @for (var l = 1; l <= HeatmapBuilder.MaxLevel; l++)
-            {
-                <span class="hm-cell l@(l)" style="--c:@DefaultColor"></span>
-            }
-            <text>None</text>
-        }
-        else if (Options is { Count: > 0 })
-        {
-            @foreach (var o in Options.OrderBy(o => o.Score))
-            {
-                <span class="legend-option"><span class="hm-cell l4" style="--c:@o.Color"></span>@(string.IsNullOrWhiteSpace(o.Icon) ? o.Label : o.Icon)</span>
-            }
-        }
-        else
-        {
-            <text>Less</text>
-            @for (var l = 0; l <= HeatmapBuilder.MaxLevel; l++)
-            {
-                <span class="hm-cell l@(l)" style="--c:@DefaultColor"></span>
-            }
-            <text>More</text>
-        }
     </div>
 </div>
 
@@ -88,9 +60,6 @@
 
     [Parameter] public EventCallback<DateOnly> OnDayClick { get; set; }
 
-    /// <summary>For Scale activities: shows each option's color in the legend instead of an intensity scale.</summary>
-    [Parameter] public IReadOnlyList<ActivityOption>? Options { get; set; }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -105,6 +74,13 @@
             }
         }
     }
+
+    /// <summary>
+    /// The cell's color, and its strength when it has one of its own (a Quantity tracker, #126): no legend, the scale
+    /// reads on its own (see <see cref="HeatmapScale"/>).
+    /// </summary>
+    public static string Style(HeatmapCell cell, string defaultColor) =>
+        $"--c:{cell.Color ?? defaultColor}" + (cell.Intensity is { } i ? $";--p:{Math.Round(i * 100).ToString(CultureInfo.InvariantCulture)}%" : "");
 
     private string MonthLabel(int weekIndex)
     {
