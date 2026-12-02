@@ -97,8 +97,10 @@ public class MoodLevelViewTests : WebTestBase
     [Fact]
     public void Mood_preset_in_the_editor_uses_the_calm_levels()
     {
-        var cut = Render<ActivityEditorPage>();
-        cut.FindAll(".segmented button").First(b => b.TextContent.Contains("Scale")).Click(); // fills the mood preset
+        // Scale is no longer offered for new activities (#132): an older scale activity keeps its preset button.
+        var energy = Add(new Activity { Name = "Energy", Kind = ActivityKind.Scale, StartDate = Today, Options = [new ActivityOption { Label = "Low" }] });
+        var cut = Render<ActivityEditorPage>(p => p.Add(x => x.Id, energy.Id));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Use mood preset")).Click();
 
         var icons = cut.FindAll("input[aria-label='Option icon']");
         Assert.Equal(5, icons.Count);

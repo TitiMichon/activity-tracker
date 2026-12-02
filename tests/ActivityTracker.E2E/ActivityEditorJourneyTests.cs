@@ -6,7 +6,8 @@ namespace ActivityTracker.E2E;
 
 /// <summary>
 /// The activity editor, back to its v1.6.0 design (#124), on a 320px phone with wide fonts: every section fits without
-/// a sideways scroll, in the light and the dark theme, and there is no group field any more.
+/// a sideways scroll, in the light and the dark theme, and there is no group field any more. New activities are
+/// quantities with a step (#132): no Check or Scale to choose.
 /// </summary>
 [Collection(E2ECollection.Name)]
 public class ActivityEditorJourneyTests(AppFixture app)
@@ -23,12 +24,10 @@ public class ActivityEditorJourneyTests(AppFixture app)
 
         await page.GetByTestId("activity-name").FillAsync("Guitar practice with a rather long name");
         await page.GetByRole(AriaRole.Button, new() { Name = "Icon 🎸" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "☺ Scale / options" }).ClickAsync();
-        await Expect(page.Locator(".option-edit")).ToHaveCountAsync(5);
-        await TrackerJourneyTests.AssertFitsAsync(page);
-
-        await page.GetByRole(AriaRole.Button, new() { Name = "# Quantity" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "☺ Scale / options" })).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("activity-step")).ToHaveValueAsync("30");
         await page.GetByTestId("activity-unit").FillAsync("min");
+        await page.GetByTestId("activity-step").FillAsync("20");
 
         await page.GetByTestId("activity-frequency").SelectOptionAsync("Weekly");
         var days = page.GetByRole(AriaRole.Group, new() { Name = "Days of week" });
@@ -54,6 +53,7 @@ public class ActivityEditorJourneyTests(AppFixture app)
 
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Edit activity" })).ToBeVisibleAsync();
         await Expect(page.GetByTestId("activity-unit")).ToHaveValueAsync("min");
+        await Expect(page.GetByTestId("activity-step")).ToHaveValueAsync("20");
         await Expect(page.GetByTestId("activity-times-per-day")).ToHaveValueAsync("2");
         await Expect(page.GetByTestId("goal-target")).ToHaveValueAsync("300");
         await TrackerJourneyTests.AssertFitsAsync(page); // with the roadmap, Delete and Archive

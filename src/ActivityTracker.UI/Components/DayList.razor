@@ -44,9 +44,15 @@
     }
 </section>
 
+@if (_editing is not null)
+{
+    <EntryEditor Entry="_editing" OnClose="() => _editing = null" />
+}
+
 @code {
     private string _draft = "";
     private Guid? _logging;
+    private Entry? _editing;
 
     private IReadOnlyList<TaskItem> Tasks => Tracker.TasksToday();
 
@@ -63,7 +69,56 @@
 
     private bool IsDone(Activity a) => Tracker.ProgressOn(a, Tracker.Today).IsDone;
 
-    private RenderFragment ActivityRow(Activity a) => __builder =>
+    private RenderFragment ActivityRow(Activity a) => a.Kind == ActivityKind.Quantity ? QuantityRow(a) : OtherRow(a);
+
+    /// <summary>
+    /// A quantity (#132): + adds its step, then "− 60 min +" shows the day's total between − (a step off) and +.
+    /// A tap on the total opens the day's last entry, for an exact value.
+    /// </summary>
+    private RenderFragment QuantityRow(Activity a) => __builder =>
+    {
+        var progress = Tracker.ProgressOn(a, Tracker.Today);
+        var total = Tracker.TotalOn(a, Tracker.Today);
+        var step = Amount(a, TrackerService.StepOf(a));
+        <li class="todo day-activity quantity @(progress.IsDone ? "done" : "")" style="--c:@a.Color" data-testid="day-activity" @key="a.Id">
+            <div class="todo-row">
+                <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
+                <span class="day-activity-name">@a.Name</span>
+                @if (progress.Required > 1)
+                {
+                    <span class="todo-tag" data-testid="activity-detail">@progress.Text</span>
+                }
+                @if (a.ReminderTime is { } time && !progress.IsDone)
+                {
+                    <span class="todo-tag day-time" title="Reminder">⏰ @time.ToString("HH:mm")</span>
+                }
+                <span class="day-step" role="group" aria-label="@a.Name today">
+                    @if (progress.Count > 0)
+                    {
+                        <button type="button" class="day-step-btn" aria-label="Remove @step of @a.Name" data-testid="step-down"
+                                @onclick="() => StepAsync(a, -1)">−</button>
+                        <button type="button" class="day-step-total" title="Exact value" data-testid="step-total"
+                                @onclick="() => EditLast(a)">@Amount(a, total)</button>
+                    }
+                    <button type="button" class="day-step-btn add" aria-label="Log @a.Name" title="+@step" data-testid="step-up"
+                            @onclick="() => StepAsync(a, 1)"><NavIcon Name="plus" /></button>
+                </span>
+            </div>
+        </li>
+    };
+
+    private static string Amount(Activity a, double value) =>
+        $"{value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} {a.Unit}".TrimEnd();
+
+    private async Task StepAsync(Activity a, int direction)
+    {
+        _logging = null;
+        await Tracker.StepActivityAsync(a.Id, direction);
+    }
+
+    private void EditLast(Activity a) => _editing = Tracker.EntriesOn(Tracker.Today, a.Id).LastOrDefault();
+
+    private RenderFragment OtherRow(Activity a) => __builder =>
     {
         var progress = Tracker.ProgressOn(a, Tracker.Today);
         var untick = a.Kind == ActivityKind.Check && progress.Required == 1 && progress.IsDone;

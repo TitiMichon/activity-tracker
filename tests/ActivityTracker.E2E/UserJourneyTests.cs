@@ -9,10 +9,11 @@ namespace ActivityTracker.E2E;
 public class UserJourneyTests(AppFixture app)
 {
     /// <summary>
-    /// Clicks "Log {name}" on Today: in the day list when the activity is planned today (depends on the real date),
-    /// otherwise in the folded "More for today" section.
+    /// Clicks "Log {name}" on Today: in the day list when the activity is planned today (depends on the real date), where a
+    /// quantity's + logs its step (#132), otherwise in the folded "More for today" section, where a quantity opens its panel
+    /// and, with <paramref name="add"/>, its step is added from there.
     /// </summary>
-    internal static async Task LogOnTodayAsync(IPage page, string name)
+    internal static async Task LogOnTodayAsync(IPage page, string name, bool add = true)
     {
         // Role queries skip hidden elements, such as the content of a closed <details>.
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Log {name}", Exact = true, IncludeHidden = true }).First).ToBeAttachedAsync();
@@ -23,6 +24,11 @@ public class UserJourneyTests(AppFixture app)
         }
 
         await visible.First.ClickAsync();
+        var inDayList = await page.GetByTestId("day-list").GetByRole(AriaRole.Button, new() { Name = $"Log {name}", Exact = true }).CountAsync() > 0;
+        if (add && !inDayList)
+        {
+            await page.GetByTestId("more-today").GetByTestId("qa-add").ClickAsync();
+        }
     }
 
     private static async Task OpenMoreForTodayAsync(IPage page)
@@ -73,7 +79,7 @@ public class UserJourneyTests(AppFixture app)
         // The heatmaps are in the Activities tab (#119, #125), the numbers in its Stats.
         await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
         await page.GetByTestId("activities-view-stats").ClickAsync();
-        await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "4");
+        await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "1"); // one step of 30 min
         await page.GetByTestId("insights-stats").ClickAsync();
         await Expect(page.GetByTestId("activity-stats-lifetime")).ToContainTextAsync("1");
     }
@@ -84,7 +90,6 @@ public class UserJourneyTests(AppFixture app)
         var page = await app.NewPageAsync("activities/new");
 
         await page.GetByTestId("activity-name").FillAsync("Guitar");
-        await page.GetByRole(AriaRole.Button, new() { Name = "# Quantity" }).ClickAsync();
         await page.GetByTestId("activity-unit").FillAsync("min");
         await page.GetByRole(AriaRole.Button, new() { Name = "Icon 🎸" }).ClickAsync();
         await page.GetByTestId("activity-has-goal").CheckAsync();
@@ -94,12 +99,74 @@ public class UserJourneyTests(AppFixture app)
         await Expect(ActivityPages.Row(page, "Guitar")).ToBeVisibleAsync();
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
-        await LogOnTodayAsync(page, "Guitar");
+        await LogOnTodayAsync(page, "Guitar", add: false);
         await page.GetByLabel("Value").FillAsync("25");
         await page.GetByTestId("qa-add").ClickAsync();
 
         await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("25 min");
         await Expect(page.GetByTestId("goal")).ToContainTextAsync("25 / 120");
+    }
+
+    /// <summary>
+    /// A quantity on Today's list (#132), on a 320px phone with wide fonts, light and dark: + adds its step, then
+    /// "− total +" shows; a tap on the total sets an exact value; − takes a step off, then removes the entry.
+    /// </summary>
+    [E2EFact]
+    public async Task Plus_and_minus_steps_on_today_fit_a_small_phone()
+    {
+        var page = await app.NewPageAsync("activities/new");
+        await page.SetViewportSizeAsync(320, 780);
+        await page.GetByTestId("activity-name").FillAsync("Guitar practice in the evening");
+        await page.GetByTestId("activity-frequency").SelectOptionAsync("Daily");
+        await page.GetByTestId("activity-times-per-day").FillAsync("2"); // the longest row: progress, reminder and steps
+        await page.GetByTestId("activity-has-reminder").CheckAsync();
+        await page.GetByTestId("activity-reminder-time").FillAsync("23:59");
+        await page.GetByTestId("activity-save").ClickAsync();
+        await Expect(ActivityPages.Row(page, "Guitar practice")).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await TrackerJourneyTests.UseWideFontAsync(page);
+        var row = page.GetByTestId("day-activity").Filter(new() { HasText = "Guitar practice" });
+        var plus = row.GetByRole(AriaRole.Button, new() { Name = "Log Guitar practice in the evening" });
+        var total = row.GetByTestId("step-total");
+        await Expect(row.GetByTestId("step-down")).ToHaveCountAsync(0);
+        await TrackerJourneyTests.AssertFitsAsync(page);
+
+        await plus.ClickAsync();
+        await Expect(total).ToHaveTextAsync("30 min");
+        await Expect(row.GetByTestId("activity-detail")).ToHaveTextAsync("1 / 2");
+        await TrackerJourneyTests.AssertFitsAsync(page);
+        await plus.ClickAsync();
+        await plus.ClickAsync();
+        await Expect(total).ToHaveTextAsync("90 min");
+        await Expect(row.GetByTestId("activity-detail")).ToHaveTextAsync("Done ✓");
+
+        // The dark theme: other colors, the same layout.
+        var light = await total.EvaluateAsync<string>("e => getComputedStyle(e).color");
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
+        Assert.NotEqual(light, await total.EvaluateAsync<string>("e => getComputedStyle(e).color"));
+        await TrackerJourneyTests.AssertFitsAsync(page);
+
+        var minus = row.GetByRole(AriaRole.Button, new() { Name = "Remove 30 min of Guitar practice in the evening" });
+        await minus.ClickAsync();
+        await Expect(total).ToHaveTextAsync("60 min");
+
+        // An exact value: the total opens the last entry (the second session, 30 min).
+        await total.ClickAsync();
+        var editor = page.GetByTestId("entry-editor");
+        await editor.GetByRole(AriaRole.Spinbutton).FillAsync("45");
+        await editor.GetByTestId("entry-save").ClickAsync();
+        await Expect(total).ToHaveTextAsync("75 min");
+
+        await minus.ClickAsync(); // 45 → 15
+        await Expect(total).ToHaveTextAsync("45 min");
+        await minus.ClickAsync(); // the second entry goes
+        await minus.ClickAsync(); // then the first
+        await Expect(total).ToHaveCountAsync(0);
+        await Expect(row.GetByTestId("step-down")).ToHaveCountAsync(0);
+
+        await page.ReloadAsync();
+        await Expect(page.GetByTestId("day-activity").Filter(new() { HasText = "Guitar practice" }).GetByTestId("step-total")).ToHaveCountAsync(0);
     }
 
     [E2EFact]
@@ -142,15 +209,16 @@ public class UserJourneyTests(AppFixture app)
         // The reminder time has passed and nothing is logged: the reminder shows right away.
         await Expect(page.Locator(".toast")).ToContainTextAsync("Water: 0 / 3 today");
 
-        // Planned daily: it is a row of today's list, each tap counts.
+        // Planned daily: it is a row of today's list, each + counts (a step of 30 min, the default).
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         var row = page.GetByTestId("day-activity").Filter(new() { HasText = "Water" });
         var log = row.GetByRole(AriaRole.Button, new() { Name = "Log Water" });
         await log.ClickAsync();
-        await Expect(log).ToHaveTextAsync("1/3");
+        await Expect(row.GetByTestId("activity-detail")).ToHaveTextAsync("1 / 3");
         await log.ClickAsync();
         await log.ClickAsync();
         await Expect(row).ToContainTextAsync("Done ✓");
+        await Expect(row.GetByTestId("step-total")).ToHaveTextAsync("90 min");
         await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
 
         // Nothing is left on today: Water is hidden, and the Mood tracker is not "planned" (#101).

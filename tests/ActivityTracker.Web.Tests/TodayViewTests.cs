@@ -162,18 +162,83 @@ public class TodayViewTests : WebTestBase
     }
 
     [Fact]
-    public void Quantity_and_scale_activities_open_the_log_panel_in_the_row()
+    public void Plus_adds_the_step_and_minus_appears_with_the_total()
     {
-        var music = AddTemplate("music"); // daily, 30 min by default
+        var music = AddTemplate("music"); // daily, 30 min a step
+        var cut = Render<DayList>();
+        var row = () => cut.Find("[data-testid=day-activity]");
+
+        Assert.Empty(cut.FindAll("[data-testid=step-down]")); // nothing to remove yet
+        Assert.Empty(cut.FindAll("[data-testid=step-total]"));
+
+        cut.Find("[aria-label='Log Music practice']").Click();
+        Assert.Equal(30, Assert.Single(Tracker.Entries).Value);
+        cut.WaitForAssertion(() => Assert.Equal("30 min", cut.Find("[data-testid=step-total]").TextContent));
+
+        cut.Find("[aria-label='Log Music practice']").Click();
+        Assert.Equal(60, Assert.Single(Tracker.Entries).Value);
+        cut.WaitForAssertion(() => Assert.Equal("− 60 min", System.Text.RegularExpressions.Regex.Replace(row().QuerySelector(".day-step")!.TextContent, @"\s+", " ").Trim()));
+        Assert.Empty(cut.FindAll("[data-testid=qa-panel]")); // no panel: + logs right away
+
+        cut.Find("[aria-label='Remove 30 min of Music practice']").Click();
+        Assert.Equal(30, Assert.Single(Tracker.Entries).Value);
+        cut.Find("[aria-label='Remove 30 min of Music practice']").Click();
+        Assert.Empty(Tracker.Entries);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=step-down]")));
+        Assert.Equal(music.Id, Assert.Single(Tracker.Activities).Id);
+    }
+
+    [Fact]
+    public void A_tap_on_the_total_opens_the_entry_for_an_exact_value()
+    {
+        AddTemplate("music");
+        Time.Advance(TimeSpan.FromSeconds(15));
+        var cut = Render<DayList>();
+        cut.Find("[aria-label='Log Music practice']").Click();
+
+        cut.Find("[data-testid=step-total]").Click();
+        var editor = cut.Find("[data-testid=entry-editor]");
+        editor.QuerySelector("input[type=number]")!.Change("45");
+        cut.Find("[data-testid=entry-save]").Click();
+
+        Assert.Equal(45, Assert.Single(Tracker.Entries).Value);
+        Assert.Equal(15, Tracker.Entries[0].Timestamp.Second); // the time is kept to the second: still the day's last entry
+        cut.WaitForAssertion(() => Assert.Equal("45 min", cut.Find("[data-testid=step-total]").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=entry-editor]"));
+    }
+
+    [Fact]
+    public void Several_times_a_day_quantities_show_their_progress()
+    {
+        var water = AddTemplate("music");
+        water.Schedule.TimesPerDay = 3;
+        Sync(Tracker.SaveActivityAsync(water));
         var cut = Render<DayList>();
 
         cut.Find("[aria-label='Log Music practice']").Click();
-        cut.Find("[data-testid=day-activity] [data-testid=qa-add]").Click();
+        cut.Find("[aria-label='Log Music practice']").Click();
 
-        Assert.Equal(30, Assert.Single(Tracker.Entries).Value);
-        Assert.Empty(cut.FindAll("[data-testid=qa-panel]"));
-        cut.WaitForAssertion(() => Assert.Contains("30 min", cut.Find("[data-testid=activity-detail]").TextContent));
-        Assert.Equal(music.Id, Tracker.Entries[0].ActivityId);
+        Assert.Equal(2, Tracker.Entries.Count);
+        cut.WaitForAssertion(() => Assert.Equal("2 / 3", cut.Find("[data-testid=activity-detail]").TextContent));
+        Assert.Equal("60 min", cut.Find("[data-testid=step-total]").TextContent);
+    }
+
+    [Fact]
+    public void An_older_scale_activity_still_opens_the_log_panel_in_the_row()
+    {
+        var energy = Add(new Activity
+        {
+            Name = "Energy", Kind = ActivityKind.Scale, StartDate = Today, Schedule = new Schedule { Frequency = Frequency.Daily },
+            Options = [new ActivityOption { Id = "high", Label = "High", Score = 1 }],
+        });
+        var cut = Render<DayList>();
+
+        cut.Find("[aria-label='Log Energy']").Click();
+        cut.Find("[data-testid=day-activity] [aria-label=High]").Click();
+
+        Assert.Equal("high", Assert.Single(Tracker.Entries).OptionId);
+        Assert.Empty(cut.FindAll("[data-testid=step-up]"));
+        Assert.Equal(energy.Id, Tracker.Entries[0].ActivityId);
     }
 
     [Fact]
