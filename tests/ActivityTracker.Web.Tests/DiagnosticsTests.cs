@@ -242,9 +242,10 @@ public class DiagnosticsTests : WebTestBase
         var cut = Render<SettingsPage>();
         Assert.NotNull(cut.Find("[data-testid=diagnostics]"));
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Export")).Click();
+        cut.Find("[data-testid=diagnostics-send]").Click(); // kept for bug reports (#88)
+        cut.Find("[data-testid=backup-now]").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("[data] Backup exported", Sync(Diagnostics.ReadAsync())));
+        cut.WaitForAssertion(() => Assert.Contains("[backup] Backup downloaded / shared", Sync(Diagnostics.ReadAsync())));
     }
 
     private sealed class Throwing : ComponentBase

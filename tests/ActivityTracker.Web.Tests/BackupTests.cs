@@ -6,11 +6,12 @@ using ActivityTracker.UI.Pages;
 using ActivityTracker.UI.Platform;
 using ActivityTracker.UI.Services;
 using Bunit;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
 
-/// <summary>Automatic backups (#45): reminder and download on the web, folder and schedule on Android.</summary>
+/// <summary>Backups (#45, #128): download and upload on the web, Documents/Activity Tracker and its schedule on Android.</summary>
 public class BackupTests : WebTestBase
 {
     private static readonly DateTime NextWeek = new(2026, 11, 23, 3, 0, 0);
@@ -34,127 +35,124 @@ public class BackupTests : WebTestBase
 
     private void SaveSettings(BackupSettings settings) => Sync(_storage.SetAsync(BackupRunner.SettingsKey, BackupPlan.FormatSettings(settings)));
 
-    [Fact]
-    public void Web_reminds_to_back_up_and_one_tap_downloads_the_backup()
+[Fact]
+    public void Web_warns_about_an_old_backup_and_backup_now_downloads_it()
     {
         WithEntry();
         var cut = Render<SettingsPage>();
 
-        Assert.Contains("never backed up", cut.Find("[data-testid=backup-reminder]").TextContent);
-        Assert.Contains("cannot save files on its own", cut.Find("[data-testid=backup-web-hint]").TextContent);
-        Assert.Empty(cut.FindAll("[data-testid=backup-choose-folder]"));
+        Assert.Contains("No backup yet", cut.Find("[data-testid=backup-status]").TextContent);
+        Assert.Contains("backup-old", cut.Find("[data-testid=backup-status]").ClassName);
+        Assert.Empty(cut.FindAll("[data-testid=backup-auto]")); // a browser cannot back up on its own
 
-        cut.Find("[data-testid=backup-now-reminder]").Click();
+        cut.Find("[data-testid=backup-now]").Click();
 
         var call = JSInterop.VerifyInvoke("tracker.download");
         Assert.Equal("activity-tracker-backup-2026-11-16.json", call.Arguments[0]);
         Assert.Equal("Sport", Assert.Single(TrackerJson.Deserialize((string)call.Arguments[1]!).Activities).Name);
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=backup-reminder]")));
-        Assert.Contains("Last backup: Mon 16 Nov 09:30 (today)", cut.Find("[data-testid=backup-status]").TextContent);
+        cut.WaitForAssertion(() => Assert.Contains("Last backup: Mon 16 Nov 09:30 (today)", cut.Find("[data-testid=backup-status]").TextContent));
+        Assert.DoesNotContain("backup-old", cut.Find("[data-testid=backup-status]").ClassName);
         Assert.Equal(Tracker.Now, Saved.LastBackup);
     }
 
     [Fact]
-    public void An_old_backup_is_reminded_with_its_age()
+    public void An_old_backup_shows_its_age_as_a_warning()
     {
         WithEntry();
         SaveSettings(new BackupSettings { Frequency = BackupFrequency.Weekly, LastBackup = Tracker.Now.AddDays(-9) });
 
         var cut = Render<SettingsPage>();
 
-        Assert.Contains("Your last backup is 9 days old.", cut.Find("[data-testid=backup-reminder]").TextContent);
+        Assert.Contains("(9 days ago)", cut.Find("[data-testid=backup-status]").TextContent);
+        Assert.Contains("backup-old", cut.Find("[data-testid=backup-status]").ClassName);
     }
 
     [Fact]
-    public void Choosing_every_day_reminds_sooner()
-    {
-        WithEntry();
-        SaveSettings(new BackupSettings { Frequency = BackupFrequency.Weekly, LastBackup = Tracker.Now.AddDays(-2) });
-        var cut = Render<SettingsPage>();
-        Assert.Empty(cut.FindAll("[data-testid=backup-reminder]"));
-
-        cut.Find("[data-testid=backup-frequency]").Change(nameof(BackupFrequency.Daily));
-
-        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=backup-reminder]")));
-        Assert.Equal(BackupFrequency.Daily, Saved.Frequency);
-    }
-
-    [Fact]
-    public void An_export_counts_as_a_backup()
-    {
-        WithEntry();
-        var cut = Render<SettingsPage>();
-
-        cut.FindAll("button").First(b => b.TextContent.Contains("Export backup")).Click();
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=backup-reminder]")));
-        Assert.Equal("activity-tracker-2026-11-16.json", Saved.LastFile);
-    }
-
-    [Fact]
-    public void Nothing_to_lose_means_no_reminder()
+    public void Nothing_to_lose_means_no_warning()
     {
         var cut = Render<BackupCard>();
 
-        Assert.Empty(cut.FindAll("[data-testid=backup-reminder]"));
-        Assert.Contains("No backup yet.", cut.Find("[data-testid=backup-status]").TextContent);
+        Assert.DoesNotContain("backup-old", cut.Find("[data-testid=backup-status]").ClassName);
+        Assert.Contains("No backup yet", cut.Find("[data-testid=backup-status]").TextContent);
     }
 
     [Fact]
-    public void Android_writes_a_first_backup_to_the_chosen_folder_and_plans_the_next_one()
+    public void Restore_backup_replaces_the_data_and_refuses_an_invalid_file()
+    {
+        Add(Check("Mine"));
+        var other = new TrackerService(new InMemoryTrackerStore(), Time);
+        Sync(other.SaveActivityAsync(Check("Imported")));
+        var cut = Render<BackupCard>();
+
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("{oops", "bad.json"));
+        cut.WaitForAssertion(() => Assert.Contains("not a valid", cut.Find("[data-testid=restore-error]").TextContent));
+        Assert.Equal("Mine", Assert.Single(Tracker.Activities).Name);
+
+        cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText(other.Export(), "backup.json"));
+        cut.WaitForAssertion(() => Assert.Equal("Imported", Assert.Single(Tracker.Activities).Name));
+        Assert.Empty(cut.FindAll("[data-testid=restore-error]"));
+    }
+
+    [Fact]
+    public void Android_backs_up_to_documents_on_its_own_and_the_toggle_turns_it_off()
     {
         BackupFolder.IsSupported = true;
         WithEntry();
         var cut = Render<BackupCard>();
-        Assert.Contains("none chosen", cut.Find("[data-testid=backup-folder]").TextContent);
 
-        cut.Find("[data-testid=backup-choose-folder]").Click();
+        Assert.Equal("Documents/Activity Tracker", cut.Find("[data-testid=backup-folder]").TextContent);
+        Assert.True(cut.Find("[data-testid=backup-auto]").HasAttribute("checked"));
+        Assert.Equal("documents", Saved.Folder ?? Backups.Settings.Folder);
 
-        cut.WaitForAssertion(() => Assert.Contains("Backups", cut.Find("[data-testid=backup-folder]").TextContent));
+        cut.Find("[data-testid=backup-now]").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("(today)", cut.Find("[data-testid=backup-status]").TextContent));
         var file = Assert.Single(BackupFolder.Files);
         Assert.Equal("activity-tracker-backup-2026-11-16.json", file.Key);
         Assert.Equal("Sport", Assert.Single(TrackerJson.Deserialize(file.Value).Activities).Name);
+        Assert.Equal(1, BackupFolder.AccessRequests);
         Assert.Equal(NextWeek, BackupScheduler.Scheduled[^1]);
-        Assert.Empty(cut.FindAll("[data-testid=backup-reminder]"));
-        Assert.Contains("Next: Mon 23 Nov", cut.Find("[data-testid=backup-next]").TextContent);
-        Assert.Equal("content://tree/backups", Saved.Folder);
+
+        cut.Find("[data-testid=backup-auto]").Change(false);
+
+        cut.WaitForAssertion(() => Assert.Equal(BackupFrequency.Off, Saved.Frequency));
+        Assert.Null(BackupScheduler.Scheduled[^1]);
+        Assert.False(cut.Find("[data-testid=backup-auto]").HasAttribute("checked"));
     }
 
     [Fact]
-    public void Android_cancelled_folder_picker_changes_nothing()
+    public void Android_moves_a_folder_chosen_before_to_documents()
     {
         BackupFolder.IsSupported = true;
-        BackupFolder.NextPick = null;
+        SaveSettings(new BackupSettings { Folder = "content://tree/old", FolderName = "Download/Backups", LastError = "Choose it again." });
+
         var cut = Render<BackupCard>();
 
-        cut.Find("[data-testid=backup-choose-folder]").Click();
-
-        Assert.Empty(BackupFolder.Files);
-        Assert.Null(Saved.Folder);
+        Assert.Equal("Documents/Activity Tracker", cut.Find("[data-testid=backup-folder]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=backup-error]"));
+        Assert.Equal("documents", Backups.Settings.Folder);
     }
 
     [Fact]
     public void Android_shows_why_a_backup_failed()
     {
         BackupFolder.IsSupported = true;
-        BackupFolder.Failure = new BackupFolderException("The backup folder can no longer be used. Choose it again.");
+        BackupFolder.Failure = new BackupFolderException("Allow Activity Tracker to use the storage, then tap Backup now.");
         WithEntry();
         var cut = Render<BackupCard>();
 
-        cut.Find("[data-testid=backup-choose-folder]").Click();
+        cut.Find("[data-testid=backup-now]").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("Choose it again", cut.Find("[data-testid=backup-error]").TextContent));
-        Assert.NotEmpty(cut.FindAll("[data-testid=backup-reminder]"));
+        cut.WaitForAssertion(() => Assert.Contains("Allow Activity Tracker", cut.Find("[data-testid=backup-error]").TextContent));
         Assert.Null(Saved.LastBackup);
         Assert.Equal(Tracker.Now.AddHours(6), BackupScheduler.Scheduled[^1]); // retried later, not in a loop
     }
-
     [Fact]
     public async Task Android_app_start_writes_the_backup_when_due()
     {
         BackupFolder.IsSupported = true;
         WithEntry();
-        SaveSettings(new BackupSettings { Folder = "content://tree/backups", FolderName = "Backups", LastBackup = Tracker.Now.AddDays(-8) });
+        SaveSettings(new BackupSettings { LastBackup = Tracker.Now.AddDays(-8) });
 
         await Backups.StartAsync();
 
@@ -189,7 +187,7 @@ public class BackupTests : WebTestBase
 
         folder.Files["my-notes.txt"] = "keep me";
         var runner = new BackupRunner(storage, folder);
-        await runner.SaveAsync(new BackupSettings { Folder = "tree", LastBackup = Tracker.Now.AddDays(-7) });
+        await runner.SaveAsync(new BackupSettings { LastBackup = Tracker.Now.AddDays(-7) });
 
         var next = await runner.RunIfDueAsync(Tracker.Now);
 

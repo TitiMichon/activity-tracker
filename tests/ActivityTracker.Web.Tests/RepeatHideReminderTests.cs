@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
 using ActivityTracker.UI.Services;
@@ -217,18 +218,54 @@ public class ReminderServiceTests : WebTestBase
         Assert.Empty(Sync(Reminders.CheckAsync()));
     }
 
-    [Fact]
-    public void Settings_lists_reminders_and_asks_for_permission()
+[Fact]
+    public void Trackers_with_nothing_logged_are_reminded_once_a_day_after_the_chosen_time()
     {
-        Stretch(9);
+        Add(new Activity { Name = "Mood", Icon = "", IsTracker = true, StartDate = Today.AddDays(-5) });
+        var water = Add(new Activity { Name = "Water", Icon = "💧", IsTracker = true, Kind = ActivityKind.Quantity, StartDate = Today.AddDays(-5) });
+        Sync(Tracker.LogAsync(water.Id));
+        Sync(Tracker.SetTrackerRemindersAsync(new TrackerReminderSettings { Enabled = true, Mode = TrackerReminderMode.AtHour, AtHour = 10 }));
+
+        Assert.Empty(Sync(Reminders.CheckAsync())); // 09:30
+
+        Time.Advance(TimeSpan.FromMinutes(30));
+        Assert.Equal([ReminderCalculator.TrackersId], Sync(Reminders.CheckAsync()));
+        Assert.Empty(Sync(Reminders.CheckAsync()));
+        var call = Assert.Single(JSInterop.Invocations, i => i.Identifier == "tracker.notify");
+        Assert.Equal("Mood: nothing logged today", call.Arguments[1]);
+    }
+
+    [Fact]
+    public void Settings_turn_the_tracker_reminder_on_and_ask_for_permission()
+    {
         JSInterop.Setup<string?>("tracker.notificationPermission").SetResult("default");
         JSInterop.Setup<string?>("tracker.requestNotifications").SetResult("granted");
-
         var cut = Render<SettingsPage>();
-        Assert.Contains("Stretch", cut.Find("[data-testid=reminder-list]").TextContent);
-        Assert.Contains("09:00", cut.Find("[data-testid=reminder-list]").TextContent);
+        var card = () => cut.Find("[data-testid=reminder-settings]");
+
+        Assert.False(cut.Find("[data-testid=tracker-reminders]").HasAttribute("checked"));
+        Assert.Empty(cut.FindAll("[data-testid=reminder-hours-before]"));
+        Assert.Empty(card().QuerySelectorAll("p")); // no text
+
+        cut.Find("[data-testid=tracker-reminders]").Change(true);
+        Assert.True(Tracker.Settings.TrackerReminders.Enabled);
+        Assert.True(cut.Find("[data-testid=reminder-before-end]").HasAttribute("checked"));
+        Assert.Equal("2", cut.Find("[data-testid=reminder-hours-before]").GetAttribute("value"));
+
+        cut.Find("[data-testid=reminder-hours-before]").Change("3");
+        Assert.Equal(new TimeOnly(21, 0), ReminderCalculator.TrackerTime(Tracker.Settings.TrackerReminders));
+
+        cut.Find("[data-testid=reminder-hour]").Change("19");
+        Assert.Equal(TrackerReminderMode.AtHour, Tracker.Settings.TrackerReminders.Mode);
+        Assert.Equal(new TimeOnly(19, 0), ReminderCalculator.TrackerTime(Tracker.Settings.TrackerReminders));
+        Assert.True(cut.Find("[data-testid=reminder-at-hour]").HasAttribute("checked"));
+
+        cut.Find("[data-testid=reminder-before-end]").Change(true);
+        Assert.Equal(TrackerReminderMode.BeforeEndOfDay, Tracker.Settings.TrackerReminders.Mode);
+        Assert.Equal(3, Tracker.Settings.TrackerReminders.HoursBefore); // each choice keeps its number
+        Assert.Contains("\"trackerReminders\"", Store.Json);
 
         cut.Find("[data-testid=enable-notifications]").Click();
-        cut.WaitForAssertion(() => Assert.Contains("allowed", cut.Find("[data-testid=notification-status]").TextContent));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=enable-notifications]")));
     }
 }

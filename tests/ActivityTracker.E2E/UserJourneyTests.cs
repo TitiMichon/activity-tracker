@@ -303,46 +303,40 @@ public class UserJourneyTests(AppFixture app)
     }
 
     [E2EFact]
-    public async Task Backlog_task_is_planned_sent_back_and_brought_back_by_its_due_date()
+public async Task Backlog_task_is_planned_sent_back_and_brought_back_by_its_due_date()
     {
         var page = await app.NewPageAsync();
-        var input = page.GetByTestId("backlog-add-input");
 
-        // Wide screen: the backlog is the right column, the switch is hidden.
-        await Expect(page.GetByTestId("backlog")).ToBeVisibleAsync();
-        await Expect(page.GetByTestId("show-backlog")).ToBeHiddenAsync();
+        // The backlog is in the Todo tab (#128); Today only lists the day's tasks.
+        await Expect(page.GetByTestId("backlog")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
+        var input = page.GetByTestId("backlog-add-input");
         await input.FillAsync("Repair the car");
         await input.PressAsync("Enter");
         await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(1);
-        await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("todo-task")).ToHaveCountAsync(0);
 
         await page.GetByTestId("backlog-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
         await page.GetByTestId("task-planned-today").ClickAsync();
         await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(0);
-        await Expect(page.GetByTestId("day-task")).ToContainTextAsync("Repair the car");
+        await Expect(page.GetByTestId("todo-task")).ToContainTextAsync("Repair the car");
 
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await Expect(page.GetByTestId("day-task")).ToContainTextAsync("Repair the car");
         await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
         await page.GetByTestId("task-planned-clear").ClickAsync();
-        await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(1);
+        await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(0);
 
-        // A deadline today brings it back to Today without planning it, flagged "due today".
+        // A deadline today brings it back to today's tasks without planning it, flagged "due today".
+        await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
         await page.GetByTestId("backlog-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
         await page.GetByTestId("task-due-today").ClickAsync();
-        await Expect(page.GetByTestId("day-task")).ToHaveClassAsync(new Regex("due-today"));
-        await Expect(page.GetByTestId("day-task").GetByTestId("task-tag")).ToHaveTextAsync("due today");
-        await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
+        await Expect(page.GetByTestId("todo-task")).ToHaveClassAsync(new Regex("due-today"));
+        await Expect(page.GetByTestId("todo-task").GetByTestId("task-tag")).ToHaveTextAsync("due today");
+        await page.GetByTestId("todo-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
         await page.GetByTestId("task-due-clear").ClickAsync();
         await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(1);
-
-        // Phone: one column at a time.
-        await page.SetViewportSizeAsync(390, 844);
-        await Expect(page.GetByTestId("backlog")).ToBeHiddenAsync();
-        await page.GetByTestId("show-backlog").ClickAsync();
-        await Expect(page.GetByTestId("backlog")).ToBeVisibleAsync();
-        await Expect(page.GetByTestId("day-list")).ToBeHiddenAsync();
-        await Expect(page.GetByTestId("show-backlog")).ToHaveTextAsync("Backlog (1)");
     }
-
     [E2EFact]
     public async Task Tracker_is_added_from_today_tapped_and_corrected_with_the_menu()
     {

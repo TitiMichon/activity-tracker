@@ -2,19 +2,24 @@ using ActivityTracker.UI.Platform;
 
 namespace ActivityTracker.Web.Tests;
 
-/// <summary>A backup folder in memory (the Android Storage Access Framework in tests).</summary>
+/// <summary>A backup folder in memory (Documents/Activity Tracker on Android, in tests).</summary>
 public sealed class FakeBackupFolder : IBackupFolder
 {
     public bool IsSupported { get; set; }
 
-    /// <summary>What the folder picker returns next (null: cancelled).</summary>
-    public BackupFolderChoice? NextPick { get; set; } = new("content://tree/backups", "Backups");
+    public BackupFolderChoice? Default => IsSupported ? new("documents", "Documents/Activity Tracker") : null;
+
+    public int AccessRequests { get; private set; }
 
     public Dictionary<string, string> Files { get; } = [];
 
     public Exception? Failure { get; set; }
 
-    public Task<BackupFolderChoice?> PickAsync() => Task.FromResult(NextPick);
+    public Task RequestAccessAsync()
+    {
+        AccessRequests++;
+        return Task.CompletedTask;
+    }
 
     public Task WriteAsync(string folder, string fileName, string content)
     {

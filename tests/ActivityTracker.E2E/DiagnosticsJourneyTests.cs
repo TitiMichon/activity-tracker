@@ -15,7 +15,7 @@ public class DiagnosticsJourneyTests(AppFixture app)
 
         // A new app has the Mood tracker: one tap logs it. Its name must not reach the log.
         await page.GetByTestId("tracker").Locator(".tracker-circle").ClickAsync();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Settings" }).ClickAsync();
+        await page.GetByTestId("settings-link").ClickAsync();
 
         var card = page.GetByTestId("diagnostics");
         await Expect(card.GetByTestId("diagnostics-count")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^[1-9]\d* entr(y|ies) in the log\.$"));
@@ -34,7 +34,9 @@ public class DiagnosticsJourneyTests(AppFixture app)
         Assert.Contains("[app] Started v", text);
         Assert.DoesNotContain("Mood", text);
 
-        // Large or wide fonts must not make Settings scroll sideways on a small phone.
+        // Large or wide fonts must not make Settings scroll sideways on a small phone, reminder choices shown.
+        await page.GetByTestId("tracker-reminders").CheckAsync();
+        await Expect(page.GetByTestId("reminder-hour")).ToBeVisibleAsync();
         await page.AddStyleTagAsync(new() { Content = "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }" });
         var wide = await page.EvaluateAsync<string[]>(@"() => {
             const w = document.documentElement.clientWidth;

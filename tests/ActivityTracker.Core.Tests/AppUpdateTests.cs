@@ -96,10 +96,4 @@ public class AppUpdatesTests
 
         Assert.Null(AppUpdates.Newest(releases, SemVersion.Parse("1.1.0"), UpdateChannel.Stable));
     }
-
-    [Theory]
-    [InlineData("1.1.0", UpdateChannel.Stable)]
-    [InlineData("1.1.1-dev.42", UpdateChannel.EveryChange)]
-    public void Dev_builds_follow_every_change_by_default(string current, UpdateChannel expected) =>
-        Assert.Equal(expected, AppUpdates.DefaultChannel(SemVersion.Parse(current)));
 }

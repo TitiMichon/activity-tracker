@@ -174,4 +174,23 @@ public class BackgroundReminderTests
 
         Assert.Single(notifications.Shown);
     }
+
+    [Fact]
+    public async Task Trackers_are_notified_once_in_the_background_after_the_chosen_time()
+    {
+        // A new app starts with the Mood tracker.
+        await _tracker.SetTrackerRemindersAsync(new TrackerReminderSettings { Enabled = true, Mode = TrackerReminderMode.AtHour, AtHour = 21 });
+
+        var morning = await Background.CheckAsync();
+        Assert.Empty(morning.Notifications);
+        Assert.Equal(Monday.ToDateTime(new TimeOnly(21, 0)), morning.Next);
+
+        _time.Advance(TimeSpan.FromHours(12)); // 21:30
+        var evening = await Background.CheckAsync();
+        var reminder = Assert.Single(evening.Notifications);
+        Assert.Equal(ReminderCalculator.TrackersId, reminder.ActivityId);
+        Assert.Contains("Mood", reminder.Message);
+        Assert.Equal(Monday.AddDays(1).ToDateTime(new TimeOnly(21, 0)), evening.Next);
+        Assert.Empty((await Background.CheckAsync()).Notifications);
+    }
 }
