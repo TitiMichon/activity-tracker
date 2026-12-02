@@ -91,37 +91,6 @@ public class TrackerStatsTests
     }
 
     [Fact]
-    public void Week_averages_cover_the_weeks_of_the_year_up_to_today()
-    {
-        var water = Quantity("Water", "glasses");
-        Entry[] entries = [On(water, Monday, 7), On(water, Monday.AddDays(-7), 14), On(water, Monday.AddDays(-1), 7)];
-
-        var weeks = TrackerStats.WeekAverages(water, entries, 2026, DayOfWeek.Monday, Wednesday);
-
-        Assert.Equal(new DateOnly(2026, 1, 5), weeks[0].Date); // the first week starting in 2026
-        Assert.All(weeks, w => Assert.Equal(DayOfWeek.Monday, w.Date.DayOfWeek));
-        Assert.Equal(52, weeks.Count);
-        var last = weeks.Single(w => w.Date == Monday);
-        Assert.Equal(7 / 3.0, last.Value, 6); // three days so far
-        Assert.Equal(3, weeks.Single(w => w.Date == Monday.AddDays(-7)).Value); // 21 over 7 days
-        Assert.Equal(HeatmapBuilder.MaxLevel, weeks.Single(w => w.Date == Monday.AddDays(-7)).Level);
-        Assert.False(weeks.Single(w => w.Date == Monday.AddDays(7)).InRange);
-    }
-
-    [Fact]
-    public void Week_averages_of_a_scale_take_the_closest_level_color()
-    {
-        var mood = Mood();
-        Entry[] entries = [On(mood, Monday, optionId: "great"), On(mood, Wednesday, optionId: "ok")];
-
-        var week = TrackerStats.WeekAverages(mood, entries, 2026, DayOfWeek.Monday, Wednesday).Single(w => w.Date == Monday);
-
-        Assert.Equal(4, week.Value);
-        Assert.Contains(week.Color, new[] { "#ffff00", "#00ff00" });
-        Assert.Equal(HeatmapBuilder.MaxLevel, week.Level);
-    }
-
-    [Fact]
     public async Task Activity_entries_leave_the_trackers_out()
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 16, 9, 30, 0, TimeSpan.Zero));
@@ -137,14 +106,14 @@ public class TrackerStatsTests
 
         Assert.Equal([sport.Id], sut.ActivityEntries().Select(e => e.ActivityId));
         Assert.Equal(["Sport"], sut.PlannedActivities.Select(a => a.Name));
-        Assert.Equal(2, sut.TrackerStatsOf(water)[(int)StatsPeriod.Week].Total);
+        Assert.Equal(2, sut.TrackerStatsIn(water, Monday, Monday).Total);
     }
 
-    private static string Podium(Activity t, StatsPeriod period, params Entry[] entries) =>
-        string.Join(" ", TrackerStats.Podium(t, entries, period, Wednesday, DayOfWeek.Monday).Select(p => $"{p.Place}:{p.Level.Id}x{p.Days}"));
+    private static string Podium(Activity t, (DateOnly From, DateOnly To) range, params Entry[] entries) =>
+        string.Join(" ", TrackerStats.Podium(t, entries, range.From, range.To, Wednesday).Select(p => $"{p.Place}:{p.Level.Id}x{p.Days}"));
 
     [Fact]
-    public void The_podium_has_the_three_most_common_levels_of_the_period()
+    public void The_podium_has_the_three_most_common_levels_of_the_range()
     {
         var mood = Mood();
         mood.Options.Add(new ActivityOption { Id = "meh", Label = "", Icon = "🫤", Color = "#888888", Score = 2 });
@@ -161,10 +130,99 @@ public class TrackerStatsTests
             On(mood, Wednesday, optionId: "ok"),
         ];
 
-        Assert.Equal("1:greatx2 2:okx1", Podium(mood, StatsPeriod.Week, entries)); // two levels used: two places
-        Assert.Equal("1:greatx2 2:okx2 3:mehx1", Podium(mood, StatsPeriod.Month, entries)); // four used: three places, higher first on a tie
-        Assert.Equal("1:badx3 2:greatx2 3:okx2", Podium(mood, StatsPeriod.Lifetime, entries));
-        Assert.Equal("", Podium(mood, StatsPeriod.Week));
-        Assert.Equal("", Podium(Check("Vitamins"), StatsPeriod.Week, On(Check("Vitamins"), Monday)));
+        var november = TrackerStats.MonthRange(Wednesday);
+        Assert.Equal("1:greatx2 2:okx1", Podium(mood, (Monday, Wednesday.AddDays(4)), entries)); // two levels used: two places
+        Assert.Equal("1:greatx2 2:okx2 3:mehx1", Podium(mood, november, entries)); // four used: three places, higher first on a tie
+        Assert.Equal("1:badx3", Podium(mood, TrackerStats.MonthRange(new DateOnly(2026, 10, 1)), entries)); // October
+        Assert.Equal("1:badx3 2:greatx2 3:okx2", Podium(mood, TrackerStats.YearRange(2026), entries));
+        Assert.Equal("", Podium(mood, TrackerStats.YearRange(2025), entries));
+        Assert.Equal("", Podium(mood, november));
+        Assert.Equal("", Podium(Check("Vitamins"), november, On(Check("Vitamins"), Monday)));
+    }
+
+    [Fact]
+    public void Month_and_year_ranges_cover_their_days()
+    {
+        Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)), TrackerStats.MonthRange(Wednesday));
+        Assert.Equal((new DateOnly(2024, 2, 1), new DateOnly(2024, 2, 29)), TrackerStats.MonthRange(new DateOnly(2024, 2, 10)));
+        Assert.Equal((new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31)), TrackerStats.YearRange(2025));
+    }
+
+    [Fact]
+    public void Range_stats_count_from_the_first_day_up_to_today()
+    {
+        var vitamins = Check("Vitamins", start: new DateOnly(2026, 11, 10));
+        Entry[] entries = [On(vitamins, new DateOnly(2026, 11, 10)), On(vitamins, Monday), On(vitamins, Monday, hour: 18), On(vitamins, Wednesday)];
+
+        var (from, to) = TrackerStats.MonthRange(Wednesday);
+        var november = TrackerStats.For(vitamins, entries, from, to, Wednesday);
+        Assert.Equal(StatsPeriod.Custom, november.Period);
+        Assert.Equal((new DateOnly(2026, 11, 10), Wednesday), (november.From, november.To)); // from the start, up to today
+        Assert.Equal((3, 9), (november.DaysLogged, november.Days));
+
+        var (yearFrom, yearTo) = TrackerStats.YearRange(2026);
+        Assert.Equal(9, TrackerStats.For(vitamins, entries, yearFrom, yearTo, Wednesday).Days);
+
+        var october = TrackerStats.MonthRange(new DateOnly(2026, 10, 1));
+        var before = TrackerStats.For(vitamins, entries, october.From, october.To, Wednesday);
+        Assert.Equal((0, 0), (before.Days, before.DaysLogged)); // all before the tracker
+        Assert.Null(before.PerDay);
+
+        var december = TrackerStats.MonthRange(new DateOnly(2026, 12, 1));
+        Assert.Equal(0, TrackerStats.For(vitamins, entries, december.From, december.To, Wednesday).Days); // all to come
+    }
+
+    [Fact]
+    public void Range_stats_of_a_quantity_sum_the_range_and_average_per_day()
+    {
+        var water = Quantity("Water", "glasses");
+        Entry[] entries = [On(water, new DateOnly(2025, 12, 31), 4), On(water, new DateOnly(2026, 10, 30), 5), On(water, new DateOnly(2026, 11, 2), 3), On(water, Monday, 2), On(water, Wednesday, 1)];
+
+        var (from, to) = TrackerStats.MonthRange(Wednesday);
+        var november = TrackerStats.For(water, entries, from, to, Wednesday);
+        Assert.Equal(6, november.Total);
+        Assert.Equal(18, november.Days);
+        Assert.Equal(6 / 18.0, november.PerDay!.Value, 6);
+
+        var october = TrackerStats.MonthRange(new DateOnly(2026, 10, 5));
+        Assert.Equal(5, TrackerStats.For(water, entries, october.From, october.To, Wednesday).Total);
+        var y2025 = TrackerStats.YearRange(2025);
+        var year = TrackerStats.For(water, entries, y2025.From, y2025.To, Wednesday);
+        Assert.Equal(4, year.Total); // logged before the start: counted from that day
+        Assert.Equal(1, year.Days);
+    }
+
+    [Fact]
+    public void Range_stats_of_a_scale_have_the_dominant_level_of_the_range()
+    {
+        var mood = Mood();
+        Entry[] entries = [On(mood, new DateOnly(2026, 10, 5), optionId: "bad"), On(mood, new DateOnly(2026, 10, 6), optionId: "bad"), On(mood, Monday, optionId: "great")];
+
+        var october = TrackerStats.MonthRange(new DateOnly(2026, 10, 1));
+        Assert.Equal("bad", TrackerStats.For(mood, entries, october.From, october.To, Wednesday).Dominant!.Id);
+        var november = TrackerStats.MonthRange(Wednesday);
+        Assert.Equal("great", TrackerStats.For(mood, entries, november.From, november.To, Wednesday).Dominant!.Id);
+    }
+
+    [Fact]
+    public async Task A_scale_level_is_set_or_cleared_on_a_past_day()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 16, 9, 30, 0, TimeSpan.Zero));
+        var sut = new TrackerService(EmptyStore(), time);
+        await sut.EnsureLoadedAsync();
+        var mood = Mood();
+        mood.IsTracker = true;
+        await sut.SaveActivityAsync(mood);
+        var sunday = Monday.AddDays(-1);
+
+        await sut.SetTrackerLevelAsync(mood.Id, "ok", sunday);
+        await sut.SetTrackerLevelAsync(mood.Id, "great", sunday);
+
+        Assert.Equal("great", sut.TrackerValueOn(mood, sunday).Level!.Id);
+        Assert.Single(sut.EntriesOn(sunday, mood.Id)); // one level per day
+        Assert.True(sut.TrackerValueOn(mood, Monday).IsEmpty);
+
+        await sut.SetTrackerLevelAsync(mood.Id, null, sunday);
+        Assert.True(sut.TrackerValueOn(mood, sunday).IsEmpty);
     }
 }
