@@ -20,12 +20,13 @@ public class TrackPageTests : WebTestBase
 
         Nav.NavigateTo("track?view=blocks");
         var track = Render<TrackPage>();
-        var activities = Render<ActivitiesPage>();
-
         Assert.Equal("Water", Assert.Single(track.FindAll("[data-testid=tracker-block] .tb-name")).TextContent);
-        Assert.Equal("Sport", Assert.Single(activities.FindAll("[data-testid=activity-list] strong")).TextContent);
         Assert.Equal("track/new?from=blocks", track.Find("[data-testid=tracker-block-add]").GetAttribute("href"));
         Assert.Equal($"track/{water.Id}?from=blocks", track.Find("[data-testid=tracker-block-edit]").GetAttribute("href"));
+
+        Nav.NavigateTo("activities?view=list");
+        var activities = Render<ActivitiesPage>();
+        Assert.Equal("Sport", Assert.Single(activities.FindAll("[data-testid=activity-block] .tb-name")).TextContent);
     }
 
     [Fact]

@@ -141,36 +141,40 @@ public class HeatmapTests : WebTestBase
         AddTemplate("mood");
         AddTemplate("sport");
 
-        Services.GetRequiredService<NavigationManager>().NavigateTo("calendar?view=heatmap&separate=1");
-        var cut = Render<CalendarPage>();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("activities?view=stats&separate=1");
+        var cut = Render<ActivitiesPage>();
 
         Assert.Equal(2, cut.FindAll("[data-testid=heatmap-panel]").Count); // the mood is a tracker: its heatmap is in Track (#100)
     }
 
     [Fact]
-    public void Heatmap_is_a_calendar_view_without_the_day_navigation()
+    public void The_calendar_has_no_heatmap_and_its_old_links_open_the_activities_stats()
     {
-        AddTemplate("sport");
+        var sport = AddTemplate("sport");
         var nav = Services.GetRequiredService<NavigationManager>();
-        var cut = Render<CalendarPage>();
 
-        cut.FindAll(".segmented button").Single(b => b.TextContent.Trim() == "Heatmap").Click();
+        Assert.Equal(["Week", "Month"], Render<CalendarPage>().FindAll(".segmented button").Select(b => b.TextContent.Trim()));
 
-        Assert.Contains("view=heatmap", nav.Uri);
-        cut.WaitForAssertion(() => Assert.Equal("Heatmap", cut.Find("[data-testid=calendar-title]").TextContent));
+        // The heatmap moved to the Activities tab (#119), with its options; the calendar's own are dropped.
+        nav.NavigateTo($"calendar?view=heatmap&date=2026-11-02&activity={sport.Id}&range=2025&grid=hours");
+        Render<CalendarPage>();
+        Assert.Equal(nav.BaseUri + $"activities?view=stats&activity={sport.Id}&range=2025&grid=hours", nav.Uri);
+
+        nav.NavigateTo("activities?view=stats&activity=" + sport.Id);
+        var cut = Render<ActivitiesPage>();
         Assert.Single(cut.FindAll("[data-testid=heatmap-panel]"));
-        Assert.Empty(cut.FindAll("[aria-label=Previous]"));
-        Assert.Empty(cut.FindAll("[data-testid=month-view]"));
+        Assert.Equal("true", cut.Find("[data-testid=activity-chip]").GetAttribute("aria-pressed"));
     }
 
     [Fact]
-    public void Old_heatmap_links_open_the_calendar_view_with_their_options()
+    public void Old_heatmap_links_open_the_activities_stats_with_their_options()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("heatmap?separate=1");
 
         Render<HeatmapPage>();
 
-        Assert.Equal(nav.BaseUri + "calendar?separate=1&view=heatmap", nav.Uri);
+        // Without an activity, the old heatmap showed all of them.
+        Assert.Equal(nav.BaseUri + "activities?view=stats&activity=all&separate=1", nav.Uri);
     }
 }

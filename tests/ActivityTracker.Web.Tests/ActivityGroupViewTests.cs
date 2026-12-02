@@ -24,12 +24,13 @@ public class ActivityGroupViewTests : WebTestBase
     public void Without_groups_the_activities_are_a_plain_list()
     {
         Add(Check("Run"));
+        Nav.NavigateTo("activities?view=list");
 
         var cut = Render<ActivitiesPage>();
 
-        Assert.Equal("Run", cut.Find("ul[data-testid=activity-list] strong").TextContent);
-        Assert.Empty(cut.FindAll("[data-testid=group-section]"));
-        Assert.Contains("Group activities (Health, Learning, Home…)", cut.Find("[data-testid=group-manager]").TextContent);
+        Assert.Equal("Run", cut.Find("[data-testid=activity-block] .tb-name").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=group-head]"));
+        Assert.Empty(cut.FindAll("[data-testid=group-manager]")); // no helper text: groups are made in the editor (#119)
     }
 
     [Fact]
@@ -41,24 +42,25 @@ public class ActivityGroupViewTests : WebTestBase
         InGroup("Guitar", learning);
         InGroup("Cook", null);
         InGroup("Water", health, tracker: true);
-        Sync(Tracker.LogAsync(Tracker.Activities[0].Id));
+        Nav.NavigateTo("activities?view=list");
 
         var cut = Render<ActivitiesPage>();
 
+        // A light header above each group's blocks (#119).
         Assert.Equal(["Health", "Learning", "No group"], cut.FindAll("[data-testid=group-head] .group-name").Select(h => h.TextContent));
-        var sections = cut.FindAll("[data-testid=group-section]");
-        Assert.Equal(["Run"], sections[0].QuerySelectorAll("li strong").Select(s => s.TextContent)); // Water is a tracker
-        Assert.Equal("1 activity · 1 this week", sections[0].QuerySelector("[data-testid=group-summary]")!.TextContent);
+        var sections = cut.FindAll("[data-testid=activity-section]");
+        Assert.Equal(["Run"], sections[0].QuerySelectorAll(".tb-name").Select(s => s.TextContent)); // Water is a tracker
 
         cut.FindAll("[data-testid=group-head]")[0].Click();
 
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=group-section]")[0].QuerySelectorAll("li")));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=activity-section]").Count));
         Assert.Equal("false", cut.FindAll("[data-testid=group-head]")[0].GetAttribute("aria-expanded"));
         Assert.True(Tracker.GetGroup(health.Id)!.Folded);
-        Assert.Contains("Guitar", cut.FindAll("[data-testid=group-section]")[1].TextContent);
+        Assert.DoesNotContain("Run", cut.Find("[data-testid=activity-blocks]").TextContent);
+        Assert.Contains("Guitar", cut.FindAll("[data-testid=activity-section]")[0].TextContent);
 
         cut.FindAll("[data-testid=group-head]")[2].Click(); // "No group" folds too, for this visit
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Cook", cut.Find("[data-testid=activity-list]").TextContent));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("Cook", cut.Find("[data-testid=activity-blocks]").TextContent));
     }
 
     [Fact]
@@ -112,15 +114,16 @@ public class ActivityGroupViewTests : WebTestBase
     [Fact]
     public void Groups_are_added_renamed_and_deleted_keeping_their_activities()
     {
-        var cut = Render<ActivitiesPage>();
-
-        cut.Find("[data-testid=group-add-input]").Input("Helth");
-        cut.Find("[data-testid=group-manager] > form").Submit();
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=group-item]")));
-        var group = Assert.Single(Tracker.Groups);
+        var group = Sync(Tracker.AddGroupAsync("Helth"));
         InGroup("Run", group);
-        cut.Render();
+        Nav.NavigateTo("activities?view=list");
+        var cut = Render<ActivitiesPage>();
         Assert.Contains("1 activity", cut.Find("[data-testid=group-item]").TextContent);
+
+        cut.Find("[data-testid=group-add-input]").Input("Home");
+        cut.Find("[data-testid=group-manager] > form").Submit();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=group-item]").Count));
+        Sync(Tracker.DeleteGroupAsync(Tracker.Groups.Single(g => g.Name == "Home").Id));
 
         cut.Find("[data-testid=group-rename]").Click();
         cut.Find("[data-testid=group-rename-input]").Input("Health");
@@ -136,7 +139,8 @@ public class ActivityGroupViewTests : WebTestBase
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=group-item]")));
         Assert.Empty(Tracker.Groups);
         Assert.Null(Assert.Single(Tracker.Activities).GroupId);
-        Assert.Equal("Run", cut.Find("ul[data-testid=activity-list] strong").TextContent);
+        Assert.Equal("Run", cut.Find("[data-testid=activity-block] .tb-name").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=group-head]"));
     }
 
     [Fact]
@@ -144,6 +148,7 @@ public class ActivityGroupViewTests : WebTestBase
     {
         var health = Sync(Tracker.AddGroupAsync("Health"));
         Sync(Tracker.AddGroupAsync("Home"));
+        Nav.NavigateTo("activities?view=list");
         var cut = Render<ActivitiesPage>();
 
         cut.Find($"[aria-label='Rename {health.Name}']").Click();
@@ -193,21 +198,21 @@ public class ActivityGroupViewTests : WebTestBase
         Sync(Tracker.LogAsync(run.Id, at: Today.ToDateTime(new TimeOnly(8, 0))));
         Sync(Tracker.LogAsync(swim.Id, at: Today.AddDays(-1).ToDateTime(new TimeOnly(18, 0))));
         Sync(Tracker.LogAsync(cook.Id, at: Today.AddDays(-2).ToDateTime(new TimeOnly(12, 0))));
-        Nav.NavigateTo("calendar?view=heatmap");
-        var cut = Render<CalendarPage>();
+        Nav.NavigateTo("activities?view=stats");
+        var cut = Render<ActivitiesPage>();
 
         cut.Find("[data-testid=group-chip]").Click();
 
         cut.WaitForAssertion(() => Assert.Equal("Health", cut.Find("[data-testid=heatmap-panel] h2").TextContent));
         Assert.Contains("active", cut.Find("[data-testid=group-chip]").ClassList);
-        Assert.DoesNotContain("active", cut.FindAll(".chips .chip").Single(c => c.TextContent.Trim() == "All").ClassList);
+        Assert.DoesNotContain("active", cut.Find("[data-testid=all-chip]").ClassList);
         Assert.Equal("2", cut.Find("[data-testid=stat-active-days]").TextContent);
 
         cut.Find(".heatmap-cells .hm-cell.l4").Click();
         Assert.Contains($"activity=group-{health.Id}", Nav.Uri);
         Assert.Contains("day=", Nav.Uri); // the day panel (#115)
 
-        Nav.NavigateTo($"calendar?view=heatmap&grid=hours&activity=group-{health.Id}");
+        Nav.NavigateTo($"activities?view=stats&grid=hours&activity=group-{health.Id}");
         cut.WaitForAssertion(() => Assert.Equal("2", cut.Find("[data-testid=week-hour-panel] [data-testid=stat-timed-entries]").TextContent));
         Assert.Equal("Health", cut.Find("[data-testid=week-hour-panel] h2").TextContent);
     }

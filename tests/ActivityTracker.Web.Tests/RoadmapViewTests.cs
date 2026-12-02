@@ -163,15 +163,4 @@ public class RoadmapViewTests : WebTestBase
         toast.Find(".toast .btn.link").Click();
         cut.WaitForAssertion(() => Assert.Equal(["A", "B", "C"], Steps(cut)));
     }
-
-    [Fact]
-    public void The_activities_list_shows_the_roadmap_progress()
-    {
-        var music = Music();
-        var notes = Sync(Tracker.AddTaskAsync("Read notes", activityId: music.Id));
-        Sync(Tracker.AddTaskAsync("Partition", activityId: music.Id));
-        Sync(Tracker.SetTaskDoneAsync(notes.Id, true));
-
-        Assert.Contains("🗺️ 1 / 2", Render<ActivitiesPage>().Find("[data-testid=activity-list]").TextContent);
-    }
 }
