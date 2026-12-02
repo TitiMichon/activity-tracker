@@ -1,89 +1,70 @@
-@* The heatmap view of Calendar: a year of one activity (or all), or one small map per activity; activities only, the
-   trackers have their heatmap in the Track tab (#100);
-   by days (GitHub-style) or by weekday × hour ("when do things happen"). "Tasks" maps the tasks done instead,
-   and a selected activity shows its roadmap tasks below its own map. A group chip maps its activities together. *@
+@* The Activities tab's stats view (#119; the Calendar's Heatmap view before): an activity picked by its icon (the first
+   one by default) and its heatmap, then its stats card (ActivityStatsCard) and its roadmap tasks. "All", a group or
+   "Tasks" map all the activities, a group's, or the tasks done. Activities only: the trackers have theirs in the Track
+   tab (#100). The settings icon offers the last 12 months or a year, days (GitHub-style) or weekday × hour ("when do
+   things happen"), and one small map per activity. *@
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 
-<div class="toolbar heatmap-toolbar">
-    <div class="segmented" role="group" aria-label="Grid">
-        <button type="button" class="@(ByHour ? "" : "active")" aria-pressed="@(ByHour ? "false" : "true")" @onclick="@(() => SetQuery("grid", null))">Days</button>
-        <button type="button" class="@(ByHour ? "active" : "")" aria-pressed="@(ByHour ? "true" : "false")" @onclick="@(() => SetQuery("grid", "hours"))">Hours</button>
-    </div>
-    <select class="input" aria-label="Period" value="@RangeKey" @onchange="@(e => SetQuery("range", e.Value?.ToString()))">
-        <option value="12m">Last 12 months</option>
-        @foreach (var y in Years)
-        {
-            <option value="@y">@y</option>
-        }
-    </select>
-    <label class="check">
-        <input type="checkbox" checked="@Separate" @onchange="@(e => SetQuery("separate", (bool)(e.Value ?? false) ? "1" : null))" />
-        One per activity
-    </label>
+<div class="hm-head">
+    @if (!Separate)
+    {
+        <div class="ts-pick hm-pick" role="group" aria-label="Activity">
+            @foreach (var a in Tracker.PlannedActivities)
+            {
+                var active = Selected?.Id == a.Id;
+                <button type="button" class="ts-chip @(active ? "active" : "") @(a.Archived ? "inactive" : "")" style="--c:@a.Color"
+                        aria-pressed="@(active ? "true" : "false")" aria-label="@a.Name" title="@a.Name" data-testid="activity-chip"
+                        @onclick="@(() => SetQuery("activity", a.Id.ToString()))">
+                    @if (string.IsNullOrWhiteSpace(a.Icon))
+                    {
+                        <span class="ts-dot" aria-hidden="true"></span>
+                    }
+                    else
+                    {
+                        <span aria-hidden="true">@a.Icon</span>
+                    }
+                </button>
+            }
+            <button type="button" class="ts-chip all-chip @(AllSelected ? "active" : "")" style="--c:var(--accent)" aria-pressed="@(AllSelected ? "true" : "false")" data-testid="all-chip"
+                    @onclick="@(() => SetQuery("activity", ActivityLinks.AllActivities))">All</button>
+            @foreach (var g in Tracker.Groups)
+            {
+                var active = SelectedGroup?.Id == g.Id;
+                <button type="button" class="ts-chip group-chip @(active ? "active" : "")" style="--c:var(--accent)" aria-pressed="@(active ? "true" : "false")" data-testid="group-chip"
+                        @onclick="@(() => SetQuery("activity", ActivityGroups.Key(g.Id)))">
+                    @HeatmapPanel.GroupIcon @g.Name
+                </button>
+            }
+            <button type="button" class="ts-chip @(TasksSelected ? "active" : "")" style="--c:var(--accent)" aria-pressed="@(TasksSelected ? "true" : "false")" aria-label="Tasks" title="Tasks"
+                    data-testid="tasks-chip" @onclick="@(() => SetQuery("activity", TasksKey))">
+                <span aria-hidden="true">@HeatmapPanel.TaskIcon</span>
+            </button>
+        </div>
+    }
+    @* The options of the heatmap, behind the settings icon (#119). *@
+    <button type="button" class="icon-btn hm-settings @(_settings ? "active" : "")" aria-label="Heatmap options" aria-expanded="@(_settings ? "true" : "false")"
+            data-testid="heatmap-settings" @onclick="() => _settings = !_settings"><NavIcon Name="settings" /></button>
 </div>
-
-@if (!Separate)
+@if (_settings)
 {
-    <div class="chips" role="group" aria-label="Activity">
-        <button type="button" class="chip @(Selected is null && SelectedGroup is null && !TasksSelected ? "active" : "")" @onclick="@(() => SetQuery("activity", null))">All</button>
-        <button type="button" class="chip @(TasksSelected ? "active" : "")" data-testid="tasks-chip" @onclick="@(() => SetQuery("activity", TasksKey))">
-            @HeatmapPanel.TaskIcon Tasks
-        </button>
-        @foreach (var g in Tracker.Groups)
-        {
-            <button type="button" class="chip group-chip @(SelectedGroup?.Id == g.Id ? "active" : "")" data-testid="group-chip" @onclick="@(() => SetQuery("activity", ActivityGroups.Key(g.Id)))">
-                @HeatmapPanel.GroupIcon @g.Name
-            </button>
-        }
-        @foreach (var a in Tracker.PlannedActivities)
-        {
-            <button type="button" class="chip @(Selected?.Id == a.Id ? "active" : "")" style="--c:@a.Color" @onclick="@(() => SetQuery("activity", a.Id.ToString()))">
-                @a.Icon @a.Name
-            </button>
-        }
+    <div class="card hm-options" data-testid="heatmap-options">
+        <div class="segmented" role="group" aria-label="Grid">
+            <button type="button" class="@(ByHour ? "" : "active")" aria-pressed="@(ByHour ? "false" : "true")" @onclick="@(() => SetQuery("grid", null))">Days</button>
+            <button type="button" class="@(ByHour ? "active" : "")" aria-pressed="@(ByHour ? "true" : "false")" @onclick="@(() => SetQuery("grid", "hours"))">Hours</button>
+        </div>
+        <select class="input" aria-label="Period" value="@RangeKey" @onchange="@(e => SetQuery("range", e.Value?.ToString()))">
+            <option value="12m">Last 12 months</option>
+            @foreach (var y in Years)
+            {
+                <option value="@y">@y</option>
+            }
+        </select>
+        <Toggle Value="Separate" ValueChanged="@((bool v) => SetQuery("separate", v ? "1" : null))" TestId="heatmap-separate">One per activity</Toggle>
     </div>
-
-    @if (TasksSelected)
-    {
-        if (ByHour)
-        {
-            <WeekHourPanel Tasks="true" From="Range.From" To="Range.To" />
-        }
-        else
-        {
-            <HeatmapPanel Tasks="true" From="Range.From" To="Range.To" />
-        }
-    }
-    else if (SelectedGroup is { } group)
-    {
-        if (ByHour)
-        {
-            <WeekHourPanel Group="group" From="Range.From" To="Range.To" />
-        }
-        else
-        {
-            <HeatmapPanel Group="group" From="Range.From" To="Range.To" />
-        }
-    }
-    else if (ByHour)
-    {
-        <WeekHourPanel Activity="Selected" From="Range.From" To="Range.To" />
-        @if (Selected is { } a && HasRoadmap(a))
-        {
-            <WeekHourPanel Activity="a" Tasks="true" From="Range.From" To="Range.To" Compact="true" />
-        }
-    }
-    else
-    {
-        <HeatmapPanel Activity="Selected" From="Range.From" To="Range.To" />
-        @if (Selected is { } a && HasRoadmap(a))
-        {
-            <HeatmapPanel Activity="a" Tasks="true" From="Range.From" To="Range.To" Compact="true" />
-        }
-    }
 }
-else
+
+@if (Separate)
 {
     @foreach (var a in Tracker.ActiveActivities.Where(a => !a.IsTracker))
     {
@@ -97,12 +78,62 @@ else
         }
     }
 }
+else if (TasksSelected)
+{
+    if (ByHour)
+    {
+        <WeekHourPanel Tasks="true" From="Range.From" To="Range.To" />
+    }
+    else
+    {
+        <HeatmapPanel Tasks="true" From="Range.From" To="Range.To" />
+    }
+}
+else if (SelectedGroup is { } group)
+{
+    if (ByHour)
+    {
+        <WeekHourPanel Group="group" From="Range.From" To="Range.To" />
+    }
+    else
+    {
+        <HeatmapPanel Group="group" From="Range.From" To="Range.To" />
+    }
+}
+else
+{
+    if (ByHour)
+    {
+        <WeekHourPanel Activity="Selected" From="Range.From" To="Range.To" />
+    }
+    else
+    {
+        <HeatmapPanel Activity="Selected" From="Range.From" To="Range.To" />
+    }
+
+    @if (Selected is { } a)
+    {
+        @* Its stats in their own card (#119), then its roadmap tasks. *@
+        <ActivityStatsCard Activity="a" />
+        @if (HasRoadmap(a))
+        {
+            if (ByHour)
+            {
+                <WeekHourPanel Activity="a" Tasks="true" From="Range.From" To="Range.To" Compact="true" />
+            }
+            else
+            {
+                <HeatmapPanel Activity="a" Tasks="true" From="Range.From" To="Range.To" Compact="true" />
+            }
+        }
+    }
+}
 
 @code {
     /// <summary>The "activity" query value of the "Tasks" chip.</summary>
     public const string TasksKey = "tasks";
 
-    /// <summary>Query values of the calendar page (only routable pages read the query: the Android app does not supply them to other components).</summary>
+    /// <summary>Query values of the Activities page (only routable pages read the query: the Android app does not supply them to other components).</summary>
     [Parameter] public string? ActivityParam { get; set; }
 
     [Parameter] public string? RangeParam { get; set; }
@@ -112,7 +143,18 @@ else
     /// <summary>"hours" shows the weekday × hour grid instead of the days.</summary>
     [Parameter] public string? GridParam { get; set; }
 
-    private Activity? Selected => Guid.TryParse(ActivityParam, out var id) && Tracker.GetActivity(id) is { IsTracker: false } a ? a : null;
+    /// <summary>
+    /// The activity picked; without any choice, the first active one (#119), like the Track tab's stats. An unknown id or
+    /// a tracker's shows all of them.
+    /// </summary>
+    private Activity? Selected => ActivityParam is null
+        ? Tracker.ActiveActivities.FirstOrDefault(a => !a.IsTracker)
+        : Guid.TryParse(ActivityParam, out var id) && Tracker.GetActivity(id) is { IsTracker: false } a ? a : null;
+
+    /// <summary>All the activities together: the "All" chip, or a choice that is no longer there.</summary>
+    private bool AllSelected => Selected is null && SelectedGroup is null && !TasksSelected;
+
+    private bool _settings;
 
     private bool TasksSelected => ActivityParam == TasksKey;
 

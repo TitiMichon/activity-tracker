@@ -26,7 +26,7 @@ public class Screenshots(AppFixture app)
             await page.SetViewportSizeAsync(width, height);
             await page.EvaluateAsync("data => localStorage.setItem('activity-tracker:data', data)", json);
 
-            foreach (var path in new[] { "", "calendar", "calendar?view=week", "calendar?view=heatmap", "calendar?view=heatmap&separate=1", "track", "activities" })
+            foreach (var path in new[] { "", "calendar", "calendar?view=week", "track", "activities", "activities?view=list", "activities?view=stats", "activities?view=stats&separate=1" })
             {
                 await page.GotoAsync(app.BaseUrl + path);
                 await page.Locator("main.content h1").First.WaitForAsync();

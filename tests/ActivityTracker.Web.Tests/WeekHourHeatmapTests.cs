@@ -60,10 +60,12 @@ public class WeekHourHeatmapTests : WebTestBase
     public void Hours_toggle_switches_the_heatmap_to_the_weekday_hour_grid()
     {
         AddTemplate("sport");
-        Nav.NavigateTo("calendar?view=heatmap");
-        var cut = Render<CalendarPage>();
+        Nav.NavigateTo("activities?view=stats");
+        var cut = Render<ActivitiesPage>();
         Assert.Single(cut.FindAll("[data-testid=heatmap-panel]"));
+        Assert.Empty(cut.FindAll("[aria-label=Grid]")); // behind the settings icon (#119)
 
+        cut.Find("[data-testid=heatmap-settings]").Click();
         cut.FindAll("[aria-label=Grid] button").Single(b => b.TextContent == "Hours").Click();
 
         Assert.Contains("grid=hours", Nav.Uri);
@@ -84,12 +86,12 @@ public class WeekHourHeatmapTests : WebTestBase
         AddTemplate("sport");
         Sync(Tracker.LogAsync(music.Id, 20, at: Today.ToDateTime(new TimeOnly(21, 5))));
 
-        Nav.NavigateTo($"calendar?view=heatmap&grid=hours&activity={music.Id}");
-        var cut = Render<CalendarPage>();
+        Nav.NavigateTo($"activities?view=stats&grid=hours&activity={music.Id}");
+        var cut = Render<ActivitiesPage>();
         Assert.Contains(music.Name, cut.Find("[data-testid=week-hour-panel] h2").TextContent);
         Assert.Equal("1", cut.Find("[data-testid=stat-timed-entries]").TextContent);
 
-        Nav.NavigateTo("calendar?view=heatmap&grid=hours&separate=1");
+        Nav.NavigateTo("activities?view=stats&grid=hours&separate=1");
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=week-hour-panel]").Count));
         Assert.Empty(cut.FindAll("[data-testid=heatmap-panel]"));
     }

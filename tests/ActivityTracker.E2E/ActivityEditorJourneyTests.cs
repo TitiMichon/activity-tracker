@@ -56,7 +56,7 @@ public class ActivityEditorJourneyTests(AppFixture app)
 
         await page.GetByTestId("activity-save").ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/activities$"));
-        await page.Locator(".activity-info").Filter(new() { HasText = "Guitar practice" }).ClickAsync();
+        await ActivityPages.OpenAsync(page, "Guitar practice");
 
         await Expect(page.GetByTestId("activity-icon")).ToHaveValueAsync("🎸");
         await Expect(page.GetByTestId("activity-unit")).ToHaveValueAsync("min");

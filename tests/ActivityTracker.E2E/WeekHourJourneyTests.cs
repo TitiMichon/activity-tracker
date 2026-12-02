@@ -10,17 +10,18 @@ public class WeekHourJourneyTests(AppFixture app)
     [E2EFact]
     public async Task Hours_grid_shows_when_entries_happen_and_fits_a_phone()
     {
-        var page = await app.NewPageAsync("activities");
+        var page = await app.NewPageAsync();
         await page.SetViewportSizeAsync(320, 780);
 
         // One entry logged now (an activity: trackers are not on this heatmap since #100).
-        await page.GetByTestId("template-sport").ClickAsync();
-        await Expect(page.GetByTestId("activity-name")).ToHaveValueAsync("Sport");
+        await ActivityPages.AddAsync(page, app.BaseUrl, "Sport");
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await UserJourneyTests.LogOnTodayAsync(page, "Sport");
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
+        // In the Activities tab's stats (#119), behind the settings icon.
+        await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
+        await page.GetByTestId("activities-view-stats").ClickAsync();
+        await page.GetByTestId("heatmap-settings").ClickAsync();
         await page.GetByRole(AriaRole.Group, new() { Name = "Grid" }).GetByRole(AriaRole.Button, new() { Name = "Hours" }).ClickAsync();
 
         var panel = page.GetByTestId("week-hour-panel");

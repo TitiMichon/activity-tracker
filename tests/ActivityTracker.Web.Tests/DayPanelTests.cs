@@ -26,7 +26,7 @@ public class DayPanelTests : WebTestBase
         var cut = RenderCalendar("view=week");
 
         var views = cut.FindAll(".segmented button").Select(b => b.TextContent.Trim()).ToList();
-        Assert.Equal(["Week", "Month", "Heatmap"], views);
+        Assert.Equal(["Week", "Month"], views); // the heatmap is in the Activities tab (#119)
         Assert.Equal("This week", cut.Find("[data-testid=calendar-current]").TextContent);
 
         cut = RenderCalendar("view=month");

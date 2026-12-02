@@ -51,10 +51,28 @@ public sealed partial class TrackerService
     /// Moves an active tracker to the position <paramref name="to"/> among the active trackers (drag and drop in the Track
     /// tab, #111). The new order shows on Today too.
     /// </summary>
-    public async Task MoveTrackerAsync(Guid id, int to)
+    public Task MoveTrackerAsync(Guid id, int to) => ReorderAsync(id, to, a => a.IsTracker && !a.Archived);
+
+    /// <summary>
+    /// Moves an active activity to the position <paramref name="to"/> among the active activities of its group (drag and
+    /// drop in the Activities tab's list, #119). The new order shows wherever activities are listed.
+    /// </summary>
+    public Task MoveActivityToAsync(Guid id, int to)
+    {
+        if (GetActivity(id) is not { IsTracker: false } moved)
+        {
+            return Task.CompletedTask;
+        }
+
+        var group = GroupOf(moved)?.Id;
+        return ReorderAsync(id, to, a => !a.IsTracker && !a.Archived && GroupOf(a)?.Id == group);
+    }
+
+    /// <summary>Saves the order once <paramref name="id"/> moves to <paramref name="to"/> among the <paramref name="movable"/> activities.</summary>
+    private async Task ReorderAsync(Guid id, int to, Func<Activity, bool> movable)
     {
         var ordered = Activities;
-        var reordered = TrackerOrder.Reorder(ordered, id, to);
+        var reordered = TrackerOrder.Reorder(ordered, id, to, movable);
         if (reordered.SequenceEqual(ordered))
         {
             return; // dropped where it was

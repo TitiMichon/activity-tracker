@@ -3,11 +3,8 @@
 
 <section class="card group-manager" data-testid="group-manager">
     <h2>Groups</h2>
-    @if (Tracker.Groups.Count == 0)
-    {
-        <p class="muted">Group activities (Health, Learning, Home…) to fold the lists and filter the calendar and the heatmap.</p>
-    }
-    else
+    @* Shown once there is a group (#119): groups are created from an activity's editor, or here. *@
+    @if (Tracker.Groups.Count > 0)
     {
         <ul class="group-list">
             @foreach (var g in Tracker.Groups)

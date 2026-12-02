@@ -160,8 +160,11 @@ public class LimitGoalViewTests : WebTestBase
         Assert.Contains("within the limit", cells[3].GetAttribute("title"));
         Assert.Equal("3", cut.Find("[data-testid=stat-within-limit]").TextContent);
         Assert.Equal("1", cut.Find("[data-testid=stat-over-limit]").TextContent);
-        Assert.Equal("1", cut.Find("[data-testid=stat-current-streak]").TextContent);
-        Assert.Equal("1", cut.Find("[data-testid=stat-best-streak]").TextContent);
         Assert.Contains("Over the limit", cut.Find(".heatmap-legend").TextContent);
+
+        // The streaks are in the stats card under the heatmap (#119).
+        var card = Render<ActivityStatsCard>(p => p.Add(x => x.Activity, a));
+        Assert.Equal("1", card.Find("[data-testid=stat-current-streak]").TextContent);
+        Assert.Equal("1", card.Find("[data-testid=stat-best-streak]").TextContent);
     }
 }

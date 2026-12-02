@@ -16,13 +16,13 @@ window.tracker = {
     userAgent: () => navigator.userAgent,
     scrollToEnd: (el) => { if (el) { el.scrollLeft = el.scrollWidth; } },
 
-    // ---- Track tab (#111): reordering the blocks, and swiping between the views ----
+    // ---- Track (#111) and Activities (#119) tabs: reordering the blocks, and swiping between the views ----
 
-    // Drag and drop of the blocks of `list` by their grip, with a finger or the mouse (pointer events; the grip has
-    // `touch-action: none`, so the page does not scroll meanwhile). Only the grip starts a drag, so a long press on a
-    // block still opens its editor. On drop, calls `MoveTracker(from, to)` with positions among the active blocks.
+    // Drag and drop of the blocks inside `list` by their grip (`.tb-grip`), with a finger or the mouse (pointer events;
+    // the grip has `touch-action: none`, so the page does not scroll meanwhile). The blocks that move have a `data-sort-id`;
+    // a block moves among those of its own parent (a group of activities, say). Only the grip starts a drag, so a long
+    // press on a block still opens its editor. On drop, calls `Move(id, to)` with the new position among them.
     trackSort: (list, dotnet) => {
-        const blocks = () => [...list.querySelectorAll(':scope > [data-testid=tracker-block]')];
         let drag = null;
 
         const reset = (items) => {
@@ -32,14 +32,14 @@ window.tracker = {
         const down = (e) => {
             const grip = e.target.closest(".tb-grip");
             if (!grip || drag || (e.pointerType === "mouse" && e.button !== 0)) { return; }
-            const block = grip.closest("[data-testid=tracker-block]");
-            const items = blocks();
+            const block = grip.closest("[data-sort-id]");
+            const items = block ? [...block.parentElement.querySelectorAll(":scope > [data-sort-id]")] : [];
             const from = items.indexOf(block);
             if (from < 0) { return; }
             e.preventDefault();
             grip.setPointerCapture(e.pointerId);
             const rects = items.map(b => b.getBoundingClientRect());
-            const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+            const gap = parseFloat(getComputedStyle(block.parentElement).rowGap) || 0;
             drag = { id: e.pointerId, grip, block, items, rects, from, to: from, y: e.clientY, shift: rects[from].height + gap };
             window.tracker.sorting = true;
             list.classList.add("sorting");
@@ -67,12 +67,12 @@ window.tracker = {
         };
         const up = async (e) => {
             if (!drag || e.pointerId !== drag.id) { return; }
-            const { from, to, items } = drag;
+            const { from, to, items, block } = drag;
             drag = null;
             window.tracker.sorting = false;
             if (e.type === "pointerup" && from !== to) {
                 list.classList.remove("sorting"); // no transition back: the blocks are moved in place
-                try { await dotnet.invokeMethodAsync("MoveTracker", from, to); } catch { }
+                try { await dotnet.invokeMethodAsync("Move", block.dataset.sortId, to); } catch { }
             }
             reset(items);
         };

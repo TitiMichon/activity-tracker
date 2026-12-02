@@ -27,8 +27,8 @@ public class TaskHeatmapViewTests : WebTestBase
         TickAt("Repair the car", friday.ToDateTime(new TimeOnly(18, 0)));
         TickAt("Buy a present", friday.ToDateTime(new TimeOnly(19, 0)));
         Sync(Tracker.AddTaskAsync("Still to do"));
-        Nav.NavigateTo("calendar?view=heatmap");
-        var cut = Render<CalendarPage>();
+        Nav.NavigateTo("activities?view=stats");
+        var cut = Render<ActivitiesPage>();
 
         cut.Find("[data-testid=tasks-chip]").Click();
 
@@ -36,7 +36,7 @@ public class TaskHeatmapViewTests : WebTestBase
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=task-heatmap-panel]")));
         Assert.Empty(cut.FindAll("[data-testid=heatmap-panel]"));
         Assert.Contains("active", cut.Find("[data-testid=tasks-chip]").ClassList);
-        Assert.DoesNotContain("active", cut.FindAll(".chips .chip").Single(c => c.TextContent.Trim() == "All").ClassList);
+        Assert.DoesNotContain("active", cut.Find("[data-testid=all-chip]").ClassList);
         Assert.Equal("Tasks", cut.Find("[data-testid=task-heatmap-panel] h2").TextContent);
         Assert.Equal("2", cut.Find("[data-testid=stat-tasks-done]").TextContent);
         Assert.Equal("1", cut.Find("[data-testid=stat-task-days]").TextContent);
@@ -49,12 +49,12 @@ public class TaskHeatmapViewTests : WebTestBase
     public void A_day_of_tasks_does_not_open_the_day_view()
     {
         TickAt("Repair the car", Today.ToDateTime(new TimeOnly(9, 0)));
-        Nav.NavigateTo("calendar?view=heatmap&activity=tasks");
-        var cut = Render<CalendarPage>();
+        Nav.NavigateTo("activities?view=stats&activity=tasks");
+        var cut = Render<ActivitiesPage>();
 
         cut.Find(".heatmap-cells .hm-cell.l4").Click();
 
-        Assert.Contains("view=heatmap", Nav.Uri);
+        Assert.Contains("view=stats", Nav.Uri);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class TaskHeatmapViewTests : WebTestBase
         TickAt("Repair the car", Today.ToDateTime(new TimeOnly(9, 10)));
         Sync(Tracker.AddTaskAsync("Learn a partition", activityId: music.Id));
 
-        Nav.NavigateTo($"calendar?view=heatmap&activity={music.Id}");
-        var cut = Render<CalendarPage>();
+        Nav.NavigateTo($"activities?view=stats&activity={music.Id}");
+        var cut = Render<ActivitiesPage>();
 
         Assert.Single(cut.FindAll("[data-testid=heatmap-panel]"));
         var roadmap = cut.Find("[data-testid=task-heatmap-panel]");
@@ -76,7 +76,7 @@ public class TaskHeatmapViewTests : WebTestBase
         Assert.Equal("1", roadmap.QuerySelector("[data-testid=stat-tasks-done]")!.TextContent);
         Assert.Contains(music.Color, roadmap.QuerySelector(".heatmap-cells .hm-cell.l4")!.GetAttribute("style"));
 
-        Nav.NavigateTo($"calendar?view=heatmap&activity={sport.Id}");
+        Nav.NavigateTo($"activities?view=stats&activity={sport.Id}");
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=task-heatmap-panel]")));
     }
 
@@ -87,15 +87,15 @@ public class TaskHeatmapViewTests : WebTestBase
         TickAt("Repair the car", Today.AddDays(-6).ToDateTime(new TimeOnly(19, 20)));
         TickAt("Learn to read notes", Today.ToDateTime(new TimeOnly(7, 5)), music.Id);
 
-        Nav.NavigateTo("calendar?view=heatmap&grid=hours&activity=tasks");
-        var cut = Render<CalendarPage>();
+        Nav.NavigateTo("activities?view=stats&grid=hours&activity=tasks");
+        var cut = Render<ActivitiesPage>();
 
         var panel = cut.Find("[data-testid=task-week-hour-panel]");
         Assert.Empty(cut.FindAll("[data-testid=week-hour-panel]"));
         Assert.Equal("2", panel.QuerySelector("[data-testid=stat-timed-entries]")!.TextContent);
         Assert.Equal("Tue 19:00–20:00: 1 task done", panel.QuerySelector(".hm-cell[data-day=Tuesday][data-hour='19']")!.GetAttribute("title"));
 
-        Nav.NavigateTo($"calendar?view=heatmap&grid=hours&activity={music.Id}");
+        Nav.NavigateTo($"activities?view=stats&grid=hours&activity={music.Id}");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=week-hour-panel]")));
         var roadmap = cut.Find("[data-testid=task-week-hour-panel]");
         Assert.Equal($"{music.Name} roadmap", roadmap.QuerySelector("h2")!.TextContent);

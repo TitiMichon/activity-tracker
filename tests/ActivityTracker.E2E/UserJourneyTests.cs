@@ -53,11 +53,10 @@ public class UserJourneyTests(AppFixture app)
     }
 
     [E2EFact]
-    public async Task Template_quick_add_persists_and_shows_on_calendar_and_heatmap()
+    public async Task A_logged_activity_persists_and_shows_on_calendar_and_heatmap()
     {
-        var page = await app.NewPageAsync("activities");
-        await page.GetByTestId("template-sport").ClickAsync();
-        await Expect(page.GetByTestId("activity-name")).ToHaveValueAsync("Sport");
+        var page = await app.NewPageAsync();
+        await ActivityPages.AddAsync(page, app.BaseUrl, "Sport");
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await LogOnTodayAsync(page, "Sport");
@@ -71,7 +70,9 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await Expect(page.Locator(".month-day.today .badge:not(.faded)")).ToHaveCountAsync(1);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
+        // The heatmap is in the Activities tab's stats (#119).
+        await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
+        await page.GetByTestId("activities-view-stats").ClickAsync();
         await Expect(page.GetByTestId("stat-active-days")).ToHaveTextAsync("1");
         await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "4");
     }
@@ -90,7 +91,7 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByTestId("goal-target").FillAsync("120");
         await page.GetByTestId("activity-save").ClickAsync();
 
-        await Expect(page.GetByTestId("activity-list")).ToContainTextAsync("Guitar");
+        await Expect(ActivityPages.Row(page, "Guitar")).ToBeVisibleAsync();
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await LogOnTodayAsync(page, "Guitar");
@@ -116,10 +117,10 @@ public class UserJourneyTests(AppFixture app)
         await Expect(circle).ToHaveAttributeAsync("style", new Regex("#facc15"));
         await Expect(circle.Locator(".tracker-icon")).ToHaveCountAsync(0);
 
-        // Trackers have their heatmap in the Track tab (#100), not in the Calendar's.
-        await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
-        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "🙂 Mood" })).ToHaveCountAsync(0);
+        // Trackers have their heatmap in the Track tab (#100), not in the Activities tab's.
+        await page.GotoAsync(app.BaseUrl + "activities?view=stats");
+        await Expect(page.GetByTestId("heatmap-panel")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("activity-chip")).ToHaveCountAsync(0);
         await page.GetByRole(AriaRole.Link, new() { Name = "Track", Exact = true }).ClickAsync();
         await page.GetByTestId("track-view-stats").ClickAsync();
         await Expect(page.GetByTestId("tracker-stats-month").Locator(".hm-cell.today")).ToHaveAttributeAsync("style", new Regex("#facc15"));
@@ -162,8 +163,8 @@ public class UserJourneyTests(AppFixture app)
     public async Task Editing_an_entry_time_keeps_the_typed_time()
     {
         // Regression for #9: in the browser, time fields snapped back to their previous value.
-        var page = await app.NewPageAsync("activities");
-        await page.GetByTestId("template-sport").ClickAsync();
+        var page = await app.NewPageAsync();
+        await ActivityPages.AddAsync(page, app.BaseUrl, "Sport");
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await LogOnTodayAsync(page, "Sport");
 

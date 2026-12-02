@@ -174,8 +174,7 @@ public class TrackerStatsViewTests : WebTestBase
 
         var cut = Render<HeatmapView>();
 
-        Assert.DoesNotContain(cut.FindAll(".chip"), c => c.TextContent.Contains("Water"));
-        Assert.Contains(cut.FindAll(".chip"), c => c.TextContent.Contains("Sport"));
+        Assert.Equal(["Sport"], cut.FindAll("[data-testid=activity-chip]").Select(c => c.GetAttribute("aria-label")));
         Assert.Equal("1", cut.Find("[data-testid=stat-active-days]").TextContent);
         Assert.Equal("1", cut.FindAll(".stat-value")[1].TextContent); // one entry: Sport's
 

@@ -13,7 +13,7 @@ public class RoadmapJourneyTests(AppFixture app)
         var page = await app.NewPageAsync("activities/new");
         await page.GetByTestId("activity-name").FillAsync("Music");
         await page.GetByTestId("activity-save").ClickAsync();
-        await page.Locator(".activity-info").Filter(new() { HasText = "Music" }).ClickAsync();
+        await ActivityPages.OpenAsync(page, "Music");
 
         var roadmap = page.GetByTestId("roadmap");
         foreach (var step in new[] { "Learn to read notes", "Learn a partition" })
@@ -37,8 +37,7 @@ public class RoadmapJourneyTests(AppFixture app)
 
         await page.GotoAsync(app.BaseUrl + "activities");
         await page.ReloadAsync();
-        await Expect(page.GetByTestId("activity-list")).ToContainTextAsync("🗺️ 1 / 2");
-        await page.Locator(".activity-info").Filter(new() { HasText = "Music" }).ClickAsync();
+        await ActivityPages.OpenAsync(page, "Music");
         await Expect(page.GetByTestId("roadmap-progress")).ToHaveTextAsync("1 / 2 done");
     }
 }

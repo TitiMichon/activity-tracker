@@ -294,30 +294,4 @@ public class ActivityEditorTests : WebTestBase
         var cut = Render<ActivityEditorPage>(p => p.Add(x => x.Id, Guid.NewGuid()));
         Assert.Contains("Activity not found", cut.Markup);
     }
-
-    [Fact]
-    public void Template_button_creates_activity_and_opens_it()
-    {
-        var cut = Render<ActivitiesPage>();
-
-        cut.Find("[data-testid=template-sport]").Click();
-
-        var sport = Assert.Single(Tracker.Activities);
-        Assert.Equal("Sport", sport.Name);
-        Assert.False(sport.IsTracker);
-        Assert.EndsWith($"/activities/{sport.Id}", Nav.Uri);
-        Assert.Empty(cut.FindAll("[data-testid=template-mood]")); // on the Track page
-    }
-
-    [Fact]
-    public void Activities_can_be_reordered()
-    {
-        Add(Check("A"));
-        Add(Check("B"));
-        var cut = Render<ActivitiesPage>();
-
-        cut.Find("[aria-label='Move B up']").Click();
-
-        Assert.Equal(["B", "A"], Tracker.Activities.Select(a => a.Name));
-    }
 }
