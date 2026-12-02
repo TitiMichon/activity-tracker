@@ -605,8 +605,13 @@ textarea.input { resize: vertical; }
 .tracker-mark { position: absolute; top: -.6em; left: -.75em; line-height: 0; }
 .tracker-mark .nav-icon { width: 11px; height: 11px; stroke-width: 4; }
 .tracker-total.long .tracker-mark { top: -.85em; left: -.9em; }
-.tracker-name { font-size: .75rem; line-height: 1.25rem; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tracker-label-icon { font-size: 1.1rem; }
+.tracker-name {
+    display: flex; align-items: center; justify-content: center; gap: .15rem; max-width: 100%; min-width: 0;
+    font-size: .75rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden;
+}
+.tracker-label-icon { flex-shrink: 0; font-size: 1.1rem; }
+.tracker-name.both .tracker-label-icon { font-size: .85rem; } /* smaller next to the name */
+.tracker-label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tracker-area { position: relative; }
 .tracker-menu {
     position: absolute; top: calc(100% - .4rem); left: 0; z-index: 41;

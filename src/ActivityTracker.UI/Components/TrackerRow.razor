@@ -1,6 +1,6 @@
 @* Row of trackers at the top of Today (#97). Each tracker is a circle filled with its color, or for a scale the color of
    the day's level: a check mark (check), the day's number with a small check / cross at its goal / limit (quantity), or
-   the level's emoji (scale). Under it, the tracker's icon, or its name. Tap: a scale cycles its levels, a check toggles, a quantity adds one.
+   the level's emoji (scale). Under it, the tracker's icon and name (or only its icon). Tap: a scale cycles its levels, a check toggles, a quantity adds one.
    Long press (or right click / context menu key): +, − and settings. The last circle adds a tracker. *@
 @inherits TrackerComponentBase
 
@@ -17,15 +17,22 @@
                     @onclick="() => TapAsync(t)" @oncontextmenu="() => _menu = t.Id" @oncontextmenu:preventDefault="true">
                 @Content(t, value)
             </button>
-            @if (ShowsIcon(t))
-            {
-                @* The name stays in the text for search and assistive tools; the button already says it. *@
-                <span class="tracker-name" title="@t.Name"><span class="tracker-label-icon" aria-hidden="true">@t.Icon</span><span class="sr-only">@t.Name</span></span>
-            }
-            else
-            {
-                <span class="tracker-name">@t.Name</span>
-            }
+            @* The icon and the name on one line, the name cut with "…" (#109); only the icon when the tracker asks for it.
+               The name always stays in the text for search and assistive tools. *@
+            <span class="tracker-name @(HasIcon(t) && !OnlyIcon(t) ? "both" : "")" title="@t.Name">
+                @if (HasIcon(t))
+                {
+                    <span class="tracker-label-icon" aria-hidden="true">@t.Icon</span>
+                }
+                @if (OnlyIcon(t))
+                {
+                    <span class="sr-only">@t.Name</span>
+                }
+                else
+                {
+                    <span class="tracker-label-text">@t.Name</span>
+                }
+            </span>
         </div>
     }
     <div class="tracker">
@@ -76,8 +83,10 @@
         _ => t.Color,
     };
 
-    /// <summary>Under the circle: the tracker's icon when it has one and shows it on Today, otherwise its name.</summary>
-    private static bool ShowsIcon(Activity t) => t.ShowIconOnToday && !string.IsNullOrWhiteSpace(t.Icon);
+    private static bool HasIcon(Activity t) => !string.IsNullOrWhiteSpace(t.Icon);
+
+    /// <summary>Under the circle: the icon and the name, or only the icon when the tracker has one and asks for it.</summary>
+    private static bool OnlyIcon(Activity t) => t.ShowIconOnToday && HasIcon(t);
 
     private static RenderFragment Content(Activity t, TrackerValue value) => __builder =>
     {

@@ -107,10 +107,10 @@ public sealed class Activity
     public bool CalendarBackground { get; set; }
 
     /// <summary>
-    /// Today: under the tracker's circle, its <see cref="Icon"/> when it has one (true, the default), or always its
-    /// <see cref="Name"/> (false).
+    /// Today: under the tracker's circle, only its <see cref="Icon"/> when it has one (true), or its icon and its
+    /// <see cref="Name"/> (false, the default since #109).
     /// </summary>
-    public bool ShowIconOnToday { get; set; } = true;
+    public bool ShowIconOnToday { get; set; }
 
     public ActivityOption? FindOption(string? optionId) =>
         optionId is null ? null : Options.FirstOrDefault(o => o.Id == optionId);

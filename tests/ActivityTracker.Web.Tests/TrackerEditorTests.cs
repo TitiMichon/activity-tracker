@@ -83,7 +83,7 @@ public class TrackerEditorTests : WebTestBase
         }
 
         Assert.Null(advanced.QuerySelector("[data-testid=tracker-scale-colors]")); // Scale only
-        Assert.True(cut.Find("[data-testid=tracker-show-icon]").HasAttribute("checked"));
+        Assert.False(cut.Find("[data-testid=tracker-show-icon]").HasAttribute("checked")); // icon and name by default (#109)
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class TrackerEditorTests : WebTestBase
 
         Assert.True(cut.Find("[data-testid=tracker-scale-colors]").HasAttribute("checked"));
         cut.Find("[data-testid=tracker-scale-colors]").Change(false);
-        cut.Find("[data-testid=tracker-show-icon]").Change(false);
+        cut.Find("[data-testid=tracker-show-icon]").Change(true);
         cut.Find("[data-testid=tracker-calendar-background]").Change(true);
         cut.Find("[data-testid=tracker-show-calendar]").Change(false);
         cut.Find("[data-testid=tracker-has-goal]").Change(true);
@@ -104,7 +104,7 @@ public class TrackerEditorTests : WebTestBase
 
         var saved = Tracker.GetActivity(mood.Id)!;
         Assert.False(saved.UseScaleColors);
-        Assert.False(saved.ShowIconOnToday);
+        Assert.True(saved.ShowIconOnToday);
         Assert.True(saved.CalendarBackground);
         Assert.True(saved.HideFromCalendar);
         Assert.Equal((GoalPeriod.Week, GoalMetric.Count, 5.0, GoalDirection.AtLeast), (saved.Goal!.Period, saved.Goal.Metric, saved.Goal.Target, saved.Goal.Direction));

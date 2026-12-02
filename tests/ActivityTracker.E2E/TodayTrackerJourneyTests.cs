@@ -27,10 +27,29 @@ public class TodayTrackerJourneyTests(AppFixture app)
         await Expect(trackers.Nth(2).Locator(".tracker-circle")).ToHaveTextAsync("9");
         await Expect(trackers.Nth(3).GetByTestId("tracker-limit-mark")).ToBeVisibleAsync();
         await Expect(trackers.Nth(4).Locator(".tracker-circle")).ToHaveTextAsync("12500");
+
+        // Under each circle, the icon and the name on one line (#109), or only the icon when the tracker asks for it.
+        await Expect(trackers.Nth(1).Locator(".tracker-label-icon")).ToHaveTextAsync("🧘");
+        await Expect(trackers.Nth(1).Locator(".tracker-label-text")).ToHaveCountAsync(0);
         await Expect(trackers.Nth(2).Locator(".tracker-label-icon")).ToHaveTextAsync("💧");
-        await Expect(trackers.Nth(5).Locator(".tracker-name")).ToHaveTextAsync("A tracker with a long name");
+        await Expect(trackers.Nth(2).Locator(".tracker-label-text")).ToHaveTextAsync("Water");
+        await Expect(trackers.Nth(3).Locator(".tracker-label-text")).ToHaveTextAsync("Coffee");
+        var longName = trackers.Nth(5).Locator(".tracker-label-text");
+        await Expect(longName).ToHaveTextAsync("A tracker with a long name");
+        Assert.True(await longName.EvaluateAsync<bool>("e => e.scrollWidth > e.clientWidth"), "A long name is cut short with an ellipsis.");
 
         await TrackerJourneyTests.AssertFitsAsync(page);
+        var tops = new List<double>();
+        foreach (var tracker in await trackers.AllAsync())
+        {
+            var box = (await tracker.BoundingBoxAsync())!;
+            var label = (await tracker.Locator(".tracker-name").BoundingBoxAsync())!;
+            Assert.True(label.X >= box.X - 0.5 && label.X + label.Width <= box.X + box.Width + 0.5, $"A label is {label.Width}px wide, wider than its tracker.");
+            Assert.True(label.Height < 24, $"A label is {label.Height}px high: on more than one line.");
+            tops.Add(box.Y);
+        }
+
+        Assert.True(tops.Take(4).Distinct().Count() == 1, "Four circles fit on a line: " + string.Join(", ", tops));
         foreach (var circle in await page.Locator(".tracker-circle:not(.add)").AllAsync())
         {
             var box = await circle.BoundingBoxAsync();
@@ -52,7 +71,8 @@ public class TodayTrackerJourneyTests(AppFixture app)
         var water = new Activity { Name = "Water", Icon = "💧", Color = "#3b82f6", Kind = ActivityKind.Quantity, DailyGoal = 8, StartDate = today };
         var coffee = new Activity { Name = "Coffee", Icon = "", Color = "#f59e0b", Kind = ActivityKind.Quantity, DailyLimit = 3, StartDate = today };
         var steps = new Activity { Name = "Steps", Icon = "👣", Color = "#64748b", Kind = ActivityKind.Quantity, StartDate = today };
-        var other = new Activity { Name = "A tracker with a long name", Icon = "", Color = "#ec4899", StartDate = today };
+        var other = new Activity { Name = "A tracker with a long name", Icon = "📚", Color = "#ec4899", StartDate = today };
+        stretch.ShowIconOnToday = true; // only its icon
         Activity[] trackers = [mood, stretch, water, coffee, steps, other];
         for (var i = 0; i < trackers.Length; i++)
         {
@@ -68,6 +88,6 @@ public class TodayTrackerJourneyTests(AppFixture app)
             new() { ActivityId = coffee.Id, Timestamp = at, Value = 3 },
             new() { ActivityId = steps.Id, Timestamp = at, Value = 12500 },
         ];
-        return TrackerJson.Serialize(new TrackerData { Activities = [.. trackers], Entries = entries });
+        return TrackerJson.Serialize(new TrackerData { Activities = [.. trackers], Entries = entries, Upgrades = [.. TrackerUpgrades.Keys] });
     }
 }

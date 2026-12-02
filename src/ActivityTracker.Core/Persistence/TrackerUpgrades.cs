@@ -13,10 +13,13 @@ public static class TrackerUpgrades
 
     public const string TrackerDailyAmounts = "tracker-daily-amounts";
 
+    public const string TodayIconAndName = "today-icon-and-name";
+
     private static readonly (string Key, Action<TrackerData> Apply)[] All =
     [
         (MoodTracker, MoodTemplateToTracker),
         (TrackerDailyAmounts, DailyObjectiveToGoalOrLimit),
+        (TodayIconAndName, IconAndNameOnToday),
     ];
 
     public static IReadOnlyList<string> Keys { get; } = All.Select(u => u.Key).ToList();
@@ -93,6 +96,18 @@ public static class TrackerUpgrades
             }
 
             tracker.Goal = null;
+        }
+    }
+
+    /// <summary>
+    /// Today shows a tracker's icon and name under its circle (#109). "Icon on Today" used to be on by default, and
+    /// meant the icon instead of the name: it is turned off on every tracker, so they all show both.
+    /// </summary>
+    private static void IconAndNameOnToday(TrackerData data)
+    {
+        foreach (var activity in data.Activities)
+        {
+            activity.ShowIconOnToday = false;
         }
     }
 
