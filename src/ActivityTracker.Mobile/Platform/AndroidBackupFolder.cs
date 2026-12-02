@@ -2,6 +2,7 @@ using ActivityTracker.UI.Platform;
 using Android.Content;
 using Android.Provider;
 using AndroidX.Core.Content;
+using System.Runtime.Versioning;
 using AndroidUri = Android.Net.Uri;
 
 namespace ActivityTracker.Mobile.Platform;
@@ -24,6 +25,7 @@ public sealed class AndroidBackupFolder(Context? context = null) : IBackupFolder
 
     private ContentResolver Resolver => Context.ContentResolver ?? throw new BackupFolderException("Android storage is not available.");
 
+    [SupportedOSPlatformGuard("android29.0")]
     private static bool UsesMediaStore => OperatingSystem.IsAndroidVersionAtLeast(29);
 
     public bool IsSupported => true;
@@ -81,9 +83,11 @@ public sealed class AndroidBackupFolder(Context? context = null) : IBackupFolder
         }
     });
 
+    [SupportedOSPlatform("android29.0")]
     private static AndroidUri Collection => MediaStore.Files.GetContentUri(MediaStore.VolumeExternalPrimary)!;
 
     /// <summary>Replaces the file of the same name the app made (the same day), or adds a new one.</summary>
+    [SupportedOSPlatform("android29.0")]
     private void WriteMediaStore(string fileName, string content)
     {
         var uri = Files().FirstOrDefault(f => f.Name == fileName).Uri;
@@ -109,6 +113,7 @@ public sealed class AndroidBackupFolder(Context? context = null) : IBackupFolder
     }
 
     /// <summary>The app's files in the folder: MediaStore only lists the ones this installation made.</summary>
+    [SupportedOSPlatform("android29.0")]
     private List<(string Name, AndroidUri Uri)> Files()
     {
         string[] columns = [IBaseColumns.Id, MediaStore.IMediaColumns.DisplayName];

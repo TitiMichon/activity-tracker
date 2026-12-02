@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Validates a version of Activity Tracker: version metadata, build, unit tests,
-    component tests, publish and end-to-end browser tests.
+    component tests, publish, the Android app's Release build (when its workload is installed)
+    and end-to-end browser tests.
 
 .DESCRIPTION
     Same script runs locally and in CI, so "it passed on my machine" means the same thing
@@ -16,6 +17,8 @@
 param(
     [string] $Configuration = "Release",
     [switch] $SkipE2E,
+    # Skips the Release build of the Android app (built only when its workload is installed).
+    [switch] $SkipAndroid,
     # Fails if Directory.Build.props does not declare exactly this version.
     [string] $ExpectedVersion,
     # Pre-release label appended to the version, e.g. "ci.42" -> 1.0.0-ci.42.
@@ -88,6 +91,21 @@ try {
     Invoke-Native dotnet publish src/ActivityTracker.Web --configuration $Configuration --output $publishDir @versionArgs
     $wwwroot = Join-Path $publishDir "wwwroot"
     if (-not (Test-Path (Join-Path $wwwroot "index.html"))) { throw "Publish output has no index.html" }
+
+    # ---------------------------------------------------------------- android
+    # The Android app is not in the solution: build it in Release (where analyzer warnings such as CA1416,
+    # an API newer than the minimum Android version, fail the build) whenever its workload is installed, so
+    # the release pipeline is not the first to find out (#135).
+    if ($SkipAndroid) {
+        Write-Host "`nSkipping the Android build (-SkipAndroid)." -ForegroundColor Yellow
+    }
+    elseif ((dotnet workload list 2>$null | Out-String) -match 'maui-android|\bandroid\b') {
+        Step "Building the Android app ($Configuration)"
+        Invoke-Native dotnet build src/ActivityTracker.Mobile/ActivityTracker.Mobile.csproj --configuration $Configuration -f net10.0-android @versionArgs
+    }
+    else {
+        Write-Host "`nNo Android workload installed: skipping the Android build." -ForegroundColor Yellow
+    }
 
     # ---------------------------------------------------------------- e2e
     if ($SkipE2E) {
