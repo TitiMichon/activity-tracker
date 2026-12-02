@@ -192,6 +192,7 @@ public class TodayViewTests : WebTestBase
     public void A_tap_on_the_total_opens_the_entry_for_an_exact_value()
     {
         AddTemplate("music");
+        Time.Advance(TimeSpan.FromSeconds(15));
         var cut = Render<DayList>();
         cut.Find("[aria-label='Log Music practice']").Click();
 
@@ -201,6 +202,7 @@ public class TodayViewTests : WebTestBase
         cut.Find("[data-testid=entry-save]").Click();
 
         Assert.Equal(45, Assert.Single(Tracker.Entries).Value);
+        Assert.Equal(15, Tracker.Entries[0].Timestamp.Second); // the time is kept to the second: still the day's last entry
         cut.WaitForAssertion(() => Assert.Equal("45 min", cut.Find("[data-testid=step-total]").TextContent));
         Assert.Empty(cut.FindAll("[data-testid=entry-editor]"));
     }

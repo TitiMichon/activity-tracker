@@ -185,7 +185,7 @@
         {
             Id = Entry.Id,
             ActivityId = activity.Id,
-            Timestamp = _date.ToDateTime(_time),
+            Timestamp = TimeUnchanged ? Entry.Timestamp : _date.ToDateTime(_time), // keeps the seconds: the day's order stays
             Value = activity.Kind == ActivityKind.Quantity ? _value : null,
             OptionId = activity.Kind == ActivityKind.Scale ? _optionId : null,
             Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim(),
@@ -195,6 +195,10 @@
         await Tracker.SaveEntryAsync(entry);
         await CloseAsync();
     }
+
+    /// <summary>The date and time shown are still the entry's, to the minute.</summary>
+    private bool TimeUnchanged =>
+        _date == DateOnly.FromDateTime(Entry.Timestamp) && _time == new TimeOnly(Entry.Timestamp.Hour, Entry.Timestamp.Minute);
 
     private async Task DeleteAsync()
     {
