@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **To-do lists**: the Todo tab shows your lists as cards in two columns, **Today** and **Backlog** first, each with a preview of its items. Tap a card to open the list; ‹ › next to its name go to the other lists, and **+** adds an item. The last card makes a new list. The ⚙️ of a list sets its name, background and text colors, **Check all** / **Uncheck all**, **Lock** (items can still be checked, nothing else changes), **Duplicate**, **Export CSV** and **Delete** (with undo). In Today and Backlog, swiping an item sideways sends it to the other one. In your own lists, a long press opens a menu: **Select several** (then check, uncheck or change them together), the **activity** (its icon shows next to the item), **Also in** Today or Backlog (the same item: checking it there checks it in its list, and it keeps its list's colors), and a **date** (the item shows in Today from that day) (#129).
+- **Today at midnight**: in Today's ⚙️, choose whether the items still unchecked stay in Today (the default) or go to Backlog (#129).
+
+### Changed
+
+- **Today is "things to do now", not a date**: tasks no longer have a planned day. Your current tasks are in **Backlog**; tasks with a date still come to Today on that day (#129).
+
 ## [1.9.1] - 2026-12-02
 
 ### Fixed
