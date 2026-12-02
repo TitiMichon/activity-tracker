@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-03
+
 ### Fixed
 
 - **Back from a to-do list**: the phone's Back button now goes back to the Todo tab, instead of through every list visited with ‹ › (#140).
