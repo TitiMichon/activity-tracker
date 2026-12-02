@@ -164,7 +164,18 @@ public class TrackerJourneyTests(AppFixture app)
 
         await page.GetByTestId("track-view-stats").ClickAsync();
         await Expect(page.GetByTestId("tracker-stats-month").Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "4");
-        await Expect(page.GetByTestId("tracker-stats-periods").Locator(".ts-stat")).ToHaveCountAsync(3);
+        // Under the heatmap, in its own card: the podium of the levels (a single one logged: a single place).
+        var place = page.GetByTestId("tracker-podium-place");
+        await Expect(place).ToHaveCountAsync(1);
+        await Expect(place).ToHaveAttributeAsync("data-place", "1");
+        await Expect(place.Locator(".ts-bar")).ToHaveTextAsync("1");
+        Assert.True(await page.EvaluateAsync<bool>(@"() => {
+            const [map, stats] = document.querySelectorAll('section.card');
+            return map.dataset.testid === 'tracker-stats' && stats.dataset.testid === 'tracker-stats-periods'
+                && stats.getBoundingClientRect().top >= map.getBoundingClientRect().bottom;
+        }"));
+        await page.GetByTestId("tracker-podium-week").ClickAsync();
+        await Expect(place).ToHaveCountAsync(1);
         await AssertFitsAsync(page);
 
         await page.GetByTestId("tracker-stats-settings").ClickAsync();
