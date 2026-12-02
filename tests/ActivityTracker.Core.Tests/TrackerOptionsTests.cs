@@ -56,6 +56,15 @@ public class TrackerOptionsTests
         levels = ActivityTemplates.MoodScale();
         levels.RemoveAt(4);
         Assert.False(ActivityTemplates.IsMoodScale(levels));
+        levels = ActivityTemplates.MoodScale();
+        levels[1].Label = "Meh"; // a level renamed (#110)
+        Assert.False(ActivityTemplates.IsMoodScale(levels));
+    }
+
+    [Fact]
+    public void The_mood_levels_have_names()
+    {
+        Assert.Equal(["Awful", "Bad", "Okay", "Good", "Great"], ActivityTemplates.MoodScale().Select(o => o.Label));
     }
 
     [Fact]
@@ -167,14 +176,17 @@ public class TrackerOptionsTests
         Assert.False(mood.CalendarBackground);
         Assert.Null(mood.DailyGoal);
         Assert.Null(mood.DailyLimit);
+        Assert.Equal(30, mood.EditableDays);
 
         mood.UseScaleColors = false;
         mood.ShowIconOnToday = true;
         mood.CalendarBackground = true;
+        mood.EditableDays = 7;
         var again = Assert.Single(TrackerJson.Deserialize(TrackerJson.Serialize(data)).Activities);
         Assert.False(again.UseScaleColors);
         Assert.True(again.ShowIconOnToday);
         Assert.True(again.CalendarBackground);
+        Assert.Equal(7, again.EditableDays);
     }
 
     [Theory]
@@ -229,5 +241,60 @@ public class TrackerOptionsTests
         Assert.True(water.IsTracker);
         Assert.Equal(8, water.DailyGoal);
         Assert.Null(water.Goal);
+        Assert.Null(water.Unit); // a glass a tap (#110)
+        Assert.Null(water.DefaultValue);
+    }
+
+    [Fact]
+    public void Retroactive_days_cannot_be_negative()
+    {
+        var mood = new Activity { Name = "Mood", Icon = "", IsTracker = true, EditableDays = 0 };
+        Assert.Empty(ActivityValidator.Validate(mood)); // today only
+
+        mood.EditableDays = -1;
+        Assert.Equal(["Retroactive days cannot be negative."], ActivityValidator.Validate(mood));
+    }
+
+    [Fact]
+    public void Quantity_trackers_count_taps_once_and_keep_each_day_against_their_goal()
+    {
+        const string waterId = "6f1c2a52-6b3a-4c7e-9a43-1b0f7d0b8f10";
+        const string coffeeId = "7f1c2a52-6b3a-4c7e-9a43-1b0f7d0b8f10";
+        const string guitarId = "8f1c2a52-6b3a-4c7e-9a43-1b0f7d0b8f10";
+        var data = TrackerJson.Deserialize($$$"""
+            {"schemaVersion":2,"upgrades":["mood-tracker","tracker-daily-amounts","today-icon-and-name"],"activities":[
+              {"id":"{{{waterId}}}","name":"Water","icon":"💧","kind":"Quantity","unit":"ml","defaultValue":250,"isTracker":true,
+               "dailyGoal":2000,"goal":{"period":"Week","metric":"Sum","target":14000}},
+              {"id":"{{{coffeeId}}}","name":"Coffee","icon":"☕","kind":"Quantity","unit":"cups","defaultValue":1,"isTracker":true,"dailyLimit":3},
+              {"id":"{{{guitarId}}}","name":"Guitar","icon":"🎸","kind":"Quantity","unit":"min","defaultValue":30}],
+             "entries":[
+              {"activityId":"{{{waterId}}}","timestamp":"2026-11-15T08:00:00","value":250},
+              {"activityId":"{{{waterId}}}","timestamp":"2026-11-15T09:00:00","value":1750},
+              {"activityId":"{{{coffeeId}}}","timestamp":"2026-11-15T08:00:00","value":2},
+              {"activityId":"{{{guitarId}}}","timestamp":"2026-11-15T08:00:00","value":30}]}
+            """);
+
+        Activity Named(string name) => data.Activities.Single(a => a.Name == name);
+        double?[] Values(Activity a) => data.Entries.Where(e => e.ActivityId == a.Id).Select(e => e.Value).ToArray();
+
+        var water = Named("Water");
+        Assert.Equal([1, 7], Values(water)); // 2000 ml of 2000: 8 of 8
+        Assert.Equal((8.0, 56.0), (water.DailyGoal!.Value, water.Goal!.Target));
+        Assert.Equal(((string?)null, (double?)null), (water.Unit, water.DefaultValue));
+
+        var coffee = Named("Coffee");
+        Assert.Equal([2], Values(coffee)); // already a tap each
+        Assert.Equal((3.0, (string?)null, (double?)null), (coffee.DailyLimit!.Value, coffee.Unit, coffee.DefaultValue));
+
+        var guitar = Named("Guitar"); // an activity: untouched
+        Assert.Equal([30], Values(guitar));
+        Assert.Equal(("min", 30.0), (guitar.Unit, guitar.DefaultValue!.Value));
+        Assert.Contains(TrackerUpgrades.TrackerTapAddsOne, data.Upgrades);
+
+        // Once only: a step set afterwards stays.
+        water.DefaultValue = 2;
+        var again = TrackerJson.Deserialize(TrackerJson.Serialize(data));
+        Assert.Equal(2, again.Activities.Single(a => a.Name == "Water").DefaultValue);
+        Assert.Equal([1, 7], again.Entries.Where(e => e.ActivityId == water.Id).Select(e => e.Value));
     }
 }
