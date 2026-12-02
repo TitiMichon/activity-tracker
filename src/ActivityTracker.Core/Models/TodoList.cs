@@ -1,0 +1,50 @@
+namespace ActivityTracker.Core.Models;
+
+/// <summary>
+/// A to-do list of the Todo tab (#129). Today and Backlog always exist (fixed ids, see <see cref="TodayId"/> and
+/// <see cref="BacklogId"/>): they are only saved here once they get colors. Other lists are made by the user.
+/// </summary>
+public sealed class TodoList
+{
+    public const int MaxNameLength = 60;
+
+    /// <summary>"Things to do now": not a date. What stays unchecked at midnight follows <see cref="TodoSettings.AtMidnight"/>.</summary>
+    public static readonly Guid TodayId = new("00000000-0000-0000-0000-00000000d001");
+
+    /// <summary>Things to do some day. Tasks made before the lists (#129) are here.</summary>
+    public static readonly Guid BacklogId = new("00000000-0000-0000-0000-00000000d002");
+
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public string Name { get; set; } = "";
+
+    /// <summary>Background of the list (its card and its page); null keeps the theme's.</summary>
+    public string? Color { get; set; }
+
+    /// <summary>Text of the list, also used by its items shown in Today and Backlog; null keeps the theme's.</summary>
+    public string? TextColor { get; set; }
+
+    /// <summary>Items can still be checked, but nothing can be added, changed or deleted, and the list cannot be deleted.</summary>
+    public bool Locked { get; set; }
+
+    public static bool IsBuiltIn(Guid id) => id == TodayId || id == BacklogId;
+}
+
+/// <summary>What happens at midnight to the items still unchecked in Today.</summary>
+public enum TodayAtMidnight
+{
+    /// <summary>They stay in Today.</summary>
+    Keep,
+
+    /// <summary>They go to Backlog (items of other lists lose their view in Today and get one in Backlog).</summary>
+    ToBacklog,
+}
+
+/// <summary>Settings of the Todo tab (#129). An optional field: older data reads as the defaults.</summary>
+public sealed class TodoSettings
+{
+    public TodayAtMidnight AtMidnight { get; set; } = TodayAtMidnight.Keep;
+
+    /// <summary>The last day the midnight change ran for (see <c>TodoLists.Rollover</c>); null before the first.</summary>
+    public DateOnly? LastDay { get; set; }
+}

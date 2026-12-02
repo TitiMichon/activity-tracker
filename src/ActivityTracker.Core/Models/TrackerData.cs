@@ -19,6 +19,12 @@ public sealed class TrackerData
 
     public List<TaskItem> Tasks { get; set; } = [];
 
+    /// <summary>
+    /// The to-do lists made by the user, in their order, and Today and Backlog once they have colors (#129).
+    /// An optional field: older apps ignore it.
+    /// </summary>
+    public List<TodoList> Lists { get; set; } = [];
+
     /// <summary>Groups of activities (an optional field: older apps ignore it).</summary>
     public List<ActivityGroup> Groups { get; set; } = [];
 
@@ -41,6 +47,9 @@ public sealed class TrackerSettings
 
     /// <summary>One reminder a day for the trackers with nothing logged (#103). An optional field: older data reads as off.</summary>
     public TrackerReminderSettings TrackerReminders { get; set; } = new();
+
+    /// <summary>The Todo tab's settings (#129). An optional field: older data reads as the defaults.</summary>
+    public TodoSettings Todo { get; set; } = new();
 }
 
 /// <summary>When the daily tracker reminder (#103) comes.</summary>

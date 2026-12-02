@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace ActivityTracker.Core.Models;
 
 /// <summary>
-/// Something to do once (repair the car, buy a present...). Without a planned day it waits in the backlog.
+/// Something to do once (repair the car, buy a present...): an item of a to-do list (#129), Today, Backlog or a list
+/// the user made.
 /// Named TaskItem so it never clashes with <see cref="System.Threading.Tasks.Task"/>.
 /// </summary>
 public sealed class TaskItem
@@ -18,10 +19,22 @@ public sealed class TaskItem
 
     public string? Notes { get; set; }
 
-    /// <summary>The day I intend to do it: puts the task in Today. Null keeps it in the backlog.</summary>
+    /// <summary>The list the item belongs to: <see cref="TodoList.TodayId"/>, <see cref="TodoList.BacklogId"/> (the default,
+    /// also for tasks saved before the lists) or a list the user made.</summary>
+    public Guid ListId { get; set; } = TodoList.BacklogId;
+
+    /// <summary>
+    /// For an item of a list the user made: also shown in Today or Backlog (<see cref="TodoList.TodayId"/> or
+    /// <see cref="TodoList.BacklogId"/>), the same item, so checking it there checks it in its list. Null: only in its list.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ViewIn { get; set; }
+
+    /// <summary>Before the lists (#129): the day planned for the task. Cleared when the lists came; no longer used.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateOnly? PlannedDay { get; set; }
 
-    /// <summary>Hard deadline: the task shows in Today on that day even if not planned, and is overdue after.</summary>
+    /// <summary>The item's date: it shows in Today from that day until it is checked, and is overdue after it.</summary>
     public DateOnly? DueDate { get; set; }
 
     /// <summary>Steps of the task (one level), in display order.</summary>
