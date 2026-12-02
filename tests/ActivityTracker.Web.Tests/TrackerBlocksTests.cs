@@ -168,7 +168,7 @@ public class TrackerBlocksTests : WebTestBase
         Assert.Empty(cut.Find("[data-testid=tracker-block-inactive]").QuerySelectorAll(".tb-grip"));
 
         // A drop (from app.js) moves the first block to the second place.
-        await cut.InvokeAsync(() => cut.Instance.MoveTracker(0, 1));
+        await cut.InvokeAsync(() => cut.Instance.Move(Tracker.Trackers()[0].Id.ToString(), 1));
 
         cut.WaitForAssertion(() => Assert.Equal(["Vitamins", "Water"], cut.FindAll("[data-testid=tracker-block] .tb-name").Select(n => n.TextContent)));
         Assert.Equal(["Vitamins", "Water"], Render<TrackerRow>().FindAll("[data-testid=tracker]").Select(t => t.TextContent.Contains("Water") ? "Water" : "Vitamins"));

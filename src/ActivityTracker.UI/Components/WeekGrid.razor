@@ -1,0 +1,64 @@
+@* The frame of a week view (Track #99, Activities #119): arrows between the weeks, the range, the days' initials, then
+   one row per item from ChildContent, given the seven days shown. Rows are .tw-row: a .tw-name, then seven .tw-sq. *@
+@inherits TrackerComponentBase
+
+<section class="card tracker-week" data-testid="@TestId">
+    <div class="tw-nav">
+        <button type="button" class="icon-btn" aria-label="Previous week" data-testid="@($"{TestId}-prev")" @onclick="() => Move(-7)"><NavIcon Name="prev" /></button>
+        <span class="tw-range" data-testid="@($"{TestId}-range")">@RangeText</span>
+        <button type="button" class="icon-btn" aria-label="Next week" data-testid="@($"{TestId}-next")" disabled="@(!Future && IsCurrentWeek)" @onclick="() => Move(7)"><NavIcon Name="next" /></button>
+    </div>
+    <div class="tw-grid" role="table" aria-label="@Label">
+        <div class="tw-row tw-head" role="row">
+            <span class="tw-name" role="columnheader"></span>
+            @foreach (var day in Days)
+            {
+                <span class="tw-dow @(day == Tracker.Today ? "today" : "")" role="columnheader" aria-label="@day.ToString("dddd d MMMM")">@day.ToString("ddd")[..1]</span>
+            }
+        </div>
+        @ChildContent(Days)
+    </div>
+</section>
+
+@code {
+    private DateOnly _date;
+
+    /// <summary>The section's test id, and the prefix of its arrows' and range's.</summary>
+    [Parameter, EditorRequired] public string TestId { get; set; } = "";
+
+    /// <summary>The table's accessible name, e.g. "Trackers this week".</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>The weeks to come can be shown (what is planned); otherwise the arrows stop at this week.</summary>
+    [Parameter] public bool Future { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment<IReadOnlyList<DateOnly>> ChildContent { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _date = Tracker.Today;
+    }
+
+    private IReadOnlyList<DateOnly> Days => TrackerWeek.Days(_date, Tracker.FirstDayOfWeek);
+
+    private bool IsCurrentWeek => Days[^1] >= Tracker.Today;
+
+    private void Move(int days)
+    {
+        if (days < 0 || Future || !IsCurrentWeek)
+        {
+            _date = _date.AddDays(days);
+        }
+    }
+
+    private string RangeText
+    {
+        get
+        {
+            var (first, last) = (Days[0], Days[^1]);
+            var text = first.Month == last.Month ? $"{first.Day} – {last:d MMM}" : $"{first:d MMM} – {last:d MMM}";
+            return last.Year == Tracker.Today.Year ? text : $"{text} {last.Year}";
+        }
+    }
+}

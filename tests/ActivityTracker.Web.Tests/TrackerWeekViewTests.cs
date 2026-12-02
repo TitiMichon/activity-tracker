@@ -130,17 +130,17 @@ public class TrackerWeekViewTests : WebTestBase
         var cut = Render<TrackPage>();
         Assert.Single(JSInterop.Invocations, i => i.Identifier == "tracker.trackSwipe");
 
-        cut.InvokeAsync(() => cut.Instance.Swipe(1)); // finger to the left: the stats come from the right
+        cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1)); // finger to the left: the stats come from the right
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-stats]")));
         Assert.Contains("from-right", cut.Find("[data-testid=track-view]").ClassName);
-        cut.InvokeAsync(() => cut.Instance.Swipe(1)); // nothing after the stats
+        cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1)); // nothing after the stats
         Assert.Equal(Nav.BaseUri + "track?view=stats", Nav.Uri);
 
-        cut.InvokeAsync(() => cut.Instance.Swipe(-1));
-        cut.InvokeAsync(() => cut.Instance.Swipe(-1));
+        cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(-1));
+        cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(-1));
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-blocks]")));
         Assert.Contains("from-left", cut.Find("[data-testid=track-view]").ClassName);
-        cut.InvokeAsync(() => cut.Instance.Swipe(-1)); // nothing before the blocks
+        cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(-1)); // nothing before the blocks
         Assert.Equal(Nav.BaseUri + "track?view=blocks", Nav.Uri);
     }
 }

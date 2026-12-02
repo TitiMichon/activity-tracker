@@ -14,7 +14,7 @@
         var value = Tracker.TrackerValueOn(t, Tracker.Today);
         var met = TrackerDisplay.GoalMet(t, value, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek);
         <div class="tb @(value.IsOver ? "over" : "") @(value.IsEmpty ? "empty" : "")" style="--c:@TrackerDisplay.Color(t, value)" @key="t.Id"
-             data-testid="tracker-block" @oncontextmenu="() => Open(t)" @oncontextmenu:preventDefault="true">
+             data-testid="tracker-block" data-sort-id="@t.Id" @oncontextmenu="() => Open(t)" @oncontextmenu:preventDefault="true">
             @* Dragged with a finger or the mouse (tracker.trackSort in app.js). *@
             <button type="button" class="tb-grip" aria-label="Move @t.Name" data-testid="tracker-block-grip"
                     @onkeydown="e => KeyMoveAsync(e, t, index)"><NavIcon Name="grip" /></button>
@@ -106,14 +106,13 @@
         }
     }
 
-    /// <summary>A block dropped somewhere else (from app.js): <paramref name="from"/> and <paramref name="to"/> are positions among the active trackers.</summary>
+    /// <summary>A block dropped somewhere else (from app.js): <paramref name="to"/> is its new position among the active trackers.</summary>
     [JSInvokable]
-    public async Task MoveTracker(int from, int to)
+    public async Task Move(string id, int to)
     {
-        var active = Active;
-        if (from >= 0 && from < active.Count)
+        if (Guid.TryParse(id, out var tracker))
         {
-            await Tracker.MoveTrackerAsync(active[from].Id, to);
+            await Tracker.MoveTrackerAsync(tracker, to);
         }
     }
 
