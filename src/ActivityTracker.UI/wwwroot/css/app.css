@@ -881,16 +881,17 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .tw-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .9rem; }
 .tw-dow { text-align: center; font-size: .75rem; font-weight: 600; color: var(--muted); }
 .tw-dow.today { color: var(--accent); }
+.tw-cell { display: block; min-width: 0; }
+/* A day of a tracker (#131): its color as strong as --p (0 to 100%), and --ct for the small check or cross on it. */
 .tw-sq {
-    --c: var(--accent); width: 100%; aspect-ratio: 1; border-radius: 5px; box-sizing: border-box;
-    display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; color: #fff;
+    --c: var(--accent); --p: 0%; width: 100%; aspect-ratio: 1; border-radius: 5px; box-sizing: border-box; padding: 0; border: 0;
+    display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: .75rem; font-weight: 700;
+    color: var(--ct, #fff); background: color-mix(in srgb, var(--c) var(--p), transparent); vertical-align: top;
 }
-.tw-sq.empty { border: 1.5px solid var(--border); }
-.tw-sq.full { background: var(--c); }
-.tw-sq.progress { background: color-mix(in srgb, var(--c) var(--p, 50%), transparent); }
-.tw-sq.under { background: #16a34a; }
-.tw-sq.at { background: #f97316; }
-.tw-sq.over { background: var(--danger); }
+button.tw-sq { cursor: pointer; touch-action: manipulation; }
+button.tw-sq:hover { box-shadow: inset 0 0 0 1.5px var(--text); }
+.tw-sq.empty { border: 1.5px solid var(--border); background: transparent; }
+.tw-mark { font-size: .7rem; line-height: 1; }
 .tw-sq.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
 
 /* Activities tab (#125): Heatmap · Stats · Objectives, a large centered switch, then one item per activity. */
@@ -926,10 +927,20 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
     display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; color: var(--muted);
 }
 .ts-month .hm-cell.l3, .ts-month .hm-cell.l4, .ts-month .hm-cell.over { color: #fff; }
+.ts-month button.hm-cell { cursor: pointer; font-family: inherit; touch-action: manipulation; }
+
+/* Track tab: the editor of a tracker's day (#131), a small sheet like the calendar's day panel. */
+.tracker-day-editor { display: flex; flex-direction: column; gap: .75rem; }
+.tracker-day-editor .modal-head { margin-bottom: 0; }
+.tde-row { padding-left: .7rem; user-select: auto; -webkit-user-select: auto; }
+.tde-levels { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.tde-level {
+    width: 2.6rem; height: 2.6rem; border-radius: 50%; padding: 0; cursor: pointer; font-size: 1.3rem; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation;
+    border: 2px solid var(--surface); background: var(--c); color: var(--text);
+}
+.tde-level.active { outline: 3px solid var(--text); outline-offset: 1px; }
 .ts-dow { text-align: center; font-size: .7rem; font-weight: 600; color: var(--muted); }
-.ts-weeks { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; max-width: 26rem; }
-.ts-weeks .hm-cell { width: auto; height: auto; aspect-ratio: 1; cursor: default; }
-.ts-weeks .hm-cell.future { opacity: .4; }
 .ts-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .ts-stat { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: .5rem .25rem; border-radius: var(--radius-sm); background: var(--surface-2); text-align: center; }
 .ts-stat .stat-value { overflow-wrap: anywhere; }

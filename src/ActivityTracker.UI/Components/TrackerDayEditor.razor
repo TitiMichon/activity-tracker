@@ -1,0 +1,119 @@
+@* The Track tab's editor of a tracker's day (#114, #131), opened by a tap on a square of the week view or a day of the
+   heatmap: a small sheet with the tracker's row for that day, like the calendar's day panel (#115). A check toggles,
+   a scale picks one of its levels (or clears the day), a quantity has − value +. It stays open to adjust, and closes by
+   its button, the backdrop or Escape. The caller only opens it on an editable day (CalendarTrackers.IsEditable). *@
+@inherits TrackerComponentBase
+@using System.Globalization
+
+<div class="modal-backdrop" @onclick="CloseAsync"></div>
+<section class="modal card tracker-day-editor" role="dialog" aria-modal="true" aria-labelledby="tracker-day-title" data-testid="tracker-day-editor"
+         data-date="@Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onkeydown="OnKeyDownAsync">
+    @{
+        var t = Activity;
+        var value = Tracker.TrackerValueOn(t, Date);
+    }
+    <div class="modal-head">
+        <h2 id="tracker-day-title">@Date.ToString("ddd d MMM")</h2>
+        <button type="button" class="icon-btn" aria-label="Close" data-testid="tracker-day-close" @onclick="CloseAsync"><NavIcon Name="close" /></button>
+    </div>
+
+    <div class="tb tde-row @(value.IsOver ? "over" : "") @(value.IsEmpty ? "empty" : "")" style="--c:@TrackerDisplay.Color(t, value)">
+        <span class="tb-head">
+            @if (!string.IsNullOrWhiteSpace(t.Icon))
+            {
+                <span class="tb-icon" aria-hidden="true">@t.Icon</span>
+            }
+            <span class="tb-name">@t.Name</span>
+            @if (value.GoalReached)
+            {
+                <span class="tb-met" aria-hidden="true">✓</span>
+            }
+        </span>
+        <div class="tb-controls">
+            @if (TrackerDisplay.IsToggle(t, value))
+            {
+                var done = !value.IsEmpty;
+                <button type="button" class="tb-btn tb-check @(done ? "done" : "")" aria-pressed="@(done ? "true" : "false")" aria-label="@t.Name done"
+                        data-testid="tracker-day-check" @onclick="() => StepAsync(+1, wrap: true)">✓</button>
+            }
+            else if (t.Kind == ActivityKind.Scale)
+            {
+                <button type="button" class="tb-btn" aria-label="Clear @t.Name" data-testid="tracker-day-clear"
+                        disabled="@value.IsEmpty" @onclick="() => PickAsync(null)"><NavIcon Name="close" /></button>
+            }
+            else
+            {
+                <button type="button" class="tb-btn" aria-label="Less @t.Name" data-testid="tracker-day-minus"
+                        disabled="@value.IsEmpty" @onclick="() => StepAsync(-1)"><span aria-hidden="true">−</span></button>
+                <span class="tb-value" aria-label="@Label(t, value)" role="status" data-testid="tracker-day-value">
+                    <span class="tb-total" aria-hidden="true">@Format(value.Total)</span>
+                    @if ((value.Goal ?? value.Limit) is { } target)
+                    {
+                        <span class="tb-target" aria-hidden="true">/@Format(target)</span>
+                    }
+                </span>
+                <button type="button" class="tb-btn" aria-label="More @t.Name" data-testid="tracker-day-plus"
+                        @onclick="() => StepAsync(+1)"><NavIcon Name="plus" /></button>
+            }
+        </div>
+    </div>
+
+    @if (t.Kind == ActivityKind.Scale)
+    {
+        <div class="tde-levels" role="group" aria-label="@($"{t.Name} level")">
+            @foreach (var (level, index) in t.Options.Select((o, i) => (o, i)))
+            {
+                var picked = value.Level?.Id == level.Id;
+                <button type="button" class="tde-level @(picked ? "active" : "")" style="--c:@(EntryAppearance.IsHexColor(level.Color) ? level.Color : t.Color)"
+                        aria-pressed="@(picked ? "true" : "false")" aria-label="@LevelName(level, index)" data-testid="tracker-day-level"
+                        @onclick="() => PickAsync(level.Id)">
+                    @if (!string.IsNullOrWhiteSpace(level.Icon))
+                    {
+                        <span aria-hidden="true">@level.Icon</span>
+                    }
+                </button>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>The tracker to edit.</summary>
+    [Parameter, EditorRequired] public Activity Activity { get; set; } = default!;
+
+    /// <summary>The day to edit: today or a past day within the tracker's "Retroactive" days.</summary>
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Task StepAsync(int direction, bool wrap = false) => Tracker.StepTrackerAsync(Activity.Id, direction, wrap, Date);
+
+    private Task PickAsync(string? optionId) => Tracker.SetTrackerLevelAsync(Activity.Id, optionId, Date);
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await CloseAsync();
+        }
+    }
+
+    /// <summary>The level's emoji and name, or its place ("level 2") when it has neither.</summary>
+    private static string LevelName(ActivityOption level, int index)
+    {
+        var name = $"{level.Icon} {level.Label}".Trim();
+        return name.Length == 0 ? $"level {index + 1}" : name;
+    }
+
+    private static string Label(Activity t, TrackerValue value) => value switch
+    {
+        { IsEmpty: true } => $"{t.Name}: nothing",
+        { Goal: { } goal } => $"{t.Name}: {Format(value.Total)} of {Format(goal)}",
+        { Limit: { } limit } => $"{t.Name}: {Format(value.Total)} of at most {Format(limit)}",
+        _ => $"{t.Name}: {Format(value.Total)}",
+    };
+
+    private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+}

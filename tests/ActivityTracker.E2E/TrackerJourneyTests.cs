@@ -218,20 +218,71 @@ public class TrackerJourneyTests(AppFixture app)
         await Expect(place.Locator(".ts-bar")).ToHaveTextAsync("1");
         Assert.True(await page.EvaluateAsync<bool>(@"() => {
             const [map, stats] = document.querySelectorAll('section.card');
-            return map.dataset.testid === 'tracker-stats' && stats.dataset.testid === 'tracker-stats-periods'
+            return map.dataset.testid === 'tracker-stats' && stats.dataset.testid === 'tracker-stats-summary'
                 && stats.getBoundingClientRect().top >= map.getBoundingClientRect().bottom;
         }"));
-        await page.GetByTestId("tracker-podium-week").ClickAsync();
-        await Expect(place).ToHaveCountAsync(1);
         await AssertFitsAsync(page);
-
-        await page.GetByTestId("tracker-stats-mode-weeks").ClickAsync();
-        await Expect(page.GetByTestId("tracker-stats-weeks").Locator(".hm-cell.l4")).ToHaveCountAsync(1);
-        await AssertFitsAsync(page);
+        await Expect(page.GetByTestId("tracker-stats-mode-weeks")).ToHaveCountAsync(0); // the month or the year only (#131)
 
         await page.GetByTestId("tracker-stats-mode-year").ClickAsync();
         await Expect(page.GetByTestId("heatmap")).ToBeVisibleAsync();
+        await Expect(place).ToHaveCountAsync(1); // the year's podium
         await AssertFitsAsync(page);
+    }
+
+    private static string DaysAgo(int days) => DateOnly.FromDateTime(DateTime.Today).AddDays(-days).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    [E2EFact]
+    public async Task A_past_day_is_edited_from_the_week_and_from_the_heatmap_on_a_small_phone()
+    {
+        var page = await app.NewPageAsync("track");
+        await page.SetViewportSizeAsync(320, 780);
+        await UseWideFontAsync(page);
+
+        // The week: yesterday's square (last week's, on the week's first day) opens its editor; a level colors it.
+        var mood = page.GetByTestId("tracker-week-row").Filter(new() { HasText = "Mood" });
+        await Expect(mood.GetByTestId("tracker-week-day")).ToHaveCountAsync(7);
+        var yesterday = mood.Locator($"[data-date='{DaysAgo(1)}']");
+        if (await yesterday.CountAsync() == 0)
+        {
+            await page.GetByTestId("tracker-week-prev").ClickAsync();
+        }
+
+        await Expect(yesterday).ToHaveAttributeAsync("data-state", "Empty");
+        await yesterday.ClickAsync();
+        var editor = page.GetByTestId("tracker-day-editor");
+        await Expect(editor).ToHaveAttributeAsync("data-date", DaysAgo(1));
+        await AssertFitsAsync(page);
+        await editor.GetByTestId("tracker-day-level").Nth(2).ClickAsync();
+        await Expect(editor.GetByTestId("tracker-day-level").Nth(2)).ToHaveAttributeAsync("aria-pressed", "true");
+        await editor.GetByTestId("tracker-day-close").ClickAsync();
+        await Expect(editor).ToHaveCountAsync(0);
+        await Expect(yesterday).ToHaveAttributeAsync("data-state", "Level");
+
+        // The heatmap: two days ago (last month's, early in a month), then its stats follow.
+        await page.GetByTestId("track-view-stats").ClickAsync();
+        var cell = page.GetByTestId("tracker-stats-month").Locator($"[data-date='{DaysAgo(2)}']");
+        await Expect(page.GetByTestId("tracker-stats-month")).ToBeVisibleAsync();
+        if (await cell.CountAsync() == 0)
+        {
+            await page.GetByTestId("tracker-stats-prev").ClickAsync();
+        }
+
+        await Expect(cell).ToHaveAttributeAsync("data-level", "0");
+        await cell.ClickAsync();
+        await Expect(editor).ToHaveAttributeAsync("data-date", DaysAgo(2));
+        await AssertFitsAsync(page);
+        await editor.GetByTestId("tracker-day-level").Nth(4).ClickAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(editor).ToHaveCountAsync(0);
+        await Expect(cell).ToHaveAttributeAsync("data-level", "4");
+        await Expect(page.GetByTestId("tracker-podium-place").First).ToBeVisibleAsync();
+        await AssertFitsAsync(page);
+
+        // Saved for that day, not today.
+        await page.ReloadAsync();
+        await page.GetByTestId("track-view-week").ClickAsync();
+        await Expect(page.GetByTestId("tracker-week-row").Filter(new() { HasText = "Mood" }).Locator(".today")).ToHaveAttributeAsync("data-state", "Empty");
     }
 
     /// <summary>A real finger (Chromium's touch input), as in the Android WebView.</summary>

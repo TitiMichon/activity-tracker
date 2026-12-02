@@ -4,6 +4,7 @@ using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
@@ -80,28 +81,38 @@ public class TrackerStatsViewTests : WebTestBase
     }
 
     [Fact]
-    public void Stats_per_week_month_and_lifetime_follow_the_kind()
+    public void The_stats_follow_the_month_or_the_year_shown()
     {
         var water = Water();
         Log(water, Today, 3);
         Log(water, Today.AddDays(-10), 2);
+        Log(water, new DateOnly(2026, 10, 20), 4);
+        Log(water, new DateOnly(2025, 12, 31), 1);
         var vitamins = AddTracker(Check("Vitamins"));
         Log(vitamins, Today);
-        var mood = AddTracker(ActivityTemplates.Create("mood", Today.AddDays(-30)));
-        Log(mood, Today, optionId: mood.Options[4].Id);
+        Log(vitamins, Today.AddDays(-1));
 
         var cut = Render<TrackerStatsView>();
-        Assert.Equal("3", cut.Find("[data-testid=tracker-stats-week] .stat-value").TextContent);
-        Assert.Equal("5", cut.Find("[data-testid=tracker-stats-month] .stat-value").TextContent);
-        Assert.Contains("glasses", cut.Find("[data-testid=tracker-stats-lifetime]").TextContent);
+        string Stat(string id) => cut.Find($"[data-testid=tracker-stats-{id}] .stat-value").TextContent;
+
+        // November: up to today, the 16th.
+        Assert.Equal("5", Stat("total"));
+        Assert.Contains("glasses", cut.Find("[data-testid=tracker-stats-total]").TextContent);
+        Assert.Equal("0.3", Stat("per-day")); // 5 over 16 days
+        Assert.Empty(cut.FindAll("[data-testid=tracker-stats-week]"));
+
+        cut.Find("[data-testid=tracker-stats-prev]").Click(); // October
+        Assert.Equal("4", Stat("total"));
+        cut.Find("[data-testid=tracker-stats-mode-year]").Click(); // 2026
+        Assert.Equal("9", Stat("total"));
+        cut.Find("[data-testid=tracker-stats-prev]").Click(); // 2025: logged before the start
+        Assert.Equal("1", Stat("total"));
 
         cut.FindAll("[data-testid=tracker-stats-pick]").Single(b => b.GetAttribute("aria-label") == "Vitamins").Click();
-        Assert.Equal("1/1", cut.Find("[data-testid=tracker-stats-week] .stat-value").TextContent); // Monday: one day so far
-        Assert.Equal("1/31", cut.Find("[data-testid=tracker-stats-lifetime] .stat-value").TextContent);
-
-        cut.FindAll("[data-testid=tracker-stats-pick]").Single(b => b.GetAttribute("aria-label") == "Mood").Click();
-        Assert.Empty(cut.FindAll(".ts-stat")); // a podium instead
-        Assert.NotNull(cut.Find("[data-testid=tracker-podium]"));
+        Assert.Equal("0/0", Stat("done")); // 2025: before the tracker
+        cut.Find("[data-testid=tracker-stats-mode-month]").Click(); // back to this month
+        Assert.Equal("2/16", Stat("done"));
+        Assert.Equal("13%", Stat("rate"));
     }
 
     [Fact]
@@ -111,13 +122,13 @@ public class TrackerStatsViewTests : WebTestBase
         var cut = Render<TrackerStatsView>();
 
         var cards = cut.FindAll("section.card");
-        Assert.Equal(["tracker-stats", "tracker-stats-periods"], cards.Select(c => c.GetAttribute("data-testid")));
+        Assert.Equal(["tracker-stats", "tracker-stats-summary"], cards.Select(c => c.GetAttribute("data-testid")));
         Assert.Empty(cards[0].QuerySelectorAll(".ts-stat"));
-        Assert.Equal(3, cards[1].QuerySelectorAll(".ts-stat").Length);
+        Assert.Equal(2, cards[1].QuerySelectorAll(".ts-stat").Length);
     }
 
     [Fact]
-    public void A_scale_has_a_podium_of_its_most_common_levels_for_the_period_chosen()
+    public void A_scale_has_a_podium_of_its_most_common_levels_of_the_period_shown()
     {
         var mood = AddTracker(ActivityTemplates.Create("mood", Today.AddDays(-30)));
         mood.Options[4].Label = "Great";
@@ -134,8 +145,8 @@ public class TrackerStatsViewTests : WebTestBase
 
         var cut = Render<TrackerStatsView>();
 
-        // The month by default: three places, in their level's color with a count that reads on it.
-        Assert.Equal("true", cut.Find("[data-testid=tracker-podium-month]").GetAttribute("aria-pressed"));
+        // The month shown: three places, in their level's color with a count that reads on it.
+        Assert.Empty(cut.FindAll("[data-testid=tracker-podium-month]")); // no period of its own
         var places = cut.FindAll("[data-testid=tracker-podium-place]");
         Assert.Equal(["1", "2", "3"], places.Select(p => p.GetAttribute("data-place")));
         Assert.Equal(["3", "2", "1"], places.Select(p => p.QuerySelector(".ts-bar")!.TextContent));
@@ -148,13 +159,11 @@ public class TrackerStatsViewTests : WebTestBase
         Assert.Empty(places[0].QuerySelectorAll(".ts-place-name")); // no name: the emoji alone, if any
         Assert.Equal("1st: level 2, 3 days", places[0].GetAttribute("aria-label"));
 
-        // This week: a single level, a single place.
-        cut.Find("[data-testid=tracker-podium-week]").Click();
-        var week = Assert.Single(cut.FindAll("[data-testid=tracker-podium-place]"));
-        Assert.Equal("1", week.QuerySelector(".ts-bar")!.TextContent);
-
-        cut.Find("[data-testid=tracker-podium-lifetime]").Click();
-        Assert.Equal(3, cut.FindAll("[data-testid=tracker-podium-place]").Count);
+        // October: nothing; the year: the same three places.
+        cut.Find("[data-testid=tracker-stats-prev]").Click();
+        Assert.NotNull(cut.Find("[data-testid=tracker-podium-empty]"));
+        cut.Find("[data-testid=tracker-stats-mode-year]").Click();
+        Assert.Equal(["3", "2", "1"], cut.FindAll("[data-testid=tracker-podium-place] .ts-bar").Select(b => b.TextContent));
     }
 
     [Fact]
@@ -169,23 +178,64 @@ public class TrackerStatsViewTests : WebTestBase
     }
 
     [Fact]
-    public void The_always_visible_switch_goes_to_the_weeks_or_the_days_of_the_year()
+    public void The_switch_offers_the_month_or_the_year_only()
     {
         var water = Water();
         Log(water, Today, 7);
         var cut = Render<TrackerStatsView>();
-        Assert.Empty(cut.FindAll("[data-testid=tracker-stats-settings]"));
         Assert.Contains("active", cut.Find("[data-testid=tracker-stats-mode-month]").ClassList);
-
-        cut.Find("[data-testid=tracker-stats-mode-weeks]").Click();
-        Assert.Equal("2026", cut.Find("[data-testid=tracker-stats-period]").TextContent);
-        Assert.Equal(52, cut.FindAll("[data-testid=tracker-stats-weeks] .hm-cell").Count);
-        Assert.Contains("Week of 16 Nov: 7 glasses a day on average", cut.Markup);
+        Assert.Equal(["month", "year"], cut.FindAll(".ts-modes button").Select(b => b.GetAttribute("data-testid")!["tracker-stats-mode-".Length..]));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-stats-weeks]"));
 
         cut.Find("[data-testid=tracker-stats-mode-year]").Click();
+        Assert.Equal("2026", cut.Find("[data-testid=tracker-stats-period]").TextContent);
         Assert.Equal(365, cut.FindAll("[data-testid=heatmap] .heatmap-cells .hm-cell:not(.out)").Count);
         cut.Find("[data-testid=tracker-stats-prev]").Click();
         Assert.Equal("2025", cut.Find("[data-testid=tracker-stats-period]").TextContent);
+    }
+
+    [Fact]
+    public void A_tap_on_a_day_of_the_month_edits_it_within_the_retroactive_days()
+    {
+        var water = Water();
+        water.EditableDays = 3;
+        Sync(Tracker.SaveActivityAsync(water));
+        var cut = Render<TrackerStatsView>();
+        AngleSharp.Dom.IElement Cell(DateOnly d) => cut.Find($"[data-testid=tracker-stats-month] [data-date='{d:yyyy-MM-dd}']");
+
+        // Today and three days back can be tapped; earlier days and days to come cannot.
+        Assert.Equal("button", Cell(Today.AddDays(-3)).TagName.ToLowerInvariant());
+        Assert.Equal("span", Cell(Today.AddDays(-4)).TagName.ToLowerInvariant());
+        Assert.Equal("span", Cell(Today.AddDays(1)).TagName.ToLowerInvariant());
+        Assert.Throws<MissingEventHandlerException>(() => Cell(Today.AddDays(-4)).Click());
+        Assert.Empty(cut.FindAll("[data-testid=tracker-day-editor]"));
+
+        Cell(Today.AddDays(-2)).Click();
+        Assert.Equal("2026-11-14", cut.Find("[data-testid=tracker-day-editor]").GetAttribute("data-date"));
+        cut.Find("[data-testid=tracker-day-plus]").Click();
+        Assert.Equal(1, Tracker.TrackerValueOn(water, Today.AddDays(-2)).Total);
+        Assert.Equal("Sat 14 Nov: 1 glasses", Cell(Today.AddDays(-2)).GetAttribute("aria-label"));
+        Assert.Equal("1", cut.Find("[data-testid=tracker-stats-total] .stat-value").TextContent); // the stats follow
+    }
+
+    [Fact]
+    public void A_tap_on_a_day_of_the_year_edits_it_only_when_it_can_still_be_changed()
+    {
+        var vitamins = AddTracker(Check("Vitamins"));
+        var cut = Render<TrackerStatsView>();
+        cut.Find("[data-testid=tracker-stats-mode-year]").Click();
+        AngleSharp.Dom.IElement Cell(string day) =>
+            cut.FindAll("[data-testid=heatmap] .heatmap-cells .hm-cell:not(.out)").Single(c => c.GetAttribute("aria-label")!.StartsWith(day));
+
+        Cell("Sun 1 Mar 2026").Click(); // too far back
+        Assert.Empty(cut.FindAll("[data-testid=tracker-day-editor]"));
+        Cell("Tue 17 Nov 2026").Click(); // to come
+        Assert.Empty(cut.FindAll("[data-testid=tracker-day-editor]"));
+
+        Cell("Sun 15 Nov 2026").Click();
+        cut.Find("[data-testid=tracker-day-check]").Click();
+        Assert.False(Tracker.TrackerValueOn(vitamins, Today.AddDays(-1)).IsEmpty);
+        Assert.Equal("1/31", cut.Find("[data-testid=tracker-stats-done] .stat-value").TextContent);
     }
 
     [Fact]
