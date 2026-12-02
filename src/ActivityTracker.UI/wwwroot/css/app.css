@@ -384,7 +384,7 @@ textarea.input { resize: vertical; }
 
 /* ---------- Day panel (#115) ---------- */
 /* A sheet over the calendar: from the bottom on phones (over the tabs), centered on wide screens. */
-.day-panel-backdrop { z-index: 35; }
+.modal-backdrop.day-panel-backdrop { z-index: 35; } /* under the panel; an entry editor's modal (40) still covers it */
 .day-panel {
     position: fixed; z-index: 36; left: 50%; top: 50%; transform: translate(-50%, -50%);
     width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto; overscroll-behavior: contain;
