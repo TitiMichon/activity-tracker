@@ -32,10 +32,16 @@ public sealed class Activity
 
     public ActivityKind Kind { get; set; } = ActivityKind.Check;
 
-    /// <summary>Unit for <see cref="ActivityKind.Quantity"/> activities (min, pages, km...).</summary>
+    /// <summary>
+    /// Unit for <see cref="ActivityKind.Quantity"/> activities (min, pages, km...). Not used by trackers since #110: they
+    /// count taps, and the tracker editor clears it.
+    /// </summary>
     public string? Unit { get; set; }
 
-    /// <summary>Value pre-filled when quick-adding a <see cref="ActivityKind.Quantity"/> entry.</summary>
+    /// <summary>
+    /// Value pre-filled when quick-adding a <see cref="ActivityKind.Quantity"/> entry. Not used by trackers since #110:
+    /// each tap adds 1 (older trackers with another step were rescaled, see <c>TrackerUpgrades.TrackerTapAddsOne</c>).
+    /// </summary>
     public double? DefaultValue { get; set; }
 
     /// <summary>Options for <see cref="ActivityKind.Scale"/> activities.</summary>
@@ -44,7 +50,10 @@ public sealed class Activity
     /// <summary>When the activity is expected to happen (periodicity).</summary>
     public Schedule Schedule { get; set; } = new();
 
-    /// <summary>Optional objective, e.g. "3 times a week" or "120 minutes a week".</summary>
+    /// <summary>
+    /// Optional objective, e.g. "3 times a week" or "120 minutes a week". Activities only since #110: the tracker editor
+    /// has no objective, and clears it when a tracker is saved.
+    /// </summary>
     public Goal? Goal { get; set; }
 
     /// <summary>First day the activity is tracked.</summary>
@@ -54,12 +63,16 @@ public sealed class Activity
     public DateOnly? Deadline { get; set; }
 
     /// <summary>
-    /// Archived activity, or inactive tracker (<see cref="IsTracker"/>): trackers have no archive, this flag is their
-    /// Active / Inactive switch. Either way it leaves Today and the plans, and keeps its entries.
+    /// Archived activity, or paused tracker (<see cref="IsTracker"/>): trackers have no archive, this flag is their
+    /// "Paused" switch (off by default). Either way it leaves Today and the plans, and keeps its entries; a paused tracker
+    /// shows faded at the end of the Track tab.
     /// </summary>
     public bool Archived { get; set; }
 
-    /// <summary>The <see cref="ActivityGroup"/> it belongs to (Health, Learning...); null when ungrouped.</summary>
+    /// <summary>
+    /// The <see cref="ActivityGroup"/> it belongs to (Health, Learning...); null when ungrouped. Activities only since
+    /// #110: trackers have no group, and the tracker editor clears it.
+    /// </summary>
     public Guid? GroupId { get; set; }
 
     /// <summary>Keeps the activity (entries and planned markers) off the calendar views.</summary>
@@ -84,6 +97,8 @@ public sealed class Activity
     /// <summary>
     /// Quantity trackers: amount to reach each day (e.g. 8 glasses). Once today's total reaches it, the tracker shows a
     /// check (see <c>TrackerValue.GoalReached</c>); the total can keep going up. Null: no daily goal.
+    /// A tracker has a goal or a <see cref="DailyLimit"/>, not both (#110): the editor shows the goal when an older
+    /// tracker has both, and saving it drops the limit.
     /// </summary>
     public double? DailyGoal { get; set; }
 
@@ -111,6 +126,16 @@ public sealed class Activity
     /// <see cref="Name"/> (false, the default since #109).
     /// </summary>
     public bool ShowIconOnToday { get; set; }
+
+    /// <summary>
+    /// Trackers: how many past days of this tracker can still be edited ("Retroactive", 30 by default), counted back from
+    /// today; 0 means only today. Editing a past day from the Track tab's week view comes with #114.
+    /// Older data reads with the default.
+    /// </summary>
+    public int EditableDays { get; set; } = DefaultEditableDays;
+
+    /// <summary>The default of <see cref="EditableDays"/>: a month back.</summary>
+    public const int DefaultEditableDays = 30;
 
     public ActivityOption? FindOption(string? optionId) =>
         optionId is null ? null : Options.FirstOrDefault(o => o.Id == optionId);

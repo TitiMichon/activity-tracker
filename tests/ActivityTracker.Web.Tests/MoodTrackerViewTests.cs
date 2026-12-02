@@ -103,6 +103,6 @@ public class MoodLevelViewTests : WebTestBase
         var icons = cut.FindAll("input[aria-label='Option icon']");
         Assert.Equal(5, icons.Count);
         Assert.All(icons, i => Assert.Equal("", i.GetAttribute("value") ?? ""));
-        Assert.Equal(ActivityTemplates.MoodLevels.Select(l => l.Color), cut.FindAll("input[aria-label='Option color']").Select(i => i.GetAttribute("value")));
+        Assert.Equal(ActivityTemplates.MoodLevels.Select(l => l.Color), cut.FindAll("[aria-label='Option color']").Select(i => i.GetAttribute("style")!.Replace("--c:", "")));
     }
 }

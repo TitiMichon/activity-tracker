@@ -107,7 +107,7 @@
                     <div class="option-edit" style="--c:@o.Color">
                         <input class="input icon-input" @bind="o.Icon" aria-label="Option icon" placeholder="Emoji" maxlength="8" />
                         <input class="input" @bind="o.Label" aria-label="Option label" placeholder="Label" />
-                        <input type="color" @bind="o.Color" aria-label="Option color" />
+                        <ColorWheel @bind-Value="o.Color" Label="Option color" />
                         <input class="input score" type="number" step="any" @bind="o.Score" aria-label="Option score" title="Score" />
                         <button type="button" class="icon-btn" aria-label="Remove option @o.Label" @onclick="() => _model.Options.Remove(o)"><NavIcon Name="close" /></button>
                     </div>

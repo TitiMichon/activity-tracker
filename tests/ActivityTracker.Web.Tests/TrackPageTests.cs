@@ -113,8 +113,8 @@ public class TrackPageTests : WebTestBase
 
         Nav.NavigateTo($"track/{mood.Id}");
         var editor = Render<TrackerEditorPage>(p => p.Add(x => x.Id, mood.Id));
-        Assert.True(editor.Find("[data-testid=tracker-active]").HasAttribute("checked"));
-        editor.Find("[data-testid=tracker-active]").Change(false);
+        Assert.False(editor.Find("[data-testid=tracker-paused]").HasAttribute("checked"));
+        editor.Find("[data-testid=tracker-paused]").Change(true);
         editor.Find("form").Submit();
 
         Assert.Equal(["Water"], Tracker.Trackers().Select(t => t.Name));

@@ -4,9 +4,7 @@
         <button type="button" class="swatch @(string.Equals(c, Value, StringComparison.OrdinalIgnoreCase) ? "selected" : "")"
                 style="--c:@c" title="@c" aria-label="Color @c" @onclick="() => SetAsync(c)"></button>
     }
-    <label class="swatch custom" title="Custom color">
-        <input type="color" value="@Value" aria-label="Custom color" @onchange="e => SetAsync(e.Value?.ToString() ?? Value)" />
-    </label>
+    <ColorWheel Value="@Value" ValueChanged="SetAsync" Label="Custom color" Class="swatch custom" />
 </div>
 
 @code {

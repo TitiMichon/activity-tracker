@@ -4,8 +4,9 @@
 @inject NavigationManager Nav
 @using ActivityTracker.Core.Persistence
 
-@* Notion-like and short: icon, name, color and type first; the amounts (Quantity) or levels (Scale) next; everything
-   else folded under Advanced. No helper text: placeholders and symbols say what a field is. *@
+@* Notion-like and short: icon, name, color and type first; the goal or limit (Quantity) or the levels (Scale) next;
+   everything else folded under Advanced, as switches. No helper text: placeholders and symbols say what a field is.
+   Trackers have no group, no objective, no unit and no step (#110): saving clears them, and each tap adds 1. *@
 
 <PageTitle>@(IsNew ? "New tracker" : _model?.Name) · Activity Tracker</PageTitle>
 
@@ -32,9 +33,7 @@
                    aria-label="Icon" autocomplete="off" data-testid="tracker-icon" />
             <input class="te-plain te-name" @bind="_model.Name" @bind:event="oninput" placeholder="Name" required
                    aria-label="Name" autocomplete="off" data-testid="tracker-name" />
-            <label class="te-color" style="--c:@_model.Color" title="Color">
-                <input type="color" @bind="_model.Color" aria-label="Color" data-testid="tracker-color" />
-            </label>
+            <ColorWheel @bind-Value="_model.Color" Label="Color" Class="te-color" TestId="tracker-color" />
         </div>
         <div class="segmented wide te-kind" role="group" aria-label="Type">
             @foreach (var (kind, text) in Kinds)
@@ -48,22 +47,14 @@
     @if (_model.Kind == ActivityKind.Quantity)
     {
         <section class="card te-block te-amounts" data-testid="tracker-amounts">
-            <label class="te-field">
-                <span class="te-sym" aria-hidden="true">#</span>
-                <input class="te-plain" @bind="_model.Unit" placeholder="Unit" aria-label="Unit" autocomplete="off" data-testid="tracker-unit" />
-            </label>
-            <label class="te-field">
-                <span class="te-sym" aria-hidden="true">+</span>
-                <input class="te-plain" type="number" step="any" min="0" @bind="_model.DefaultValue" placeholder="Step" aria-label="Step" data-testid="tracker-step" />
-            </label>
-            <label class="te-field">
-                <span class="te-sym goal" aria-hidden="true">✓</span>
-                <input class="te-plain" type="number" step="any" min="0" @bind="_model.DailyGoal" placeholder="Goal" aria-label="Daily goal" data-testid="tracker-goal" />
-            </label>
-            <label class="te-field">
-                <span class="te-sym limit" aria-hidden="true">✕</span>
-                <input class="te-plain" type="number" step="any" min="0" @bind="_model.DailyLimit" placeholder="Limit" aria-label="Daily limit" data-testid="tracker-limit" />
-            </label>
+            <div class="segmented te-target-kind" role="group" aria-label="Goal or limit">
+                <button type="button" class="@(_limitMode ? "" : "active")" aria-pressed="@(_limitMode ? "false" : "true")"
+                        data-testid="tracker-goal-mode" @onclick="() => _limitMode = false"><span class="te-sym goal" aria-hidden="true">✓</span> Goal</button>
+                <button type="button" class="@(_limitMode ? "active" : "")" aria-pressed="@(_limitMode ? "true" : "false")"
+                        data-testid="tracker-limit-mode" @onclick="() => _limitMode = true"><span class="te-sym limit" aria-hidden="true">✕</span> Limit</button>
+            </div>
+            <input class="te-plain te-amount" type="number" step="any" min="0" inputmode="decimal" @bind="_amount"
+                   placeholder="@(_limitMode ? "Limit" : "Goal")" aria-label="@(_limitMode ? "Daily limit" : "Daily goal")" data-testid="tracker-amount" />
         </section>
     }
     else if (_model.Kind == ActivityKind.Scale)
@@ -75,17 +66,21 @@
                     var o = _model.Options[i];
                     var n = i + 1;
                     <li class="te-level" style="--c:@o.Color" @key="o.Id" data-testid="tracker-level">
-                        <label class="te-color" title="Color">
-                            <input type="color" @bind="o.Color" aria-label="Level @n color" />
-                        </label>
-                        <input class="te-icon sm" @bind:get="o.Icon" @bind:set="v => o.Icon = EmojiText.LastSymbol(v)" @bind:event="oninput"
-                               placeholder=" " aria-label="Level @n icon" autocomplete="off" />
-                        <button type="button" class="icon-btn" aria-label="Remove level @n" @onclick="() => _model.Options.Remove(o)"><NavIcon Name="close" /></button>
+                        <div class="te-level-box">
+                            <input class="te-icon te-level-icon" @bind:get="o.Icon" @bind:set="v => o.Icon = EmojiText.LastSymbol(v)" @bind:event="oninput"
+                                   placeholder=" " aria-label="Level @n icon" autocomplete="off" />
+                            <ColorWheel @bind-Value="o.Color" Label="@($"Level {n} color")" Class="te-level-color" />
+                            <button type="button" class="te-level-remove" aria-label="Remove level @n" @onclick="() => _model.Options.Remove(o)"><NavIcon Name="close" /></button>
+                        </div>
+                        <input class="te-plain te-level-name" @bind="o.Label" @bind:event="oninput" placeholder="Name" aria-label="Level @n name"
+                               autocomplete="off" data-testid="tracker-level-name" />
                     </li>
                 }
+                <li class="te-level">
+                    <button type="button" class="te-level-box te-level-add" aria-label="Add a level" data-testid="tracker-add-level" @onclick="AddLevel"><NavIcon Name="plus" /></button>
+                </li>
             </ol>
             <div class="actions left">
-                <button type="button" class="btn ghost round" aria-label="Add a level" data-testid="tracker-add-level" @onclick="AddLevel"><NavIcon Name="plus" /></button>
                 <span class="spacer"></span>
                 @if (ActivityTemplates.IsMoodScale(_model.Options))
                 {
@@ -101,78 +96,30 @@
 
     <details class="card te-advanced" data-testid="tracker-advanced">
         <summary>Advanced</summary>
-        <div class="te-checks">
-            <label class="check">
-                <input type="checkbox" checked="@(!_model.Archived)" @onchange="@(e => _model.Archived = !(bool)(e.Value ?? true))" data-testid="tracker-active" />
-                Active
-            </label>
-            <label class="check">
-                <input type="checkbox" checked="@(!_model.HideFromCalendar)" @onchange="@(e => _model.HideFromCalendar = !(bool)(e.Value ?? true))" data-testid="tracker-show-calendar" />
-                Show in calendar
-            </label>
-            <label class="check">
-                <input type="checkbox" @bind="_model.CalendarBackground" data-testid="tracker-calendar-background" />
-                Calendar background
-            </label>
-            <label class="check">
-                <input type="checkbox" @bind="_model.ShowIconOnToday" data-testid="tracker-show-icon" />
-                Icon on Today
-            </label>
+        <div class="te-switches">
+            <Toggle @bind-Value="_model.Archived" TestId="tracker-paused">Paused</Toggle>
+            <Toggle Value="!_model.HideFromCalendar" ValueChanged="@((bool v) => _model.HideFromCalendar = !v)" TestId="tracker-show-calendar">Show in calendar</Toggle>
+            <Toggle @bind-Value="_model.CalendarBackground" TestId="tracker-calendar-background">
+                Use tracker color as calendar background
+                @if (OtherBackgroundTracker is { } other)
+                {
+                    <span class="muted" data-testid="tracker-calendar-background-now"> (now: @other.Name)</span>
+                }
+            </Toggle>
+            <Toggle @bind-Value="_model.ShowIconOnToday" TestId="tracker-show-icon">Show only icon on Today</Toggle>
             @if (_model.Kind == ActivityKind.Scale)
             {
-                <label class="check">
-                    <input type="checkbox" @bind="_model.UseScaleColors" data-testid="tracker-scale-colors" />
-                    Scale colors
-                </label>
+                <Toggle @bind-Value="_model.UseScaleColors" TestId="tracker-scale-colors">Scale colors</Toggle>
             }
-            <label class="check">
-                <input type="checkbox" @bind="_hasGoal" data-testid="tracker-has-goal" />
-                Objective
+            <label class="toggle-row">
+                <span class="toggle-text">Retroactive</span>
+                <span class="te-days">
+                    <input class="te-plain te-num" type="number" min="0" step="1" inputmode="numeric" @bind="_model.EditableDays"
+                           aria-label="Retroactive days" data-testid="tracker-editable-days" />
+                    <span class="muted">days</span>
+                </span>
             </label>
         </div>
-        @if (_hasGoal)
-        {
-            <div class="te-objective" data-testid="tracker-objective">
-                <select class="te-plain" @bind="_goal.Direction" aria-label="At least or at most" data-testid="goal-direction">
-                    <option value="@GoalDirection.AtLeast">at least</option>
-                    <option value="@GoalDirection.AtMost">at most</option>
-                </select>
-                <input class="te-plain te-num" type="number" min="0" step="any" @bind="_goal.Target" aria-label="Target" data-testid="goal-target" />
-                @if (_model.Kind == ActivityKind.Quantity)
-                {
-                    <select class="te-plain" @bind="_goal.Metric" aria-label="Measured as">
-                        <option value="@GoalMetric.Count">times</option>
-                        <option value="@GoalMetric.Sum">@(string.IsNullOrWhiteSpace(_model.Unit) ? "total" : _model.Unit)</option>
-                    </select>
-                }
-                else
-                {
-                    <span>times</span>
-                }
-                <span>a</span>
-                <select class="te-plain" @bind="_goal.Period" aria-label="Period" data-testid="goal-period">
-                    <option value="@GoalPeriod.Day">day</option>
-                    <option value="@GoalPeriod.Week">week</option>
-                    <option value="@GoalPeriod.Month">month</option>
-                    <option value="@GoalPeriod.Year">year</option>
-                </select>
-            </div>
-        }
-        <label class="te-field te-group">
-            <span class="te-sym" aria-hidden="true">🗂️</span>
-            <select class="te-plain" value="@GroupChoice" @onchange="OnGroupChanged" aria-label="Group" data-testid="tracker-group">
-                <option value="">No group</option>
-                @foreach (var g in Tracker.Groups)
-                {
-                    <option value="@g.Id">@g.Name</option>
-                }
-                <option value="@NewGroupValue">+ New group…</option>
-            </select>
-        </label>
-        @if (_creatingGroup)
-        {
-            <input class="te-plain" @bind="_newGroupName" @bind:event="oninput" placeholder="New group" aria-label="New group" data-testid="tracker-new-group" />
-        }
         @* Reminders (#103) go here. *@
     </details>
 
@@ -206,8 +153,12 @@
     ];
 
     private Activity? _model;
-    private Goal _goal = new();
-    private bool _hasGoal;
+
+    /// <summary>Quantity: the value is a daily limit (true) or a daily goal (false); a tracker has one or the other.</summary>
+    private bool _limitMode;
+
+    /// <summary>Quantity: the daily goal or limit typed, see <see cref="_limitMode"/>.</summary>
+    private double? _amount;
     private IReadOnlyList<string> _errors = [];
     private Guid? _loadedFor;
     private bool _redirecting;
@@ -220,13 +171,9 @@
     /// </summary>
     [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
 
-    /// <summary>The value of "+ New group…" in the group picker.</summary>
-    private const string NewGroupValue = "new";
-
-    private bool _creatingGroup;
-    private string _newGroupName = "";
-
-    private string GroupChoice => _creatingGroup ? NewGroupValue : _model?.GroupId is { } id && Tracker.GetGroup(id) is not null ? id.ToString() : "";
+    /// <summary>The other tracker that colors the calendar background now: turning it on here takes it over.</summary>
+    private Activity? OtherBackgroundTracker =>
+        Tracker.Trackers().FirstOrDefault(t => t.CalendarBackground && t.Id != _model?.Id);
 
     private string Back => From switch { "today" => "", "blocks" => "track?view=blocks", _ => "track" };
 
@@ -265,28 +212,16 @@
             };
         }
 
-        _creatingGroup = false;
-        _newGroupName = "";
-        _hasGoal = _model?.Goal is not null;
-        _goal = _model?.Goal ?? new Goal { Period = GoalPeriod.Week };
+        // An older tracker with both a goal and a limit shows its goal; saving keeps only what is shown.
+        _limitMode = _model?.DailyGoal is null && _model?.DailyLimit is not null;
+        _amount = _limitMode ? _model?.DailyLimit : _model?.DailyGoal;
     }
 
     private void SetIcon(string? value) => _model!.Icon = EmojiText.LastSymbol(value);
 
-    private void OnGroupChanged(ChangeEventArgs e)
-    {
-        var value = e.Value?.ToString();
-        _creatingGroup = value == NewGroupValue;
-        if (!_creatingGroup)
-        {
-            _model!.GroupId = Guid.TryParse(value, out var id) ? id : null;
-        }
-    }
-
     private void SetKind(ActivityKind kind)
     {
         _model!.Kind = kind;
-        _goal.Metric = kind == ActivityKind.Quantity ? GoalMetric.Sum : GoalMetric.Count;
         if (kind == ActivityKind.Scale && _model.Options.Count == 0)
         {
             ResetLevels();
@@ -307,40 +242,23 @@
     {
         var model = _model!;
         model.IsTracker = true;
-        if (_hasGoal && model.Kind != ActivityKind.Quantity)
-        {
-            _goal.Metric = GoalMetric.Count;
-        }
-
-        model.Goal = _hasGoal ? _goal : null;
+        model.GroupId = null; // trackers have no group, objective, unit nor step (#110)
+        model.Goal = null;
+        model.Unit = null;
+        model.DefaultValue = null;
         if (model.Kind != ActivityKind.Scale)
         {
             model.Options = [];
         }
 
-        if (model.Kind != ActivityKind.Quantity)
-        {
-            model.Unit = null;
-            model.DefaultValue = null;
-            model.DailyGoal = null;
-            model.DailyLimit = null;
-        }
+        var quantity = model.Kind == ActivityKind.Quantity;
+        model.DailyGoal = quantity && !_limitMode ? _amount : null;
+        model.DailyLimit = quantity && _limitMode ? _amount : null;
 
         _errors = ActivityValidator.Validate(model);
-        if (_creatingGroup && string.IsNullOrWhiteSpace(_newGroupName))
-        {
-            _errors = [.. _errors, "Name the new group, or pick another one."];
-        }
-
         if (_errors.Count > 0)
         {
             return;
-        }
-
-        if (_creatingGroup)
-        {
-            model.GroupId = (await Tracker.AddGroupAsync(_newGroupName)).Id;
-            _creatingGroup = false;
         }
 
         await Tracker.SaveActivityAsync(model);

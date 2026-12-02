@@ -15,11 +15,14 @@ public static class TrackerUpgrades
 
     public const string TodayIconAndName = "today-icon-and-name";
 
+    public const string TrackerTapAddsOne = "tracker-tap-adds-one";
+
     private static readonly (string Key, Action<TrackerData> Apply)[] All =
     [
         (MoodTracker, MoodTemplateToTracker),
         (TrackerDailyAmounts, DailyObjectiveToGoalOrLimit),
         (TodayIconAndName, IconAndNameOnToday),
+        (TrackerTapAddsOne, TapAddsOne),
     ];
 
     public static IReadOnlyList<string> Keys { get; } = All.Select(u => u.Key).ToList();
@@ -108,6 +111,36 @@ public static class TrackerUpgrades
         foreach (var activity in data.Activities)
         {
             activity.ShowIconOnToday = false;
+        }
+    }
+
+    /// <summary>
+    /// A Quantity tracker counts taps (#110): it has no unit and no step any more, each tap adds 1. A tracker that added
+    /// another step per tap (e.g. 250 ml) is counted in taps from now on: its past entries, its daily goal or limit and
+    /// an objective on its total are divided by the step, so every day keeps its place against the goal or the limit
+    /// (2000 ml of 2000 becomes 8 of 8). The unit and the step are then cleared. Activities are untouched.
+    /// </summary>
+    private static void TapAddsOne(TrackerData data)
+    {
+        foreach (var tracker in data.Activities.Where(a => a.IsTracker && a.Kind == ActivityKind.Quantity))
+        {
+            if (tracker.DefaultValue is double step and > 0 and not 1)
+            {
+                foreach (var entry in data.Entries.Where(e => e.ActivityId == tracker.Id && e.Value is not null))
+                {
+                    entry.Value /= step;
+                }
+
+                tracker.DailyGoal /= step;
+                tracker.DailyLimit /= step;
+                if (tracker.Goal is { Metric: GoalMetric.Sum } goal)
+                {
+                    goal.Target /= step;
+                }
+            }
+
+            tracker.DefaultValue = null;
+            tracker.Unit = null;
         }
     }
 

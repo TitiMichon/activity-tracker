@@ -1,0 +1,22 @@
+@* An on / off switch with its label on the left (#110). A real checkbox (role="switch") under the drawing, so it is
+   checked, unchecked and read like one. *@
+<label class="toggle-row">
+    <span class="toggle-text">@ChildContent</span>
+    <input type="checkbox" role="switch" class="toggle" checked="@Value" @onchange="OnChange" data-testid="@TestId" />
+</label>
+
+@code {
+    [Parameter] public bool Value { get; set; }
+
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? TestId { get; set; }
+
+    private Task OnChange(ChangeEventArgs e)
+    {
+        Value = e.Value is bool b ? b : bool.TryParse(e.Value?.ToString(), out var parsed) && parsed;
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

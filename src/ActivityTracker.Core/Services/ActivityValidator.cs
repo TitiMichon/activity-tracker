@@ -69,6 +69,11 @@ public static class ActivityValidator
             errors.Add("Limit cannot be negative.");
         }
 
+        if (activity.EditableDays < 0)
+        {
+            errors.Add("Retroactive days cannot be negative.");
+        }
+
         if (activity.Deadline is { } deadline && deadline < activity.StartDate)
         {
             errors.Add("Deadline must be on or after the start date.");
