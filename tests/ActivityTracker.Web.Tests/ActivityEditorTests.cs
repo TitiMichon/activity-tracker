@@ -17,8 +17,8 @@ public class ActivityEditorTests : WebTestBase
         var cut = Render<ActivityEditorPage>();
 
         cut.Find("[data-testid=activity-name]").Input("Guitar");
-        cut.FindAll(".segmented button").First(b => b.TextContent.Contains("Quantity")).Click();
         cut.Find("[data-testid=activity-unit]").Change("min");
+        cut.Find("[data-testid=activity-step]").Change("20");
         cut.Find("[aria-label='Icon 🎸']").Click();
         cut.Find("[aria-label='Color #8b5cf6']").Click();
         cut.Find("[data-testid=activity-frequency]").Change(nameof(Frequency.Weekly));
@@ -34,6 +34,7 @@ public class ActivityEditorTests : WebTestBase
         Assert.Equal("#8b5cf6", a.Color);
         Assert.Equal(ActivityKind.Quantity, a.Kind);
         Assert.Equal("min", a.Unit);
+        Assert.Equal(20, a.DefaultValue);
         Assert.Equal(Frequency.Weekly, a.Schedule.Frequency);
         Assert.Equal([DayOfWeek.Tuesday], a.Schedule.DaysOfWeek);
         Assert.Equal(new DateOnly(2026, 12, 31), a.Deadline);
@@ -55,17 +56,75 @@ public class ActivityEditorTests : WebTestBase
     }
 
     [Fact]
-    public void Scale_type_starts_with_mood_preset_options()
+    public void New_activities_are_quantities_of_30_min_with_no_kind_choice()
     {
         var cut = Render<ActivityEditorPage>();
-        cut.FindAll(".segmented button").First(b => b.TextContent.Contains("Scale")).Click();
-        Assert.Equal(5, cut.FindAll(".option-edit").Count);
 
-        cut.Find("[aria-label='Remove option Awful']").Click();
-        cut.Find("[data-testid=activity-name]").Input("Energy");
+        // Check and Scale are no longer offered (#132).
+        Assert.Empty(cut.FindAll(".segmented button"));
+        Assert.DoesNotContain("Scale", cut.Markup);
+        Assert.DoesNotContain("Done / not done", cut.Markup);
+        Assert.Equal("min", cut.Find("[data-testid=activity-unit]").GetAttribute("value"));
+        Assert.Equal("30", cut.Find("[data-testid=activity-step]").GetAttribute("value"));
+
+        cut.Find("[data-testid=activity-name]").Input("Piano");
         cut.Find("[data-testid=activity-form]").Submit();
 
-        Assert.Equal(4, Assert.Single(Tracker.Activities).Options.Count);
+        var a = Assert.Single(Tracker.Activities);
+        Assert.Equal((ActivityKind.Quantity, "min", 30d), (a.Kind, a.Unit, a.DefaultValue!.Value));
+    }
+
+    [Fact]
+    public void The_step_is_required()
+    {
+        var cut = Render<ActivityEditorPage>();
+        cut.Find("[data-testid=activity-name]").Input("Piano");
+
+        cut.Find("[data-testid=activity-step]").Change("");
+        cut.Find("[data-testid=activity-form]").Submit();
+        Assert.Contains("Step must be greater than 0", cut.Find("[data-testid=activity-errors]").TextContent);
+
+        cut.Find("[data-testid=activity-step]").Change("0");
+        cut.Find("[data-testid=activity-form]").Submit();
+        Assert.Empty(Tracker.Activities);
+    }
+
+    [Fact]
+    public void An_existing_check_activity_keeps_its_kind_read_only()
+    {
+        var sport = Add(Check("Sport"));
+        var cut = Render<ActivityEditorPage>(p => p.Add(x => x.Id, sport.Id));
+
+        Assert.Equal("✓ Done / not done", cut.Find("[data-testid=activity-kind]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=activity-step]"));
+        Assert.Empty(cut.FindAll(".segmented button"));
+
+        cut.Find("[data-testid=activity-name]").Input("Gym");
+        cut.Find("[data-testid=activity-form]").Submit();
+
+        var saved = Tracker.GetActivity(sport.Id)!;
+        Assert.Equal(("Gym", ActivityKind.Check), (saved.Name, saved.Kind));
+    }
+
+    [Fact]
+    public void An_existing_scale_activity_keeps_its_options_editor()
+    {
+        var energy = Add(new Activity
+        {
+            Name = "Energy", Kind = ActivityKind.Scale, StartDate = Today,
+            Options = [new ActivityOption { Label = "Low", Score = 1 }, new ActivityOption { Label = "High", Score = 2 }],
+        });
+        var cut = Render<ActivityEditorPage>(p => p.Add(x => x.Id, energy.Id));
+
+        Assert.Equal("☺ Scale / options", cut.Find("[data-testid=activity-kind]").TextContent);
+        Assert.Equal(2, cut.FindAll(".option-edit").Count);
+
+        cut.Find("[aria-label='Remove option Low']").Click();
+        cut.Find("[data-testid=activity-form]").Submit();
+
+        var saved = Tracker.GetActivity(energy.Id)!;
+        Assert.Equal(ActivityKind.Scale, saved.Kind);
+        Assert.Equal("High", Assert.Single(saved.Options).Label);
     }
 
     [Fact]
