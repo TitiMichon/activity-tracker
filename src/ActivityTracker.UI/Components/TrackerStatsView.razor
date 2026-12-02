@@ -1,7 +1,7 @@
-@* The Track tab's stats view (#100): a tracker picked by its icon (or color), its heatmap (the days of the month by
-   default; the settings icon offers the weeks of the year, averaged, or the days of the year) and its stats this week,
-   this month and over its lifetime: the total of a quantity, the most frequent and average level of a scale, the days
-   done of a check. *@
+@* The Track tab's stats view (#100): a tracker picked by its icon (or color) and its heatmap (the days of the month by
+   default; the settings icon offers the weeks of the year, averaged, or the days of the year). Its stats are in their
+   own card under it (#112): this week, this month and over its lifetime, the total of a quantity or the days done of a
+   check; for a scale, a podium of its three most common levels over the week, the month or its lifetime. *@
 @inherits TrackerComponentBase
 
 @if (Selected is not { } t)
@@ -84,34 +84,66 @@
             </div>
             break;
     }
+</section>
 
-    <div class="ts-stats" data-testid="tracker-stats-periods">
-        @foreach (var s in Tracker.TrackerStatsOf(t))
+<section class="card tracker-stats-card" data-testid="tracker-stats-periods" style="--c:@t.Color">
+    @if (t.Kind == ActivityKind.Scale)
+    {
+        <div class="segmented wide ts-podium-periods" role="group" aria-label="Period">
+            @foreach (var period in Enum.GetValues<StatsPeriod>())
+            {
+                <button type="button" class="@(_podium == period ? "active" : "")" aria-pressed="@(_podium == period ? "true" : "false")"
+                        data-testid="tracker-podium-@period.ToString().ToLowerInvariant()" @onclick="() => _podium = period">@PeriodName(period)</button>
+            }
+        </div>
+        var places = Tracker.TrackerPodium(t, _podium);
+        if (places.Count == 0)
         {
-            <div class="ts-stat" data-testid="tracker-stats-@s.Period.ToString().ToLowerInvariant()">
-                <span class="stat-label">@PeriodName(s.Period)</span>
-                @switch (t.Kind)
+            <p class="muted ts-podium-empty" data-testid="tracker-podium-empty">–</p>
+        }
+        else
+        {
+            <ol class="ts-podium" data-testid="tracker-podium">
+                @foreach (var p in places)
                 {
-                    case ActivityKind.Quantity:
-                        <span class="stat-value">@Format(s.Total)</span>
-                        <span class="stat-label">@(t.Unit ?? "")</span>
-                        break;
-                    case ActivityKind.Scale:
-                        <span class="stat-value ts-levels">
-                            @Level(s.Dominant)
-                            @if (s.AverageLevel is { } avg)
+                    var name = p.Level.Label.Trim();
+                    <li class="ts-place p@(p.Place)" data-testid="tracker-podium-place" data-place="@p.Place" aria-label="@PlaceText(t, p)">
+                        <span class="ts-place-head" aria-hidden="true">
+                            @if (!string.IsNullOrWhiteSpace(p.Level.Icon))
                             {
-                                <span class="ts-avg" title="Average">⌀ @Level(avg)</span>
+                                <span class="ts-place-icon">@p.Level.Icon</span>
+                            }
+                            @if (!string.IsNullOrEmpty(name))
+                            {
+                                <span class="ts-place-name">@name</span>
                             }
                         </span>
-                        break;
-                    default:
-                        <span class="stat-value">@s.DaysLogged<small>/@s.Days</small></span>
-                        break;
+                        <span class="ts-bar" style="--c:@p.Level.Color;--ct:@EntryAppearance.ContrastText(p.Level.Color)" aria-hidden="true">@p.Days</span>
+                    </li>
                 }
-            </div>
+            </ol>
         }
-    </div>
+    }
+    else
+    {
+        <div class="ts-stats">
+            @foreach (var s in Tracker.TrackerStatsOf(t))
+            {
+                <div class="ts-stat" data-testid="tracker-stats-@s.Period.ToString().ToLowerInvariant()">
+                    <span class="stat-label">@PeriodName(s.Period)</span>
+                    @if (t.Kind == ActivityKind.Quantity)
+                    {
+                        <span class="stat-value">@Format(s.Total)</span>
+                        <span class="stat-label">@(t.Unit ?? "")</span>
+                    }
+                    else
+                    {
+                        <span class="stat-value">@s.DaysLogged<small>/@s.Days</small></span>
+                    }
+                </div>
+            }
+        </div>
+    }
 </section>
 
 @code {
@@ -125,6 +157,7 @@
     private string _mode = MonthMode;
     private DateOnly _date;
     private bool _settings;
+    private StatsPeriod _podium = StatsPeriod.Month;
 
     protected override void OnInitialized()
     {
@@ -166,21 +199,13 @@
         _ => "All",
     };
 
-    private static RenderFragment Level(ActivityOption? option) => __builder =>
+    /// <summary>"1st: 😄 Great, 5 days" (the level's number when it has neither emoji nor name).</summary>
+    private static string PlaceText(Activity t, PodiumPlace p)
     {
-        if (option is null)
-        {
-            <span class="muted">–</span>
-        }
-        else if (string.IsNullOrWhiteSpace(option.Icon))
-        {
-            <span class="ts-dot" style="--c:@option.Color"></span>
-        }
-        else
-        {
-            <span>@option.Icon</span>
-        }
-    };
+        var place = p.Place switch { 1 => "1st", 2 => "2nd", _ => "3rd" };
+        var level = $"{p.Level.Icon} {p.Level.Label}".Trim();
+        return $"{place}: {(level.Length == 0 ? $"level {t.Options.IndexOf(p.Level) + 1}" : level)}, {p.Days} {(p.Days == 1 ? "day" : "days")}";
+    }
 
     private static string DayText(Activity t, HeatmapCell cell)
     {
