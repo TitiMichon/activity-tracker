@@ -241,7 +241,7 @@ textarea.input { resize: vertical; }
 .empty { text-align: center; }
 
 /* ---------- Lists ---------- */
-.entry-list, .planned-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.entry-list, .planned-list, .activity-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
 
 .entry-row {
     width: 100%; display: flex; align-items: center; gap: .75rem;
@@ -261,16 +261,25 @@ textarea.input { resize: vertical; }
 
 .inactive-trackers { margin-top: .75rem; }
 
-/* ---------- Groups ---------- */
-.group-caret { display: inline-flex; color: var(--muted); }
-.group-caret .nav-icon { width: 18px; height: 18px; }
-.group-name { font-size: 1.05rem; }
-.group-list { list-style: none; margin: 0 0 .75rem; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
-.group-item { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .5rem; min-height: 40px; }
-.group-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.group-item-actions { display: flex; gap: .25rem; }
-.group-item .todo-add { flex: 1; flex-wrap: wrap; margin-bottom: 0; }
-.group-item .todo-add .input { flex: 1 1 10rem; width: auto; }
+/* ---------- Activities tab: the list (v1.6.0, #124) ---------- */
+.activity-list-page { display: flex; flex-direction: column; gap: .75rem; }
+.activity-row { display: flex; align-items: center; gap: .85rem; padding: .75rem .25rem .75rem 1rem; }
+.activity-row.archived { opacity: .55; padding-right: 1rem; }
+.activity-info { display: flex; flex-direction: column; flex: 1; min-width: 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.activity-info .muted { font-size: .85rem; }
+.activity-row .tb-grip { margin: -.75rem 0; }
+.sorting .activity-row { transition: transform .15s ease; }
+.sorting .activity-row.dragging { transition: none; z-index: 2; box-shadow: var(--shadow); }
+/* The block with a dotted border under the list: a new activity, blank or from a template. */
+.activity-add { display: flex; flex-direction: column; gap: .65rem; padding: .75rem 1rem; border: 2px dashed var(--border); border-radius: var(--radius); }
+.activity-add-new { display: flex; align-items: center; gap: .85rem; color: var(--muted); font-weight: 600; text-decoration: none; }
+.activity-add-new:hover { color: var(--accent); }
+.activity-add-icon {
+    width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; border: 2px dashed currentColor;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.activity-add-icon .nav-icon { width: 22px; height: 22px; }
+.activity-add:has(.activity-add-new:hover) { border-color: var(--accent); }
 
 /* ---------- Goals ---------- */
 .goal { margin-bottom: .9rem; }
@@ -447,7 +456,9 @@ textarea.input { resize: vertical; }
 .week-hour .heatmap-legend { max-width: 46rem; }
 .wh-untimed { font-size: .75rem; margin: .5rem 0 0; }
 
-/* ---------- Forms: color and icon pickers (the entry editor's custom look) ---------- */
+/* ---------- Forms: activity editor (v1.6.0, #124) ---------- */
+.activity-form { display: flex; flex-direction: column; gap: 1rem; }
+
 .color-picker { display: flex; flex-wrap: wrap; gap: .4rem; }
 .swatch {
     width: 32px; height: 32px; border-radius: 999px; border: 2px solid transparent;
@@ -463,9 +474,18 @@ textarea.input { resize: vertical; }
 .icon-choice:hover { background: var(--surface-2); }
 .icon-choice.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
+.options-editor { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .5rem; }
+.option-edit { display: flex; align-items: center; gap: .4rem; padding: .35rem; border-radius: var(--radius-sm); border-left: 4px solid var(--c); background: var(--surface-2); }
+.option-edit .icon-input { width: 56px; font-size: 1.1rem; }
+.option-edit .icon-input::placeholder { font-size: .7rem; }
+.option-edit .score { width: 70px; }
+.option-edit input[type=color] { width: 40px; height: 36px; border: none; background: none; padding: 0; cursor: pointer; }
+
 .day-toggles { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .85rem; }
 .day-toggle { width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .day-toggle.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+.goal-row { margin-top: .75rem; }
 
 /* ---------- Modal ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 45%); z-index: 40; }
@@ -522,6 +542,8 @@ textarea.input { resize: vertical; }
 .badge-wrap { position: relative; display: inline-flex; }
 .badge-count { position: absolute; right: -5px; bottom: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--text); color: var(--bg); font-size: .6rem; font-weight: 700; line-height: 14px; text-align: center; }
 .qa-tile.partial { border-color: color-mix(in srgb, var(--c) 45%, var(--border)); }
+.reminder-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; min-height: 2.5rem; }
+.reminder-row .input { width: auto; }
 
 /* ---------- Today: one list for the day ---------- */
 .today-layout { display: grid; gap: 1rem; align-items: start; }
@@ -723,25 +745,6 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .te-days { display: inline-flex; align-items: baseline; gap: .3rem; flex-shrink: 0; }
 .te-num { width: 3.5rem; text-align: right; }
 
-/* ---------- Activity editor (#120): the tracker editor's look, plus the schedule and the activity's extras ---------- */
-.activity-editor { display: flex; flex-direction: column; gap: 1rem; }
-.ae-quantity { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.ae-unit { flex: 1 1 6rem; font-size: 1.1rem; font-weight: 600; }
-.ae-default { flex: 0 1 8rem; }
-.ae-plan { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .9rem; min-width: 0; }
-.ae-frequency { font-weight: 600; max-width: 100%; }
-.ae-times .te-num { width: 2.75rem; }
-.ae-days {
-    display: grid; grid-template-columns: repeat(7, minmax(0, 2.6rem)); gap: .3rem; margin: .65rem 0 0;
-}
-.ae-days .day-toggle { width: 100%; height: auto; aspect-ratio: 1; padding: 0; font-size: .8rem; }
-.ae-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; min-width: 0; padding: 0 0 .45rem; }
-.ae-sub .te-plain { min-width: 0; max-width: 100%; }
-.ae-date { flex-shrink: 1; max-width: 60%; }
-.ae-group { min-width: 0; max-width: 60%; text-overflow: ellipsis; }
-.ae-wide { width: 100%; }
-.ae-description { margin-top: .4rem; }
-
 /* ---------- Switch (#110): a checkbox drawn as a sliding knob ---------- */
 .toggle-row {
     display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0;
@@ -871,22 +874,6 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .tw-sq.at { background: #f97316; }
 .tw-sq.over { background: var(--danger); }
 .tw-sq.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
-
-/* Activities tab (#119): the week's squares of a planned activity. */
-a.tw-name { color: inherit; text-decoration: none; }
-.tw-sq.none { background: var(--surface-2); }
-.tw-sq.missed { border: 2px solid var(--c); }
-.tw-sq.planned { border: 1.5px solid color-mix(in srgb, var(--c) 35%, transparent); }
-
-/* Activities tab (#119): the list's blocks, in the Track tab's style, with a small header per group. */
-.activity-blocks { display: flex; flex-direction: column; gap: .5rem; }
-.ab-link { flex: 1; align-self: stretch; display: flex; align-items: center; gap: .4rem; min-width: 0; color: inherit; text-decoration: none; }
-.ab-next { flex-shrink: 0; font-size: .8rem; font-weight: 600; color: var(--muted); }
-.ab-group {
-    display: flex; align-items: center; gap: .35rem; padding: .35rem 0 0; border: 0; background: none; cursor: pointer;
-    color: var(--text); font: inherit; font-weight: 700; text-align: left; min-width: 0;
-}
-.ab-group .group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Activities tab (#119): the stats' picker, with the heatmap's options behind the settings icon. */
 .hm-head { display: flex; align-items: flex-start; gap: .35rem; margin-bottom: .75rem; }

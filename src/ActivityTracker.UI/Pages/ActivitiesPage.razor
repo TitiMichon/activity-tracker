@@ -1,20 +1,17 @@
 @page "/activities"
-@* The Activities tab (#119), like the Track tab: the activities as blocks to reorder, their week (the default) or their
-   heatmap and stats, in that order, switched by icons or a swipe (ViewSwitch). No helper text, no templates. *@
+@* The Activities tab (#124): the list of activities (the default), then their heatmap and stats, switched by icons or a
+   swipe (ViewSwitch), as in the Track tab. *@
 
 <PageTitle>Activities · Activity Tracker</PageTitle>
 
-<ViewSwitch Title="Activities" TestId="activities" Views="Views" Current="@ViewParam">
+<ViewSwitch Title="Activities" TestId="activities" Views="Views" Default="@ListView" Current="@ViewParam">
     @switch (context)
     {
-        case ListView:
-            <ActivityBlocks />
-            break;
         case ViewSwitch.StatsView:
             <HeatmapView ActivityParam="@ActivityParam" RangeParam="@RangeParam" SeparateParam="@SeparateParam" GridParam="@GridParam" />
             break;
         default:
-            <ActivityWeekView />
+            <ActivityList />
             break;
     }
 </ViewSwitch>
@@ -22,10 +19,10 @@
 @code {
     private const string ListView = "list";
 
-    /// <summary>Left to right, as the swipes go: the list, the week (the default), the stats.</summary>
-    private static readonly (string Key, string Label)[] Views = [(ListView, "Activities"), (ViewSwitch.WeekView, "Week"), (ViewSwitch.StatsView, "Stats")];
+    /// <summary>Left to right, as the swipes go: the list (the default), the stats.</summary>
+    private static readonly (string Key, string Label)[] Views = [(ListView, "Activities"), (ViewSwitch.StatsView, "Stats")];
 
-    /// <summary>"list" or "stats" for those views; the week otherwise.</summary>
+    /// <summary>"stats" for the stats; the list otherwise.</summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
 
     /// <summary>The stats' activity: its id, "all", "tasks" or "group-&lt;id&gt;"; the first activity when absent.</summary>

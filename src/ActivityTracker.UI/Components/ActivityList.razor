@@ -1,0 +1,143 @@
+@* The Activities tab's list (#124): the v1.6.0 rows (badge, name, kind · schedule · objective…), without groups. The grip
+   of an active activity drags it (tracker.trackSort in app.js; the arrow keys move it too), and the order shows wherever
+   activities are listed. Under them, a block with a dotted border makes a new activity, blank or from a template; then
+   the archived activities, faded. *@
+@inherits TrackerComponentBase
+@implements IAsyncDisposable
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<div class="activity-list-page" @ref="_list">
+    @if (Active.Count > 0)
+    {
+        <ul class="activity-list" data-testid="activity-list">
+            @foreach (var (a, index) in Active.Select((a, i) => (a, i)))
+            {
+                <li class="card activity-row" @key="a.Id" data-sort-id="@a.Id" data-testid="activity-row">
+                    <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="lg" />
+                    <a class="activity-info" href="@ActivityLinks.Editor(a)">
+                        <strong>@a.Name</strong>
+                        <span class="muted">@Summary(a)</span>
+                    </a>
+                    @* Dragged with a finger or the mouse (tracker.trackSort in app.js). *@
+                    <button type="button" class="tb-grip" aria-label="Move @a.Name" data-testid="activity-grip"
+                            @onkeydown="e => KeyMoveAsync(e, a, index)"><NavIcon Name="grip" /></button>
+                </li>
+            }
+        </ul>
+    }
+
+    <section class="activity-add" data-testid="activity-add">
+        <a class="activity-add-new" href="activities/new" data-testid="activity-new">
+            <span class="activity-add-icon" aria-hidden="true"><NavIcon Name="plus" /></span>
+            New activity
+        </a>
+        <div class="chips" role="group" aria-label="Templates">
+            @foreach (var (key, create) in ActivityTemplates.All.Where(t => !ActivityTemplates.TrackerKeys.Contains(t.Key)))
+            {
+                var sample = create(Tracker.Today);
+                <button type="button" class="chip" style="--c:@sample.Color" data-testid="template-@key" @onclick="() => AddTemplateAsync(key)">
+                    @sample.Icon @sample.Name
+                </button>
+            }
+        </div>
+    </section>
+
+    @if (Archived.Count > 0)
+    {
+        <ul class="activity-list" data-testid="activity-list-archived">
+            @foreach (var a in Archived)
+            {
+                <li class="card activity-row archived" @key="a.Id" data-testid="activity-row-archived">
+                    <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="lg" />
+                    <a class="activity-info" href="@ActivityLinks.Editor(a)">
+                        <strong>@a.Name</strong>
+                        <span class="muted">@Summary(a)</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private ElementReference _list;
+    private DotNetObjectReference<ActivityList>? _self;
+    private IJSObjectReference? _sort;
+
+    /// <summary>The planned activities (trackers have their own tab), active ones in the user's order.</summary>
+    private List<Activity> Active => Tracker.Activities.Where(a => !a.IsTracker && !a.Archived).ToList();
+
+    private List<Activity> Archived => Tracker.Activities.Where(a => !a.IsTracker && a.Archived).ToList();
+
+    private static string KindText(Activity a) => a.Kind switch
+    {
+        ActivityKind.Quantity => $"Quantity ({a.Unit})",
+        ActivityKind.Scale => $"Scale ({a.Options.Count} options)",
+        _ => "Check",
+    };
+
+    private string Summary(Activity a) => string.Join(" · ", new[]
+    {
+        KindText(a),
+        ScheduleCalculator.Describe(a.Schedule),
+        a.Goal is null ? null : $"🎯 {GoalCalculator.Describe(a)}",
+        a.Deadline is { } d ? $"⏳ {d:d MMM yyyy}" : null,
+        Roadmap.Text(Tracker.Tasks, a.Id) is { } roadmap ? $"🗺️ {roadmap}" : null,
+        a.Archived ? "archived" : null,
+    }.Where(p => p is not null));
+
+    private async Task AddTemplateAsync(string key)
+    {
+        var activity = ActivityTemplates.Create(key, Tracker.Today);
+        await Tracker.SaveActivityAsync(activity);
+        Nav.NavigateTo(ActivityLinks.Editor(activity));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _sort = await JS.InvokeAsync<IJSObjectReference?>("tracker.trackSort", _list, _self);
+        }
+    }
+
+    /// <summary>A row dropped somewhere else (from app.js): <paramref name="to"/> is its new position among the active activities.</summary>
+    [JSInvokable]
+    public async Task Move(string id, int to)
+    {
+        if (Guid.TryParse(id, out var activity))
+        {
+            await Tracker.MoveActivityToAsync(activity, to);
+        }
+    }
+
+    private async Task KeyMoveAsync(KeyboardEventArgs e, Activity a, int index)
+    {
+        var step = e.Key switch { "ArrowUp" => -1, "ArrowDown" => 1, _ => 0 };
+        if (step != 0 && index + step >= 0)
+        {
+            await Tracker.MoveActivityToAsync(a.Id, index + step);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose(); // the renderer calls only this one
+        try
+        {
+            if (_sort is not null)
+            {
+                await _sort.InvokeVoidAsync("dispose");
+                await _sort.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone: nothing to clean up.
+        }
+
+        _self?.Dispose();
+    }
+}

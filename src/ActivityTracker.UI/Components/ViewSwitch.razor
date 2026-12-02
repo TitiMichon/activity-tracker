@@ -1,6 +1,7 @@
-@* The three views of the Track tab (#111) and the Activities tab (#119): a list, the week (the default, in the middle)
-   and the stats. A small switch of icons picks one, a horizontal swipe moves to the next one (tracker.trackSwipe in
-   app.js) and the view slides in from that side. The view is in the "view" query value (none for the week). *@
+@* The views of the Track tab (#111: a list, the week, the default, in the middle, and the stats) and of the Activities
+   tab (#124: the list, the default, and the stats). A small switch of icons picks one, a horizontal swipe moves to the
+   next one (tracker.trackSwipe in app.js) and the view slides in from that side. The view is in the "view" query value
+   (none for the default one). *@
 @implements IAsyncDisposable
 @inject NavigationManager Nav
 @inject IJSRuntime JS
@@ -25,7 +26,7 @@
 </div>
 
 @code {
-    /// <summary>The key of the week view, the default.</summary>
+    /// <summary>The key of the week view, the default one unless <see cref="Default"/> says otherwise.</summary>
     public const string WeekView = "week";
 
     /// <summary>The key of the stats view.</summary>
@@ -43,8 +44,11 @@
     /// <summary>Prefix of the test ids: "track" gives track-view and track-view-week.</summary>
     [Parameter, EditorRequired] public string TestId { get; set; } = "";
 
-    /// <summary>Left to right, as the swipes go: the list, <see cref="WeekView"/> and <see cref="StatsView"/>.</summary>
+    /// <summary>Left to right, as the swipes go, e.g. the list, <see cref="WeekView"/> and <see cref="StatsView"/>.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<(string Key, string Label)> Views { get; set; } = [];
+
+    /// <summary>The view shown without a "view" query value: <see cref="WeekView"/> unless said otherwise.</summary>
+    [Parameter] public string Default { get; set; } = WeekView;
 
     /// <summary>The page's "view" query value.</summary>
     [Parameter] public string? Current { get; set; }
@@ -52,7 +56,7 @@
     /// <summary>Renders the view of the key given.</summary>
     [Parameter, EditorRequired] public RenderFragment<string> ChildContent { get; set; } = default!;
 
-    private string View => Views.Any(v => v.Key == Current) ? Current! : WeekView;
+    private string View => Views.Any(v => v.Key == Current) ? Current! : Default;
 
     private void Show(string key)
     {
@@ -60,7 +64,7 @@
         Go(key);
     }
 
-    private void Go(string key) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("view", key == WeekView ? null : key), replace: true);
+    private void Go(string key) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("view", key == Default ? null : key), replace: true);
 
     /// <summary>A horizontal swipe (from app.js): +1 to the view on the right (finger to the left), -1 to the one on the left.</summary>
     [JSInvokable]
