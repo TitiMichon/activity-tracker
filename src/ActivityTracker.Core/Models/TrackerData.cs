@@ -27,6 +27,12 @@ public sealed class TrackerData
     /// An optional field: older apps ignore it, and data without it gets every upgrade once.
     /// </summary>
     public List<string> Upgrades { get; set; } = [];
+
+    /// <summary>
+    /// A note per day, written in the calendar's day panel (#115): it belongs to the day, not to an activity or a tracker.
+    /// An optional field: older apps ignore it. Saved as <c>"notes": { "2026-11-16": "…" }</c>.
+    /// </summary>
+    public Dictionary<DateOnly, string> Notes { get; set; } = new();
 }
 
 public sealed class TrackerSettings

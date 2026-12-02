@@ -43,6 +43,22 @@ public static class CalendarTrackers
         return new CalendarMark(color, Math.Round(strength, 2), text);
     }
 
+    /// <summary>
+    /// The value in a tracker's placeholder of the week view (#115), for a check or a quantity: "✓" for a check done once,
+    /// else the day's number ("3", "1.5"); empty when nothing is logged. A scale shows its level instead.
+    /// </summary>
+    public static string ChipText(Activity tracker, TrackerValue value) =>
+        value.IsEmpty || tracker.Kind == ActivityKind.Scale ? ""
+        : tracker.Kind == ActivityKind.Check && value.Total <= 1 ? "✓"
+        : Format(value.Total);
+
+    /// <summary>
+    /// A tracker can be changed on <paramref name="day"/> from the calendar's day panel: not in the future, and no further
+    /// back than its <see cref="Activity.EditableDays"/> ("Retroactive").
+    /// </summary>
+    public static bool IsEditable(Activity tracker, DateOnly day, DateOnly today) =>
+        day <= today && day >= today.AddDays(-Math.Max(0, tracker.EditableDays));
+
     private static string ColorOf(Activity tracker, TrackerValue value) =>
         tracker.UseScaleColors && value.Level is { } level && EntryAppearance.IsHexColor(level.Color) ? level.Color : tracker.Color;
 

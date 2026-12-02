@@ -5,7 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **A note for each day**: the calendar's day panel has a note for the day (not tied to an activity or a tracker). Days with a note show a small note icon in the week and the month. Notes are part of backups and imports (#115).
+
 ### Changed
+
+- **Calendar rework**: the Calendar has **Week** and **Month** (and Heatmap); the Day view is gone. In the **week**, every tracker is the same placeholder under the day's activities, outlined in its color, with its icon (or its name) and the day's value (the level's emoji, a check or the number); a tap on a day opens its **day panel**; "Today" is now "This week" (and "This month"), and the filter lists activities only. In the **month**, the trackers' dots sit at the bottom of each day, under the activities, on days they were logged; a **tap** selects a day and shows its summary under the month (activities, trackers, note; today by default), and a **long press** opens its day panel. The **day panel** slides up over the calendar: the day's activities as large blocks (a tap edits a done one, logs a planned one; + logs another), then its trackers as rows like in the Track tab (changeable within their retroactive days), then the note. The back button closes it (#115).
 
 - **Icon and name under the tracker circles on Today**: each tracker shows its icon (if it has one) and its name on one line under its circle, the name cut short with "…" when it is too long. "Icon on Today" in the tracker editor now shows only the icon; it is off for every tracker, so they all show both (#109).
 - **The Track tab opens on the week**: the views are, from left to right, the trackers, the week (the default) and the stats; a horizontal swipe moves to the next one, and the small switch still works. The trackers are full-width rows: arrows change a scale's level, + and − a quantity, and a check tracker keeps its button. Drag a tracker by its grip (⋮⋮) to reorder them; Today follows the same order. A long press still opens the editor, and saving goes back to the trackers (#111).

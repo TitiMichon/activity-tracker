@@ -107,13 +107,13 @@
         _ => "",
     };
 
-    /// <summary>The calendar's day view shows entries: a day of tasks has nothing to open there.</summary>
+    /// <summary>The calendar's day panel (#115) shows entries: a day of tasks has nothing to open there.</summary>
     private void OpenDay(DateOnly date)
     {
         if (!Tasks)
         {
             var filter = Activity?.Id.ToString() ?? (Group is { } g ? ActivityGroups.Key(g.Id) : null);
-            Nav.NavigateTo($"calendar?view=day&date={date:yyyy-MM-dd}" + (filter is null ? "" : $"&activity={filter}"));
+            Nav.NavigateTo($"calendar?view=month&date={date:yyyy-MM-dd}&day={date:yyyy-MM-dd}" + (filter is null ? "" : $"&activity={filter}"));
         }
     }
 }

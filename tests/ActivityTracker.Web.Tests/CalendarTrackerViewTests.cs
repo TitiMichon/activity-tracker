@@ -6,7 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
 
-/// <summary>Trackers on the calendar (#101): dots in the month, marks in the week, and the background tracker's tint.</summary>
+/// <summary>
+/// Trackers on the calendar (#101, #115): dots at the bottom of the month's days, a placeholder per tracker under the
+/// week's activities, and the background tracker's tint.
+/// </summary>
 public class CalendarTrackerViewTests : WebTestBase
 {
     private static readonly DateTime Morning = Today.ToDateTime(new TimeOnly(8, 0));
@@ -59,7 +62,23 @@ public class CalendarTrackerViewTests : WebTestBase
     }
 
     [Fact]
-    public void A_tracker_hidden_from_the_calendar_shows_only_when_picked_in_the_filter()
+    public void Month_dots_sit_at_the_bottom_under_the_activities_only_on_logged_days()
+    {
+        var mood = AddMood();
+        var sport = Add(Check("Sport"));
+        Sync(Tracker.LogAsync(sport.Id, at: Morning));
+        Sync(Tracker.LogAsync(mood.Id, optionId: mood.Options[0].Id, at: Morning));
+
+        var cut = Render<CalendarPage>();
+
+        var today = cut.Find("[data-date='2026-11-16']");
+        Assert.Equal(["month-head", "month-icons", "month-trackers"], today.Children.Select(c => c.ClassName));
+        Assert.Single(today.QuerySelectorAll(".month-trackers [data-testid=calendar-tracker-dot]"));
+        Assert.Empty(cut.Find("[data-date='2026-11-15']").QuerySelectorAll(".month-trackers"));
+    }
+
+    [Fact]
+    public void A_tracker_hidden_from_the_calendar_shows_nowhere_on_it()
     {
         var water = AddWater(hidden: true);
         Sync(Tracker.LogAsync(water.Id, 1, at: Morning));
@@ -67,15 +86,33 @@ public class CalendarTrackerViewTests : WebTestBase
         var cut = Render<CalendarPage>();
         Assert.Empty(cut.Find("[data-date='2026-11-16']").QuerySelectorAll(".cal-dot"));
 
-        Nav.NavigateTo($"calendar?activity={water.Id}");
+        Nav.NavigateTo("calendar?view=week&date=2026-11-16");
         cut = Render<CalendarPage>();
-        Assert.Single(cut.Find("[data-date='2026-11-16']").QuerySelectorAll(".cal-dot"));
+        Assert.Empty(cut.FindAll("[data-testid=calendar-tracker]"));
     }
 
     [Fact]
-    public void The_week_shows_one_short_mark_per_tracker_instead_of_every_entry()
+    public void The_filter_lists_activities_only_and_leaves_the_trackers_on_the_days()
+    {
+        var mood = AddMood();
+        var sport = Add(Check("Sport"));
+        Sync(Tracker.LogAsync(mood.Id, optionId: mood.Options[0].Id, at: Morning));
+
+        Nav.NavigateTo($"calendar?activity={sport.Id}");
+        var cut = Render<CalendarPage>();
+
+        var options = cut.FindAll("[data-testid=calendar-filter] option").Select(o => o.TextContent).ToList();
+        Assert.Contains(options, o => o.Contains("Sport"));
+        Assert.DoesNotContain(options, o => o.Contains("Mood"));
+        Assert.Single(cut.Find("[data-date='2026-11-16']").QuerySelectorAll("[data-testid=calendar-tracker-dot]"));
+    }
+
+    [Fact]
+    public void The_week_shows_one_placeholder_per_tracker_under_the_activities()
     {
         var water = AddWater();
+        var sport = Add(Check("Sport"));
+        Sync(Tracker.LogAsync(sport.Id, at: Morning));
         for (var i = 0; i < 3; i++)
         {
             Sync(Tracker.LogAsync(water.Id, 1, at: Morning));
@@ -85,11 +122,44 @@ public class CalendarTrackerViewTests : WebTestBase
         var cut = Render<CalendarPage>();
 
         var monday = cut.Find(".week-col[data-date='2026-11-16']");
-        Assert.Empty(monday.QuerySelectorAll(".week-item"));
+        Assert.Single(monday.QuerySelectorAll(".week-item")); // Sport; the water entries are the placeholder
+        Assert.Equal("week-trackers", monday.Children[^1].ClassName); // under the activities
         var mark = monday.QuerySelector("[data-testid=calendar-tracker]")!;
-        Assert.Equal("Water 3/8", mark.GetAttribute("aria-label"));
-        Assert.Contains("3/8", mark.TextContent);
-        Assert.Contains("💧", mark.TextContent);
+        Assert.Equal("Water 3", mark.GetAttribute("aria-label"));
+        Assert.Equal(water.Icon + "3", mark.TextContent.Replace(" ", "").Trim());
+        Assert.Contains($"--c:{water.Color}", mark.GetAttribute("style"));
+        Assert.DoesNotContain("empty", mark.ClassName);
+
+        // Every day has the placeholder, faded while nothing is logged.
+        var tuesday = cut.Find(".week-col[data-date='2026-11-17'] [data-testid=calendar-tracker]");
+        Assert.Contains("empty", tuesday.ClassName);
+        Assert.Equal(water.Icon, tuesday.TextContent.Trim());
+    }
+
+    [Fact]
+    public void A_placeholder_shows_the_name_without_an_icon_and_the_level_emoji_or_a_check()
+    {
+        var mood = AddMood();
+        mood.Icon = "";
+        mood.Options[^1].Icon = "\U0001F604";
+        Sync(Tracker.SaveActivityAsync(mood));
+        var stretch = Check("Stretch");
+        stretch.IsTracker = true;
+        stretch.Icon = "🧘";
+        Add(stretch);
+        var great = mood.Options[^1];
+        Sync(Tracker.LogAsync(mood.Id, optionId: great.Id, at: Morning));
+        Sync(Tracker.LogAsync(stretch.Id, at: Morning));
+
+        Nav.NavigateTo("calendar?view=week&date=2026-11-16");
+        var cut = Render<CalendarPage>();
+
+        var marks = cut.FindAll(".week-col[data-date='2026-11-16'] [data-testid=calendar-tracker]");
+        var moodMark = marks.Single(m => m.TextContent.Contains("Mood"));
+        Assert.Contains(great.Icon!, moodMark.QuerySelector(".cal-tracker-value")!.TextContent);
+        var stretchMark = marks.Single(m => m.TextContent.Contains("🧘"));
+        Assert.Equal("✓", stretchMark.QuerySelector(".cal-tracker-value")!.TextContent);
+        Assert.Equal("Stretch ✓", stretchMark.GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -131,7 +201,7 @@ public class CalendarTrackerViewTests : WebTestBase
         var monday = cut.Find(".week-col[data-date='2026-11-16']");
         Assert.Contains("tinted", monday.ClassName);
         Assert.Contains($"--day-c:{water.Color};--day-k:0.68", monday.GetAttribute("style"));
-        Assert.Empty(monday.QuerySelectorAll("[data-testid=calendar-tracker]"));
+        Assert.Empty(monday.QuerySelectorAll("[data-testid=calendar-tracker]")); // hidden: no placeholder
     }
 
     [Fact]

@@ -32,16 +32,17 @@ public class HideFromCalendarTests : WebTestBase
     }
 
     [Fact]
-    public void Hidden_activity_is_left_out_of_week_and_day_views()
+    public void Hidden_activity_is_left_out_of_the_week_and_the_day_panel()
     {
         Hidden();
         Nav.NavigateTo("calendar?view=week&date=2026-11-05");
         var week = Render<CalendarPage>();
         Assert.DoesNotContain("Secret", week.Find("[data-testid=week-view]").TextContent);
 
-        Nav.NavigateTo("calendar?view=day&date=2026-11-05");
+        Nav.NavigateTo("calendar?view=week&date=2026-11-05&day=2026-11-05");
         var day = Render<CalendarPage>();
-        Assert.Contains("Nothing logged on this day.", day.Find("[data-testid=day-view]").TextContent);
+        Assert.Empty(day.FindAll("[data-testid=day-panel-activity]"));
+        Assert.DoesNotContain("Secret", day.Find("[data-testid=day-panel]").TextContent);
     }
 
     [Fact]

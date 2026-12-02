@@ -92,29 +92,32 @@ public sealed partial class TrackerService
     }
 
     /// <summary>
-    /// One step up (+1) or down (-1) for today. A scale moves to the next / previous level, keeping a single entry for the
+    /// One step up (+1) or down (-1) for today (or <paramref name="on"/>). A scale moves to the next / previous level, keeping a single entry for the
     /// day; below the first level the day is cleared, and above the last one it is cleared too when
     /// <paramref name="wrap"/> (a tap cycles), otherwise it stays on the last level. A check is done or not, with at most one
     /// entry a day: up checks it (or, with <paramref name="wrap"/>, unchecks it when already checked) and down unchecks it.
     /// Quantities log one more (the default value) or remove the last entry of the day.
+    /// <paramref name="on"/> steps another day than today (the calendar's day panel, #115), at the current time of day.
     /// </summary>
-    public async Task StepTrackerAsync(Guid id, int direction, bool wrap = false)
+    public async Task StepTrackerAsync(Guid id, int direction, bool wrap = false, DateOnly? on = null)
     {
         var tracker = GetActivity(id) ?? throw new KeyNotFoundException($"Activity {id} not found.");
-        var today = EntriesOn(Today, id).ToList();
+        var day = on ?? Today;
+        DateTime? at = day == Today ? null : day.ToDateTime(TimeOnly.FromDateTime(Now));
+        var today = EntriesOn(day, id).ToList();
 
         if (tracker.Kind == ActivityKind.Check)
         {
             // Done or not: at most one entry a day. A tap (wrap) toggles it; + checks it, − unchecks it.
             if (direction > 0 && today.Count == 0)
             {
-                await LogAsync(id);
+                await LogAsync(id, at: at);
             }
             else if (direction < 0 || wrap)
             {
                 if (today.Count > 0)
                 {
-                    _data.Entries.RemoveAll(e => e.ActivityId == id && e.Date == Today);
+                    _data.Entries.RemoveAll(e => e.ActivityId == id && e.Date == day);
                     await PersistAsync();
                 }
             }
@@ -126,7 +129,7 @@ public sealed partial class TrackerService
         {
             if (direction > 0)
             {
-                await LogAsync(id, tracker.Kind == ActivityKind.Quantity ? tracker.DefaultValue ?? 1 : null);
+                await LogAsync(id, tracker.Kind == ActivityKind.Quantity ? tracker.DefaultValue ?? 1 : null, at: at);
             }
             else if (today.Count > 0)
             {
@@ -158,7 +161,7 @@ public sealed partial class TrackerService
         {
             if (today.Count > 0)
             {
-                _data.Entries.RemoveAll(e => e.ActivityId == id && e.Date == Today);
+                _data.Entries.RemoveAll(e => e.ActivityId == id && e.Date == day);
                 await PersistAsync();
             }
 
@@ -167,7 +170,7 @@ public sealed partial class TrackerService
 
         if (last is null)
         {
-            await LogAsync(id, optionId: tracker.Options[next].Id);
+            await LogAsync(id, optionId: tracker.Options[next].Id, at: at);
             return;
         }
 
@@ -177,7 +180,7 @@ public sealed partial class TrackerService
         }
 
         last.OptionId = tracker.Options[next].Id;
-        last.Timestamp = Now;
+        last.Timestamp = at ?? Now;
         await PersistAsync();
     }
 }

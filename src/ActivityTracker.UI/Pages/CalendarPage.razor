@@ -1,6 +1,7 @@
 @page "/calendar"
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <PageTitle>Calendar · Activity Tracker</PageTitle>
 
@@ -8,7 +9,7 @@
     <h1 data-testid="calendar-title">@Title</h1>
     <div class="toolbar">
         <div class="segmented" role="group" aria-label="View">
-            @foreach (var v in new[] { "day", "week", "month", "heatmap" })
+            @foreach (var v in new[] { "week", "month", "heatmap" })
             {
                 <button type="button" class="@(View == v ? "active" : "")" aria-pressed="@(View == v ? "true" : "false")" @onclick="@(() => Go(v, Current))">
                     @(char.ToUpperInvariant(v[0]) + v[1..])
@@ -19,9 +20,10 @@
         {
             <div class="nav-buttons">
                 <button type="button" class="icon-btn" aria-label="Previous" @onclick="() => Go(View, Shift(-1))"><NavIcon Name="prev" /></button>
-                <button type="button" class="btn ghost" @onclick="() => Go(View, Tracker.Today)">Today</button>
+                <button type="button" class="btn ghost" data-testid="calendar-current" @onclick="() => Go(View, Tracker.Today)">@(View == "week" ? "This week" : "This month")</button>
                 <button type="button" class="icon-btn" aria-label="Next" @onclick="() => Go(View, Shift(1))"><NavIcon Name="next" /></button>
             </div>
+            @* Activities only: trackers have their own place on each day. *@
             <select class="input filter" aria-label="Filter by activity" value="@FilterValue" @onchange="OnFilterChanged" data-testid="calendar-filter">
                 <option value="">All activities</option>
                 @if (Tracker.Groups.Count > 0)
@@ -32,7 +34,7 @@
                             <option value="@ActivityGroups.Key(g.Id)">🗂️ @g.Name</option>
                         }
                     </optgroup>
-                    @foreach (var section in ActivityGroups.Sections(Tracker.Activities, Tracker.Groups))
+                    @foreach (var section in ActivityGroups.Sections(FilterActivities, Tracker.Groups).Where(s => s.Activities.Count > 0))
                     {
                         <optgroup label="@(section.Group?.Name ?? "No group")">
                             @foreach (var a in section.Activities)
@@ -44,7 +46,7 @@
                 }
                 else
                 {
-                    @foreach (var a in Tracker.Activities)
+                    @foreach (var a in FilterActivities)
                     {
                         <option value="@a.Id">@a.Icon @a.Name@(a.HideFromCalendar ? " (hidden)" : "")</option>
                     }
@@ -60,7 +62,58 @@
         <HeatmapView ActivityParam="@ActivityParam" RangeParam="@RangeParam" SeparateParam="@SeparateParam" GridParam="@GridParam" />
         break;
 
-    case "month":
+    case "week":
+        <div class="week" data-testid="week-view">
+            @foreach (var day in CalendarMath.WeekDays(Current, Tracker.FirstDayOfWeek))
+            {
+                var entries = VisibleEntries(day);
+                var tint = Tracker.CalendarTintOn(day);
+                var hasNote = Tracker.HasNote(day);
+                @* The whole day opens the day panel: its activities, trackers and note. *@
+                <button type="button" class="week-col card @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted")" style="@TintStyle(tint)"
+                        data-date="@day.ToString("yyyy-MM-dd")" data-testid="week-day" @onclick="() => OpenDay(day)">
+                    <span class="week-head">
+                        <span class="muted">@day.ToString("ddd")</span> <strong>@day.Day</strong>
+                        @if (hasNote)
+                        {
+                            <span class="cal-note" title="Note" data-testid="calendar-note"><NavIcon Name="note" /><span class="sr-only">Note</span></span>
+                        }
+                    </span>
+                    @foreach (var e in entries)
+                    {
+                        if (Tracker.GetActivity(e.ActivityId) is not { IsTracker: false } a)
+                        {
+                            continue; // trackers have their placeholders below
+                        }
+
+                        <span class="week-item" style="--c:@EntryAppearance.Color(a, e)">
+                            <span>@EntryAppearance.Icon(a, e)</span>
+                            <span class="week-item-text">@a.Name <small>@EntryAppearance.ValueText(a, e)</small></span>
+                        </span>
+                    }
+                    @foreach (var a in Missing(day, entries))
+                    {
+                        var progress = DayProgress.Of(a, entries, day);
+                        <span class="week-item planned" style="--c:@a.Color" title="Planned">
+                            <span>@a.Icon</span><span class="week-item-text">@a.Name <small>@(progress.Count > 0 ? progress.Text : "planned")</small></span>
+                        </span>
+                    }
+                    @if (WeekTrackers(day) is { Count: > 0 } trackers)
+                    {
+                        <span class="week-trackers">
+                            @foreach (var (t, value) in trackers)
+                            {
+                                @* The same placeholder for every tracker under the activities. *@
+                                <TrackerChip Tracker="t" Value="value" />
+                            }
+                        </span>
+                    }
+                </button>
+            }
+        </div>
+        break;
+
+    default:
         <div class="month card" data-testid="month-view">
             @foreach (var d in ScheduleCalculator.OrderedWeek(Tracker.FirstDayOfWeek))
             {
@@ -73,16 +126,18 @@
                     var items = DayItems(day);
                     var marks = TrackerMarks(day);
                     var tint = Tracker.CalendarTintOn(day);
-                    <button type="button" class="month-day @(day.Month != Current.Month ? "other" : "") @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted")"
-                            style="@TintStyle(tint)"
-                            aria-label="@day.ToString("dddd d MMMM"): @items.Where(i => !i.Planned).Sum(i => i.Count) entries@(MarksLabel(marks, tint))" data-date="@day.ToString("yyyy-MM-dd")"
-                            @onclick="@(() => Go("day", day))">
+                    var hasNote = Tracker.HasNote(day);
+                    var selected = day == Selected;
+                    @* A tap selects the day for the summary below; a long press (or right click / context menu key) opens its panel. *@
+                    <button type="button" class="month-day @(day.Month != Current.Month ? "other" : "") @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted") @(selected ? "selected" : "")"
+                            style="@TintStyle(tint)" aria-pressed="@(selected ? "true" : "false")"
+                            aria-label="@day.ToString("dddd d MMMM"): @items.Where(i => !i.Planned).Sum(i => i.Count) entries@(MarksLabel(marks, tint) + NoteLabel(hasNote))" data-date="@day.ToString("yyyy-MM-dd")"
+                            @onclick="() => _selected = day" @oncontextmenu="() => OpenDay(day)" @oncontextmenu:preventDefault="true">
                         <span class="month-head">
                             <span class="month-num">@day.Day</span>
-                            @* The background tracker's dot would repeat the tint: it is left out here. *@
-                            @foreach (var m in marks.Where(m => tint is null || m.Tracker.Id != Background?.Id))
+                            @if (hasNote)
                             {
-                                <span class="cal-dot" style="--c:@m.Mark.Color;--k:@K(m.Mark.Strength)" data-testid="calendar-tracker-dot"></span>
+                                <span class="cal-note" data-testid="calendar-note"><NavIcon Name="note" /></span>
                             }
                         </span>
                         <span class="month-icons">
@@ -101,103 +156,44 @@
                                 <span class="more">+@(items.Count - MaxIcons)</span>
                             }
                         </span>
+                        @* Trackers at the bottom: a dot for each one logged that day. The background tracker's dot would repeat the tint. *@
+                        @if (marks.Where(m => tint is null || m.Tracker.Id != Background?.Id).ToList() is { Count: > 0 } dots)
+                        {
+                            <span class="month-trackers">
+                                @foreach (var m in dots)
+                                {
+                                    <span class="cal-dot" style="--c:@m.Mark.Color;--k:@K(m.Mark.Strength)" data-testid="calendar-tracker-dot"></span>
+                                }
+                            </span>
+                        }
                     </button>
                 }
             }
         </div>
-        break;
-
-    case "week":
-        <div class="week" data-testid="week-view">
-            @foreach (var day in CalendarMath.WeekDays(Current, Tracker.FirstDayOfWeek))
-            {
-                var entries = VisibleEntries(day);
-                var marks = TrackerMarks(day);
-                var tint = Tracker.CalendarTintOn(day);
-                <div class="week-col card @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted")" style="@TintStyle(tint)" data-date="@day.ToString("yyyy-MM-dd")">
-                    <button type="button" class="week-head" @onclick="@(() => Go("day", day))">
-                        <span class="muted">@day.ToString("ddd")</span> <strong>@day.Day</strong>
-                    </button>
-                    @if (marks.Count > 0)
-                    {
-                        <div class="week-trackers">
-                            @foreach (var m in marks)
-                            {
-                                <span class="cal-tracker" style="--c:@m.Mark.Color;--k:@K(m.Mark.Strength)" title="@MarkText(m)" aria-label="@MarkText(m)" role="img" data-testid="calendar-tracker">
-                                    <span class="cal-dot" aria-hidden="true"></span>
-                                    @if (!string.IsNullOrWhiteSpace(m.Tracker.Icon))
-                                    {
-                                        <span aria-hidden="true">@m.Tracker.Icon</span>
-                                    }
-                                    @if (m.Mark.Text.Length > 0)
-                                    {
-                                        <span aria-hidden="true">@m.Mark.Text</span>
-                                    }
-                                </span>
-                            }
-                        </div>
-                    }
-                    @foreach (var e in entries)
-                    {
-                        if (Tracker.GetActivity(e.ActivityId) is not { IsTracker: false } a)
-                        {
-                            continue; // trackers show as the marks above
-                        }
-
-                        <button type="button" class="week-item" style="--c:@EntryAppearance.Color(a, e)" @onclick="() => _editing = e">
-                            <span>@EntryAppearance.Icon(a, e)</span>
-                            <span class="week-item-text">@a.Name <small>@EntryAppearance.ValueText(a, e)</small></span>
-                        </button>
-                    }
-                    @foreach (var a in Missing(day, entries))
-                    {
-                        var progress = DayProgress.Of(a, entries, day);
-                        <div class="week-item planned" style="--c:@a.Color" title="Planned">
-                            <span>@a.Icon</span><span class="week-item-text">@a.Name <small>@(progress.Count > 0 ? progress.Text : "planned")</small></span>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-        break;
-
-    default:
-        var dayEntries = VisibleEntries(Current);
-        <div class="day" data-testid="day-view">
-            <QuickAdd Date="Current" />
-            @if (Missing(Current, dayEntries).ToList() is { Count: > 0 } missing)
-            {
-                <section class="card">
-                    <h2>Planned</h2>
-                    <ul class="planned-list">
-                        @foreach (var a in missing)
-                        {
-                            var progress = DayProgress.Of(a, dayEntries, Current);
-                            <li><ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" Faded="true" /><span>@a.Name</span><span class="muted">@(progress.Count > 0 ? progress.Text : "Not done")</span></li>
-                        }
-                    </ul>
-                </section>
-            }
-            <section class="card">
-                <h2>Log</h2>
-                <EntryList Entries="dayEntries" EmptyText="Nothing logged on this day." />
-            </section>
-        </div>
+        <DaySummary Date="Selected" OnOpen="() => OpenDay(Selected)" />
         break;
 }
 
-@if (_editing is not null)
+@if (PanelDay is { } panelDay)
 {
-    <EntryEditor Entry="_editing" OnClose="() => _editing = null" />
+    <DayPanel Date="panelDay" OnClose="CloseDayAsync" />
 }
 
 @code {
     private const int MaxIcons = 4;
-    private Entry? _editing;
+
+    /// <summary>The day panel was opened by a tap here, so closing it goes back in the history (like the back button).</summary>
+    private bool _openedHere;
+
+    /// <summary>The day tapped in the month, shown in the summary below it.</summary>
+    private DateOnly? _selected;
 
     [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
 
     [SupplyParameterFromQuery(Name = "date")] public string? DateParam { get; set; }
+
+    /// <summary>The day open in the day panel (#115), if any.</summary>
+    [SupplyParameterFromQuery(Name = "day")] public string? DayParam { get; set; }
 
     [SupplyParameterFromQuery(Name = "activity")] public string? ActivityParam { get; set; }
 
@@ -207,10 +203,25 @@
 
     [SupplyParameterFromQuery(Name = "grid")] public string? GridParam { get; set; }
 
-    private string View => ViewParam is "day" or "week" or "heatmap" ? ViewParam : "month";
+    /// <summary>The day view is gone (#115): an old "view=day" link opens the month with that day's panel.</summary>
+    private string View => ViewParam is "week" or "heatmap" ? ViewParam : "month";
 
-    private DateOnly Current =>
-        DateOnly.TryParseExact(DateParam, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Tracker.Today;
+    private DateOnly Current => ParseDate(DateParam) ?? Tracker.Today;
+
+    /// <summary>
+    /// The month's selected day: the one tapped while it is in the month shown, else today, else the first of the month.
+    /// </summary>
+    private DateOnly Selected =>
+        _selected is { } d && SameMonth(d) ? d
+        : SameMonth(Tracker.Today) ? Tracker.Today
+        : new DateOnly(Current.Year, Current.Month, 1);
+
+    private bool SameMonth(DateOnly d) => d.Year == Current.Year && d.Month == Current.Month;
+
+    private DateOnly? PanelDay => ParseDate(DayParam) ?? (ViewParam == "day" ? Current : null);
+
+    private static DateOnly? ParseDate(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
 
     private Guid? Filter => Guid.TryParse(ActivityParam, out var id) ? id : null;
 
@@ -219,9 +230,11 @@
 
     private string FilterValue => GroupFilter is { } g ? ActivityGroups.Key(g.Id) : Filter?.ToString() ?? "";
 
+    /// <summary>The filter lists activities only (#115).</summary>
+    private List<Activity> FilterActivities => Tracker.Activities.Where(a => !a.IsTracker).ToList();
+
     private string Title => View switch
     {
-        "day" => Current.ToString("dddd d MMMM yyyy"),
         "week" => WeekTitle(),
         "heatmap" => "Heatmap",
         _ => Current.ToString("MMMM yyyy"),
@@ -235,12 +248,7 @@
             : $"{days[0]:d MMM} – {days[6]:d MMM yyyy}";
     }
 
-    private DateOnly Shift(int direction) => View switch
-    {
-        "day" => Current.AddDays(direction),
-        "week" => Current.AddDays(7 * direction),
-        _ => Current.AddMonths(direction),
-    };
+    private DateOnly Shift(int direction) => View == "week" ? Current.AddDays(7 * direction) : Current.AddMonths(direction);
 
     private sealed record DayItem(string Icon, string Color, bool Planned, int Count = 1);
 
@@ -265,7 +273,7 @@
         {
             if (Tracker.GetActivity(group.Key) is not { IsTracker: false } a)
             {
-                continue; // trackers show as dots next to the day number
+                continue; // trackers show as dots at the bottom of the day
             }
 
             items.AddRange(group
@@ -281,18 +289,24 @@
 
     /// <summary>
     /// Activities planned on a day that are not done yet (fewer entries than "times per day"). Trackers are measured
-    /// every day without being "planned": they only show once something is logged.
+    /// every day without being "planned".
     /// </summary>
     private IEnumerable<Activity> Missing(DateOnly day, IReadOnlyCollection<Entry> entries) =>
         Tracker.DueOn(day).Where(a => !a.IsTracker && (Filter is null ? IsShown(a) : a.Id == Filter) && !DayProgress.Of(a, entries, day).IsDone);
 
+    /// <summary>
+    /// Trackers on the calendar: every one but those hidden from it. The activity filter leaves them alone, since it lists
+    /// activities only (#115).
+    /// </summary>
+    private IEnumerable<Activity> CalendarTrackerList => Tracker.AllTrackers().Where(t => !t.HideFromCalendar);
+
     private sealed record TrackerMark(Activity Tracker, CalendarMark Mark);
 
-    /// <summary>The trackers shown in the calendar (or picked in the filter) with a value that day, in the user's order.</summary>
+    /// <summary>The trackers with a value that day, in the user's order (the month's dots).</summary>
     private List<TrackerMark> TrackerMarks(DateOnly day)
     {
         var marks = new List<TrackerMark>();
-        foreach (var t in Tracker.AllTrackers().Where(t => Filter is null ? IsShown(t) : t.Id == Filter))
+        foreach (var t in CalendarTrackerList)
         {
             if (CalendarTrackers.Mark(t, Tracker.TrackerValueOn(t, day)) is { } mark)
             {
@@ -303,8 +317,11 @@
         return marks;
     }
 
-    private Activity? Background => Tracker.CalendarBackgroundTracker();
+    /// <summary>The week's placeholders: every active tracker, and an inactive one only on the days it has a value.</summary>
+    private List<(Activity Tracker, TrackerValue Value)> WeekTrackers(DateOnly day) =>
+        CalendarTrackerList.Select(t => (t, Tracker.TrackerValueOn(t, day))).Where(p => !p.t.Archived || !p.Item2.IsEmpty).ToList();
 
+    private Activity? Background => Tracker.CalendarBackgroundTracker();
 
     /// <summary>The background tracker's color and strength, read by the <c>.tinted</c> rule (see app.css).</summary>
     private static string? TintStyle(CalendarMark? tint) => tint is null ? null : $"--day-c:{tint.Color};--day-k:{K(tint.Strength)}";
@@ -312,6 +329,8 @@
     private static string K(double strength) => strength.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string MarkText(TrackerMark m) => m.Mark.Text.Length > 0 ? $"{m.Tracker.Name} {m.Mark.Text}" : m.Tracker.Name;
+
+    private static string NoteLabel(bool hasNote) => hasNote ? ", note" : "";
 
     private string MarksLabel(List<TrackerMark> marks, CalendarMark? tint)
     {
@@ -329,8 +348,33 @@
         {
             ["view"] = view,
             ["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["day"] = null,
             ["activity"] = FilterValue is "" ? null : FilterValue,
         }));
+
+    /// <summary>Opens the day panel with a new history entry, so that the back button closes it.</summary>
+    private void OpenDay(DateOnly day)
+    {
+        _openedHere = true;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("day", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+    }
+
+    private async Task CloseDayAsync()
+    {
+        if (_openedHere)
+        {
+            _openedHere = false;
+            await JS.InvokeVoidAsync("history.back");
+            return;
+        }
+
+        // Opened from a link: there is nothing of ours to go back to.
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["view"] = View,
+            ["day"] = null,
+        }), replace: true);
+    }
 
     private void OnFilterChanged(ChangeEventArgs e) =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("activity", string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value.ToString()));

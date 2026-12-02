@@ -1,0 +1,267 @@
+@* The calendar's day panel (#115): a sheet over the calendar with the day's activities as large rectangles (a tap edits a
+   done one, logs a planned one; + logs another), then its trackers as rows like the Track tab's blocks (‹ level ›,
+   − value +, or a check), stepped on that day, then the day's note. Closed by its button, the backdrop, Escape, or the
+   back button (the calendar opens it with a "day" query parameter). *@
+@inherits TrackerComponentBase
+@using System.Globalization
+
+<div class="modal-backdrop day-panel-backdrop" @onclick="CloseAsync"></div>
+<section class="day-panel card" role="dialog" aria-modal="true" aria-labelledby="day-panel-title" data-testid="day-panel"
+         data-date="@Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onkeydown="OnKeyDownAsync">
+    <div class="modal-head">
+        <h2 id="day-panel-title">@Date.ToString("dddd d MMMM")</h2>
+        <button type="button" class="icon-btn" aria-label="Close" data-testid="day-panel-close" @onclick="CloseAsync"><NavIcon Name="close" /></button>
+    </div>
+
+    <div class="dp-activities" data-testid="day-panel-activities">
+        @foreach (var e in Entries)
+        {
+            if (Tracker.GetActivity(e.ActivityId) is not { IsTracker: false, HideFromCalendar: false } a)
+            {
+                continue; // trackers have their rows below; activities hidden from the calendar stay hidden
+            }
+
+            <button type="button" class="dp-activity" style="--c:@EntryAppearance.Color(a, e)" aria-label="Edit @a.Name entry"
+                    data-testid="day-panel-activity" @onclick="() => _editing = e">
+                <span class="dp-activity-icon" aria-hidden="true">@EntryAppearance.Icon(a, e)</span>
+                <span class="dp-activity-text"><strong>@a.Name</strong><small>@EntryAppearance.ValueText(a, e)</small></span>
+            </button>
+        }
+        @foreach (var a in Planned)
+        {
+            var progress = DayProgress.Of(a, Entries, Date);
+            <button type="button" class="dp-activity planned" style="--c:@a.Color" aria-label="Log @a.Name"
+                    data-testid="day-panel-planned" @onclick="() => LogPlannedAsync(a)">
+                <span class="dp-activity-icon" aria-hidden="true">@a.Icon</span>
+                <span class="dp-activity-text"><strong>@a.Name</strong><small>@(progress.Count > 0 ? progress.Text : "Planned")</small></span>
+            </button>
+        }
+        <button type="button" class="dp-activity add" aria-label="Log an activity" aria-expanded="@(_adding ? "true" : "false")"
+                data-testid="day-panel-add" @onclick="ToggleAdding"><NavIcon Name="plus" /></button>
+    </div>
+
+    @if (_logging is { } logging)
+    {
+        <LogPanel Activity="logging" At="At" OnClose="() => _logging = null" />
+    }
+    @if (_adding)
+    {
+        <QuickAdd Date="Date" Activities="Addable" />
+    }
+
+    @if (Trackers.Count > 0)
+    {
+        <div class="dp-trackers" data-testid="day-panel-trackers">
+            @foreach (var t in Trackers)
+            {
+                var value = Tracker.TrackerValueOn(t, Date);
+                var met = TrackerDisplay.GoalMet(t, value, Tracker.Entries, Date, Tracker.FirstDayOfWeek);
+                <div class="tb dp-tracker @(value.IsOver ? "over" : "") @(value.IsEmpty ? "empty" : "")" style="--c:@TrackerDisplay.Color(t, value)"
+                     @key="t.Id" data-testid="day-panel-tracker">
+                    <span class="tb-head">
+                        @if (!string.IsNullOrWhiteSpace(t.Icon))
+                        {
+                            <span class="tb-icon" aria-hidden="true">@t.Icon</span>
+                        }
+                        <span class="tb-name">@t.Name</span>
+                        @if (met)
+                        {
+                            <span class="tb-met" aria-hidden="true">✓</span>
+                        }
+                    </span>
+                    <div class="tb-controls">
+                        @if (!CalendarTrackers.IsEditable(t, Date, Tracker.Today))
+                        {
+                            @* In the future, or further back than its "Retroactive" days: the value only. *@
+                            <span class="tb-value" aria-label="@Label(t, value)" role="status" data-testid="day-panel-tracker-value">@if (t.Kind == ActivityKind.Check && !value.IsEmpty)
+                            {
+                                <span class="tb-level" aria-hidden="true">✓</span>
+                            }
+                            else
+                            {
+                                @Value(t, value)
+                            }</span>
+                        }
+                        else if (TrackerDisplay.IsToggle(t, value))
+                        {
+                            var done = !value.IsEmpty;
+                            <button type="button" class="tb-btn tb-check @(done ? "done" : "")" aria-pressed="@(done ? "true" : "false")" aria-label="@t.Name done"
+                                    data-testid="day-panel-tracker-check" @onclick="() => StepAsync(t, +1, wrap: true)">✓</button>
+                        }
+                        else if (t.Kind == ActivityKind.Scale)
+                        {
+                            <button type="button" class="tb-btn" aria-label="Previous @t.Name level" data-testid="day-panel-tracker-left"
+                                    disabled="@value.IsEmpty" @onclick="() => StepAsync(t, -1)"><NavIcon Name="prev" /></button>
+                            <span class="tb-value" aria-label="@Label(t, value)" role="status" data-testid="day-panel-tracker-value">@Value(t, value)</span>
+                            <button type="button" class="tb-btn" aria-label="Next @t.Name level" data-testid="day-panel-tracker-right"
+                                    disabled="@IsLastLevel(t, value)" @onclick="() => StepAsync(t, +1)"><NavIcon Name="next" /></button>
+                        }
+                        else
+                        {
+                            <button type="button" class="tb-btn" aria-label="Less @t.Name" data-testid="day-panel-tracker-minus"
+                                    disabled="@value.IsEmpty" @onclick="() => StepAsync(t, -1)"><span aria-hidden="true">−</span></button>
+                            <span class="tb-value" aria-label="@Label(t, value)" role="status" data-testid="day-panel-tracker-value">@Value(t, value)</span>
+                            <button type="button" class="tb-btn" aria-label="More @t.Name" data-testid="day-panel-tracker-plus"
+                                    @onclick="() => StepAsync(t, +1)"><NavIcon Name="plus" /></button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <textarea class="input dp-note" rows="3" placeholder="Note" aria-label="Note for the day" data-testid="day-note"
+              value="@_note" @oninput="OnNoteInput" @onchange="SaveNoteAsync"></textarea>
+</section>
+
+@if (_editing is not null)
+{
+    <EntryEditor Entry="_editing" OnClose="() => _editing = null" />
+}
+
+@code {
+    private DateOnly? _loadedDate;
+    private string? _note;
+    private bool _noteDirty;
+    private bool _adding;
+    private Activity? _logging;
+    private Entry? _editing;
+
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+
+    /// <summary>Called when the panel should close (the calendar removes its "day" query parameter).</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Entries of another day keep the current time of day, like the quick add.</summary>
+    private DateTime? At => Date == Tracker.Today ? null : Date.ToDateTime(TimeOnly.FromDateTime(Tracker.Now));
+
+    private List<Entry> Entries => Tracker.EntriesOn(Date).ToList();
+
+    /// <summary>Activities planned that day and not done yet (trackers are never "planned").</summary>
+    private List<Activity> Planned =>
+        Tracker.DueOn(Date).Where(a => a is { IsTracker: false, HideFromCalendar: false } && !DayProgress.Of(a, Entries, Date).IsDone).ToList();
+
+    private List<Activity> Addable => Tracker.QuickAddActivities().Where(a => !a.IsTracker).ToList();
+
+    /// <summary>The active trackers, then the inactive ones that have a value that day; not those hidden from the calendar.</summary>
+    private List<Activity> Trackers =>
+        Tracker.AllTrackers().Where(t => !t.HideFromCalendar).Where(t => !t.Archived || !Tracker.TrackerValueOn(t, Date).IsEmpty).ToList();
+
+    protected override void OnParametersSet()
+    {
+        if (_loadedDate != Date)
+        {
+            _loadedDate = Date;
+            _note = Tracker.NoteOn(Date);
+            _noteDirty = false;
+            _adding = false;
+            _logging = null;
+        }
+    }
+
+    private void ToggleAdding()
+    {
+        _adding = !_adding;
+        _logging = null;
+    }
+
+    private Task StepAsync(Activity t, int direction, bool wrap = false) => Tracker.StepTrackerAsync(t.Id, direction, wrap, Date);
+
+    private async Task LogPlannedAsync(Activity a)
+    {
+        _adding = false;
+        if (a.Kind != ActivityKind.Check)
+        {
+            _logging = _logging?.Id == a.Id ? null : a; // a value or a level to pick first
+            return;
+        }
+
+        _logging = null;
+        await Tracker.LogAsync(a.Id, at: At);
+    }
+
+    private void OnNoteInput(ChangeEventArgs e)
+    {
+        _note = e.Value?.ToString();
+        _noteDirty = true;
+    }
+
+    private async Task SaveNoteAsync()
+    {
+        if (_noteDirty)
+        {
+            _noteDirty = false;
+            await Tracker.SetNoteAsync(Date, _note);
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await SaveNoteAsync();
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && _editing is null)
+        {
+            await CloseAsync();
+        }
+    }
+
+    /// <summary>Closed by the back button while typing: the note is kept.</summary>
+    public override void Dispose()
+    {
+        if (_noteDirty)
+        {
+            _noteDirty = false;
+            _ = Tracker.SetNoteAsync(Date, _note);
+        }
+
+        base.Dispose();
+    }
+
+    private static bool IsLastLevel(Activity t, TrackerValue value) =>
+        value.Level is { } level && t.Options.IndexOf(level) == t.Options.Count - 1;
+
+    private static RenderFragment Value(Activity t, TrackerValue value) => __builder =>
+    {
+        if (t.Kind == ActivityKind.Scale)
+        {
+            if (value.Level is { } level)
+            {
+                if (string.IsNullOrWhiteSpace(level.Icon))
+                {
+                    <span class="tb-dot" style="--c:@level.Color" aria-hidden="true"></span>
+                }
+                else
+                {
+                    <span class="tb-level" aria-hidden="true">@level.Icon</span>
+                }
+            }
+            else
+            {
+                <span class="tb-none" aria-hidden="true">–</span>
+            }
+        }
+        else
+        {
+            <span class="tb-total" aria-hidden="true">@Format(value.Total)</span>
+            @if ((value.Goal ?? value.Limit) is { } target)
+            {
+                <span class="tb-target" aria-hidden="true">/@Format(target)</span>
+            }
+        }
+    };
+
+    private static string Label(Activity t, TrackerValue value) => value switch
+    {
+        { Level: { } level } => $"{t.Name}: level {t.Options.IndexOf(level) + 1}",
+        { IsEmpty: true } => $"{t.Name}: nothing",
+        { Goal: { } goal } => $"{t.Name}: {Format(value.Total)} of {Format(goal)}",
+        { Limit: { } limit } => $"{t.Name}: {Format(value.Total)} of at most {Format(limit)}",
+        _ => $"{t.Name}: {Format(value.Total)}",
+    };
+
+    private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+}
