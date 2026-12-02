@@ -60,10 +60,11 @@
             @foreach (var day in CalendarMath.WeekDays(Current, Tracker.FirstDayOfWeek))
             {
                 var entries = VisibleEntries(day);
-                var tint = Tracker.CalendarTintOn(day);
                 var hasNote = Tracker.HasNote(day);
-                @* The whole day opens the day panel: its activities, trackers and note. *@
-                <button type="button" class="week-col card @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted")" style="@TintStyle(tint)"
+                var isToday = day == Tracker.Today;
+                @* The whole day opens the day panel: its activities, trackers and note. No tracker tint in the week (#130):
+                   only today stands out. *@
+                <button type="button" class="week-col card @(isToday ? "today" : "")" aria-current="@(isToday ? "date" : null)"
                         data-date="@day.ToString("yyyy-MM-dd")" data-testid="week-day" @onclick="() => OpenDay(day)">
                     <span class="week-head">
                         <span class="muted">@day.ToString("ddd")</span> <strong>@day.Day</strong>

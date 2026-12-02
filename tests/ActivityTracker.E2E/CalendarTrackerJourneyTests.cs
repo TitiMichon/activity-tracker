@@ -4,15 +4,26 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ActivityTracker.E2E;
 
-/// <summary>Trackers on the calendar (#101), on a phone: the background tracker tints the day it has a value.</summary>
+/// <summary>
+/// Trackers on the calendar (#101), on a phone: the background tracker tints the month's day it has a value; the week has
+/// no tint and only highlights today (#130).
+/// </summary>
 [Collection(E2ECollection.Name)]
 public class CalendarTrackerJourneyTests(AppFixture app)
 {
     [E2EFact]
-    public async Task The_background_tracker_tints_today_in_the_month_and_the_week()
+    public async Task The_background_tracker_tints_today_in_the_month_not_the_week()
     {
-        var page = await app.NewPageAsync("track/new");
+        var page = await app.NewPageAsync("activities/new");
         await page.SetViewportSizeAsync(320, 780);
+
+        // A daily activity, planned and not done today.
+        await page.GetByTestId("activity-name").FillAsync("Read");
+        await page.GetByTestId("activity-frequency").SelectOptionAsync("Daily");
+        await page.GetByTestId("activity-save").ClickAsync();
+        await Expect(ActivityPages.Row(page, "Read")).ToBeVisibleAsync();
+
+        await page.GotoAsync(app.BaseUrl + "track/new");
 
         await page.GetByTestId("tracker-name").FillAsync("Energy");
         await page.GetByTestId("tracker-kind-Scale").ClickAsync();
@@ -31,10 +42,32 @@ public class CalendarTrackerJourneyTests(AppFixture app)
         await Expect(page.Locator(".month-day.tinted")).ToHaveCountAsync(1);
         await TrackerJourneyTests.AssertFitsAsync(page);
 
+        // The week has no tracker tint (#130): only today stands out, outlined and lightly tinted in the accent.
         await page.GetByRole(AriaRole.Button, new() { Name = "Week", Exact = true }).ClickAsync();
-        await Expect(page.Locator(".week-col.today")).ToHaveClassAsync(new Regex(@"\btinted\b"));
+        var todayCol = page.Locator(".week-col.today");
+        await Expect(todayCol).ToHaveAttributeAsync("aria-current", "date");
+        await Expect(page.Locator(".week-col.tinted")).ToHaveCountAsync(0);
+        await Expect(page.Locator(".week-col[style]")).ToHaveCountAsync(0);
+        var otherCol = page.Locator(".week-col:not(.today)").First;
+        Assert.NotEqual(await BackgroundAsync(otherCol), await BackgroundAsync(todayCol));
+        Assert.Equal(await BackgroundAsync(otherCol), await BackgroundAsync(page.Locator(".week-col:not(.today)").Last));
+
+        // A planned activity is at full opacity today, faded on the days after it (Read starts today).
+        Assert.Equal("1", await OpacityAsync(todayCol.Locator(".week-item.planned").Filter(new() { HasText = "Read" })));
+        var later = page.Locator(".week-col.today ~ .week-col .week-item.planned").Filter(new() { HasText = "Read" });
+        if (await later.CountAsync() > 0)
+        {
+            Assert.Equal("0.5", await OpacityAsync(later.First));
+        }
+
         await TrackerJourneyTests.AssertFitsAsync(page);
     }
+
+    private static Task<string> BackgroundAsync(ILocator locator) =>
+        locator.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
+
+    private static Task<string> OpacityAsync(ILocator locator) =>
+        locator.EvaluateAsync<string>("e => getComputedStyle(e).opacity");
 
     /// <summary>
     /// The calendar rework (#115) on a phone: in the month a tap selects a day for the summary below and a long press opens

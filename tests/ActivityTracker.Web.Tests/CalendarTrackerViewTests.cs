@@ -8,7 +8,7 @@ namespace ActivityTracker.Web.Tests;
 
 /// <summary>
 /// Trackers on the calendar (#101, #115): dots at the bottom of the month's days, a placeholder per tracker under the
-/// week's activities, and the background tracker's tint.
+/// week's activities, the background tracker's tint in the month, and today highlighted in the week (#130).
 /// </summary>
 public class CalendarTrackerViewTests : WebTestBase
 {
@@ -185,7 +185,7 @@ public class CalendarTrackerViewTests : WebTestBase
     }
 
     [Fact]
-    public void A_quantity_background_gets_stronger_toward_the_goal_also_in_the_week()
+    public void A_quantity_background_gets_stronger_toward_the_goal_in_the_month_but_never_tints_the_week()
     {
         var water = AddWater(hidden: true); // tints even when hidden from the calendar
         water.CalendarBackground = true;
@@ -195,13 +195,37 @@ public class CalendarTrackerViewTests : WebTestBase
             Sync(Tracker.LogAsync(water.Id, 1, at: Morning));
         }
 
+        var cut = Render<CalendarPage>();
+        var day = cut.Find(".month-day[data-date='2026-11-16']");
+        Assert.Contains("tinted", day.ClassName);
+        Assert.Contains($"--day-c:{water.Color};--day-k:0.68", day.GetAttribute("style"));
+
+        // The week has no tracker tint (#130): only today stands out.
+        Nav.NavigateTo("calendar?view=week&date=2026-11-16");
+        cut = Render<CalendarPage>();
+        Assert.Empty(cut.FindAll(".week-col.tinted"));
+        Assert.All(cut.FindAll(".week-col"), c => Assert.Null(c.GetAttribute("style")));
+        Assert.Empty(cut.Find(".week-col[data-date='2026-11-16']").QuerySelectorAll("[data-testid=calendar-tracker]")); // hidden: no placeholder
+    }
+
+    [Fact]
+    public void The_week_highlights_today_only()
+    {
+        var sport = Add(Check("Sport", Frequency.Daily)); // planned every day, not done yet
+
         Nav.NavigateTo("calendar?view=week&date=2026-11-16");
         var cut = Render<CalendarPage>();
 
-        var monday = cut.Find(".week-col[data-date='2026-11-16']");
-        Assert.Contains("tinted", monday.ClassName);
-        Assert.Contains($"--day-c:{water.Color};--day-k:0.68", monday.GetAttribute("style"));
-        Assert.Empty(monday.QuerySelectorAll("[data-testid=calendar-tracker]")); // hidden: no placeholder
+        var today = cut.Find(".week-col[data-date='2026-11-16']");
+        Assert.Contains("today", today.ClassName);
+        Assert.Equal("date", today.GetAttribute("aria-current"));
+        Assert.Single(cut.FindAll(".week-col.today"));
+        Assert.Single(cut.FindAll(".week-col[aria-current]"));
+
+        // A planned activity keeps its "planned" look; app.css shows it at full opacity on today only.
+        Assert.Contains("planned", today.QuerySelector(".week-item")!.ClassName);
+        Assert.Contains("planned", cut.Find(".week-col[data-date='2026-11-17'] .week-item").ClassName);
+        Assert.Contains(sport.Name, today.QuerySelector(".week-item")!.TextContent);
     }
 
     [Fact]

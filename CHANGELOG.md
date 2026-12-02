@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **Calendar week: today stands out, no tracker tint**: the week's days no longer take the background tracker's color, which was confusing; only today is highlighted, outlined and lightly tinted in the accent color, with its date in that color. Activities still to do today show at full opacity (with their dashed border); on the other days they stay faded. The month keeps the background tracker's tint (#130).
+
 ## [1.8.0] - 2026-12-02
 
 ### Changed

@@ -326,8 +326,8 @@ textarea.input { resize: vertical; }
 
 /* Trackers on the calendar (#101). The background tracker tints the whole day with its value of the day:
    --day-c is the color, --day-k (0..1) how close to the daily goal; --tint-max keeps it light in both themes.
-   Only the background changes, so the today border and the hover border stay. */
-.month-day.tinted, .week-col.tinted {
+   Only the background changes, so the today border and the hover border stay. The month only: the week has no tint (#130). */
+.month-day.tinted {
     background: color-mix(in srgb, var(--day-c) calc(var(--tint-max) * var(--day-k, 1)), var(--surface));
 }
 .cal-dot {
@@ -362,7 +362,9 @@ textarea.input { resize: vertical; }
     color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .week-col:hover { border-color: var(--accent); }
-.week-col.today { border: 2px solid var(--accent); }
+/* Today stands out in the week (#130): outlined and lightly tinted in the accent, its date in the accent. */
+.week-col.today { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.week-col.today .week-head strong { color: var(--accent); }
 .week-head { display: flex; align-items: center; gap: .3rem; padding: .2rem; }
 .week-item {
     display: flex; align-items: center; gap: .35rem; width: 100%;
@@ -370,6 +372,8 @@ textarea.input { resize: vertical; }
     background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--text); font-size: .8rem;
 }
 .week-item.planned { opacity: .5; background: transparent; border: 1px dashed var(--c); }
+/* Still to do today: full opacity, the dashed border says it is planned (#130). */
+.week-col.today .week-item.planned { opacity: 1; }
 .week-item-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 900px) {
