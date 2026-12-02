@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **Icon and name under the tracker circles on Today**: each tracker shows its icon (if it has one) and its name on one line under its circle, the name cut short with "…" when it is too long. "Icon on Today" in the tracker editor now shows only the icon; it is off for every tracker, so they all show both (#109).
 - **The Track tab opens on the week**: the views are, from left to right, the trackers, the week (the default) and the stats; a horizontal swipe moves to the next one, and the small switch still works. The trackers are full-width rows: arrows change a scale's level, + and − a quantity, and a check tracker keeps its button. Drag a tracker by its grip (⋮⋮) to reorder them; Today follows the same order. A long press still opens the editor, and saving goes back to the trackers (#111).
+- **Tracker stats in their own card**: the stats now sit in a card under the heatmap. A scale shows a **podium** of its three most common levels (fewer when fewer are used) over the week, the month or its lifetime: rounded bars in the level's color, the tallest for the first, with the number of days in a contrasting color and the level's emoji and name above. Check and quantity stats are unchanged (#112).
 
 ## [1.5.0] - 2026-12-01
 

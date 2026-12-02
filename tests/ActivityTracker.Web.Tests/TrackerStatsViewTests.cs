@@ -63,8 +63,72 @@ public class TrackerStatsViewTests : WebTestBase
         Assert.Equal("1/31", cut.Find("[data-testid=tracker-stats-lifetime] .stat-value").TextContent);
 
         cut.FindAll("[data-testid=tracker-stats-pick]").Single(b => b.GetAttribute("aria-label") == "Mood").Click();
-        Assert.NotNull(cut.Find("[data-testid=tracker-stats-week] .ts-dot"));
-        Assert.Contains(mood.Options[4].Color, cut.Find("[data-testid=tracker-stats-week] .ts-dot").GetAttribute("style"));
+        Assert.Empty(cut.FindAll(".ts-stat")); // a podium instead
+        Assert.NotNull(cut.Find("[data-testid=tracker-podium]"));
+    }
+
+    [Fact]
+    public void The_stats_are_in_their_own_card_under_the_heatmap()
+    {
+        Water();
+        var cut = Render<TrackerStatsView>();
+
+        var cards = cut.FindAll("section.card");
+        Assert.Equal(["tracker-stats", "tracker-stats-periods"], cards.Select(c => c.GetAttribute("data-testid")));
+        Assert.Empty(cards[0].QuerySelectorAll(".ts-stat"));
+        Assert.Equal(3, cards[1].QuerySelectorAll(".ts-stat").Length);
+    }
+
+    [Fact]
+    public void A_scale_has_a_podium_of_its_most_common_levels_for_the_period_chosen()
+    {
+        var mood = AddTracker(ActivityTemplates.Create("mood", Today.AddDays(-30)));
+        mood.Options[4].Label = "Great";
+        mood.Options[4].Icon = "😄";
+        mood.Options[1].Label = ""; // names come back with #110
+        Sync(Tracker.SaveActivityAsync(mood));
+        Log(mood, Today, optionId: mood.Options[4].Id);
+        Log(mood, Today.AddDays(-1), optionId: mood.Options[4].Id); // Sunday: last week
+        Log(mood, Today.AddDays(-2), optionId: mood.Options[1].Id);
+        Log(mood, Today.AddDays(-3), optionId: mood.Options[1].Id);
+        Log(mood, Today.AddDays(-4), optionId: mood.Options[1].Id);
+        Log(mood, Today.AddDays(-5), optionId: mood.Options[0].Id);
+        Log(mood, Today.AddDays(-6), optionId: mood.Options[3].Id);
+
+        var cut = Render<TrackerStatsView>();
+
+        // The month by default: three places, in their level's color with a count that reads on it.
+        Assert.Equal("true", cut.Find("[data-testid=tracker-podium-month]").GetAttribute("aria-pressed"));
+        var places = cut.FindAll("[data-testid=tracker-podium-place]");
+        Assert.Equal(["1", "2", "3"], places.Select(p => p.GetAttribute("data-place")));
+        Assert.Equal(["3", "2", "1"], places.Select(p => p.QuerySelector(".ts-bar")!.TextContent));
+        var bar = places[1].QuerySelector(".ts-bar")!.GetAttribute("style");
+        Assert.Contains($"--c:{mood.Options[4].Color}", bar);
+        Assert.Contains($"--ct:{EntryAppearance.ContrastText(mood.Options[4].Color)}", bar);
+        Assert.Equal("😄", places[1].QuerySelector(".ts-place-icon")!.TextContent); // the emoji and the name above
+        Assert.Equal("Great", places[1].QuerySelector(".ts-place-name")!.TextContent);
+        Assert.Equal("2nd: 😄 Great, 2 days", places[1].GetAttribute("aria-label"));
+        Assert.Empty(places[0].QuerySelectorAll(".ts-place-name")); // no name: the emoji alone, if any
+        Assert.Equal("1st: level 2, 3 days", places[0].GetAttribute("aria-label"));
+
+        // This week: a single level, a single place.
+        cut.Find("[data-testid=tracker-podium-week]").Click();
+        var week = Assert.Single(cut.FindAll("[data-testid=tracker-podium-place]"));
+        Assert.Equal("1", week.QuerySelector(".ts-bar")!.TextContent);
+
+        cut.Find("[data-testid=tracker-podium-lifetime]").Click();
+        Assert.Equal(3, cut.FindAll("[data-testid=tracker-podium-place]").Count);
+    }
+
+    [Fact]
+    public void A_scale_with_nothing_logged_has_an_empty_podium()
+    {
+        AddTracker(ActivityTemplates.Create("mood", Today.AddDays(-30)));
+
+        var cut = Render<TrackerStatsView>();
+
+        Assert.NotNull(cut.Find("[data-testid=tracker-podium-empty]"));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-podium-place]"));
     }
 
     [Fact]

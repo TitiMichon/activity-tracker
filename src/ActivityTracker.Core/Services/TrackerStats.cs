@@ -21,6 +21,11 @@ public sealed record TrackerPeriodStats(
     StatsPeriod Period, DateOnly From, DateOnly To, int Days, int DaysLogged, int Entries, double Total,
     ActivityOption? Dominant = null, double? Average = null, ActivityOption? AverageLevel = null);
 
+/// <summary>A level of a scale on the podium of a period (#112).</summary>
+/// <param name="Place">1 for the most common level, then 2 and 3.</param>
+/// <param name="Days">Days it was the level of the day.</param>
+public sealed record PodiumPlace(int Place, ActivityOption Level, int Days);
+
 /// <summary>Stats and heatmaps of a tracker, for the Track tab's stats view (#100).</summary>
 public static class TrackerStats
 {
@@ -56,22 +61,44 @@ public static class TrackerStats
             return stats;
         }
 
-        // One level per day: the last one picked.
-        var levels = byDay
-            .Select(d => tracker.FindOption(d.MaxBy(e => e.Timestamp)!.OptionId))
-            .OfType<ActivityOption>()
-            .ToList();
+        var levels = DayLevels(tracker, inRange);
         if (levels.Count == 0)
         {
             return stats;
         }
 
-        var dominant = levels.GroupBy(o => o.Id)
-            .OrderByDescending(g => g.Count()).ThenByDescending(g => g.First().Score)
-            .First().First();
+        var dominant = Ranked(levels).First().Level;
         var average = levels.Average(o => o.Score);
         return stats with { Dominant = dominant, Average = average, AverageLevel = HeatmapBuilder.ClosestOption(tracker, average) };
     }
+
+    /// <summary>
+    /// The podium of a scale over a period up to today (#112): its most common levels, at most three, the one picked on
+    /// the most days first (the higher one on a tie). Empty for other kinds, or when nothing is logged.
+    /// </summary>
+    public static IReadOnlyList<PodiumPlace> Podium(Activity tracker, IEnumerable<Entry> entries, StatsPeriod period, DateOnly today, DayOfWeek firstDay)
+    {
+        if (tracker.Kind != ActivityKind.Scale)
+        {
+            return [];
+        }
+
+        var mine = entries.Where(e => e.ActivityId == tracker.Id).ToList();
+        var (from, to) = Range(period, FirstDay(tracker, mine), today, firstDay);
+        return [.. Ranked(DayLevels(tracker, mine.Where(e => e.Date >= from && e.Date <= to))).Take(3).Select((r, i) => new PodiumPlace(i + 1, r.Level, r.Days))];
+    }
+
+    /// <summary>The level of each day logged: the last one picked that day.</summary>
+    private static List<ActivityOption> DayLevels(Activity tracker, IEnumerable<Entry> entries) =>
+        [.. entries.GroupBy(e => e.Date)
+            .Select(d => tracker.FindOption(d.MaxBy(e => e.Timestamp)!.OptionId))
+            .OfType<ActivityOption>()];
+
+    /// <summary>The levels by number of days, the higher one first on a tie.</summary>
+    private static IEnumerable<(ActivityOption Level, int Days)> Ranked(IEnumerable<ActivityOption> levels) =>
+        levels.GroupBy(o => o.Id)
+            .Select(g => (Level: g.First(), Days: g.Count()))
+            .OrderByDescending(r => r.Days).ThenByDescending(r => r.Level.Score);
 
     public static IReadOnlyList<TrackerPeriodStats> All(Activity tracker, IEnumerable<Entry> entries, DateOnly today, DayOfWeek firstDay)
     {

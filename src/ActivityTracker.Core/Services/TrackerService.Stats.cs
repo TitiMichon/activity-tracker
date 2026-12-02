@@ -17,4 +17,8 @@ public sealed partial class TrackerService
     /// <summary>This week, this month and the lifetime of a tracker, up to today.</summary>
     public IReadOnlyList<TrackerPeriodStats> TrackerStatsOf(Activity tracker) =>
         TrackerStats.All(tracker, EntriesFor(tracker.Id), Today, FirstDayOfWeek);
+
+    /// <summary>The most common levels of a scale over a period up to today (#112).</summary>
+    public IReadOnlyList<PodiumPlace> TrackerPodium(Activity tracker, StatsPeriod period) =>
+        TrackerStats.Podium(tracker, EntriesFor(tracker.Id), period, Today, FirstDayOfWeek);
 }
