@@ -3,10 +3,14 @@ using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace ActivityTracker.Web.Tests;
 
-/// <summary>The reworked tracker editor (#96): essentials first, amounts or levels next, the rest under Advanced.</summary>
+/// <summary>
+/// The reworked tracker editor (#96, #110): essentials first, the goal or limit or the levels next, the rest under Advanced
+/// as switches.
+/// </summary>
 public class TrackerEditorTests : WebTestBase
 {
     private Activity AddTracker(Activity activity)
@@ -23,6 +27,8 @@ public class TrackerEditorTests : WebTestBase
     private IRenderedComponent<TrackerEditorPage> Edit(Activity tracker) =>
         Render<TrackerEditorPage>(p => p.Add(x => x.Id, tracker.Id));
 
+    private static T Sync2<T>(Task<T> task) => task.GetAwaiter().GetResult();
+
     [Fact]
     public void A_new_tracker_has_an_empty_icon_slot_a_name_a_color_dot_and_a_type()
     {
@@ -30,7 +36,8 @@ public class TrackerEditorTests : WebTestBase
 
         Assert.Equal("", cut.Find("[data-testid=tracker-icon]").GetAttribute("value") ?? "");
         Assert.Equal("Name", cut.Find("[data-testid=tracker-name]").GetAttribute("placeholder"));
-        Assert.Equal("color", cut.Find("[data-testid=tracker-color]").GetAttribute("type"));
+        Assert.Equal("button", cut.Find("[data-testid=tracker-color]").TagName.ToLowerInvariant()); // the color wheel's swatch
+        Assert.Empty(cut.FindAll("input[type=color]")); // not the browser's picker, in the phone's language
         Assert.Equal(["✓ Check", "# Quantity", "☺ Scale"], cut.FindAll(".te-kind button").Select(b => b.TextContent));
         Assert.Empty(cut.FindAll(".field > span")); // no labelled boxes
         Assert.Empty(cut.FindAll("p")); // no helper text
@@ -70,20 +77,33 @@ public class TrackerEditorTests : WebTestBase
     }
 
     [Fact]
-    public void Advanced_is_folded_and_holds_the_extras()
+    public void Advanced_is_folded_and_holds_switches()
     {
         var cut = Edit(AddTracker(Check("Stretch")));
 
         var advanced = cut.Find("[data-testid=tracker-advanced]");
         Assert.Equal("details", advanced.TagName.ToLowerInvariant());
         Assert.False(advanced.HasAttribute("open"));
-        foreach (var id in new[] { "tracker-active", "tracker-show-calendar", "tracker-calendar-background", "tracker-show-icon", "tracker-has-goal", "tracker-group" })
+        foreach (var id in new[] { "tracker-paused", "tracker-show-calendar", "tracker-calendar-background", "tracker-show-icon" })
         {
-            Assert.NotNull(advanced.QuerySelector($"[data-testid={id}]"));
+            var toggle = advanced.QuerySelector($"[data-testid={id}]")!;
+            Assert.Equal(("checkbox", "switch"), (toggle.GetAttribute("type"), toggle.GetAttribute("role")));
         }
 
+        Assert.Empty(advanced.QuerySelectorAll("input[type=checkbox]:not([role=switch])"));
+        Assert.Equal(
+            ["Paused", "Show in calendar", "Use tracker color as calendar background", "Show only icon on Today", "Retroactive"],
+            advanced.QuerySelectorAll(".toggle-text").Select(t => t.TextContent.Trim()));
         Assert.Null(advanced.QuerySelector("[data-testid=tracker-scale-colors]")); // Scale only
+        Assert.False(cut.Find("[data-testid=tracker-paused]").HasAttribute("checked")); // off by default
+        Assert.True(cut.Find("[data-testid=tracker-show-calendar]").HasAttribute("checked"));
         Assert.False(cut.Find("[data-testid=tracker-show-icon]").HasAttribute("checked")); // icon and name by default (#109)
+        Assert.Equal("30", cut.Find("[data-testid=tracker-editable-days]").GetAttribute("value"));
+
+        // No group and no objective any more.
+        Assert.Empty(cut.FindAll("[data-testid=tracker-group]"));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-has-goal]"));
+        Assert.DoesNotContain("Objective", cut.Markup);
     }
 
     [Fact]
@@ -97,9 +117,7 @@ public class TrackerEditorTests : WebTestBase
         cut.Find("[data-testid=tracker-show-icon]").Change(true);
         cut.Find("[data-testid=tracker-calendar-background]").Change(true);
         cut.Find("[data-testid=tracker-show-calendar]").Change(false);
-        cut.Find("[data-testid=tracker-has-goal]").Change(true);
-        cut.Find("[data-testid=goal-target]").Change("5");
-        cut.Find("[data-testid=goal-period]").Change(nameof(GoalPeriod.Week));
+        cut.Find("[data-testid=tracker-editable-days]").Change("7");
         cut.Find("form").Submit();
 
         var saved = Tracker.GetActivity(mood.Id)!;
@@ -107,7 +125,54 @@ public class TrackerEditorTests : WebTestBase
         Assert.True(saved.ShowIconOnToday);
         Assert.True(saved.CalendarBackground);
         Assert.True(saved.HideFromCalendar);
-        Assert.Equal((GoalPeriod.Week, GoalMetric.Count, 5.0, GoalDirection.AtLeast), (saved.Goal!.Period, saved.Goal.Metric, saved.Goal.Target, saved.Goal.Direction));
+        Assert.Equal(7, saved.EditableDays);
+        Assert.False(saved.Archived);
+    }
+
+    [Fact]
+    public void Paused_takes_the_tracker_off_today_and_back()
+    {
+        var stretch = AddTracker(Check("Stretch"));
+
+        var cut = Edit(stretch);
+        cut.Find("[data-testid=tracker-paused]").Change(true);
+        cut.Find("form").Submit();
+        Assert.True(Tracker.GetActivity(stretch.Id)!.Archived);
+        Assert.Empty(Tracker.Trackers());
+
+        cut = Edit(stretch);
+        Assert.True(cut.Find("[data-testid=tracker-paused]").HasAttribute("checked"));
+        cut.Find("[data-testid=tracker-paused]").Change(false);
+        cut.Find("form").Submit();
+        Assert.Equal([stretch.Id], Tracker.Trackers().Select(t => t.Id));
+    }
+
+    [Fact]
+    public void Saving_drops_the_group_the_objective_the_unit_and_the_step()
+    {
+        var group = Sync2(Tracker.AddGroupAsync("Health"));
+        var water = Quantity("Water", "ml");
+        water.DefaultValue = 250;
+        water.GroupId = group.Id;
+        water.Goal = new Goal { Period = GoalPeriod.Week, Metric = GoalMetric.Sum, Target = 10 };
+        AddTracker(water);
+
+        Edit(water).Find("form").Submit();
+
+        var saved = Tracker.GetActivity(water.Id)!;
+        Assert.Equal(((Guid?)null, (Goal?)null, (string?)null, (double?)null), (saved.GroupId, saved.Goal, saved.Unit, saved.DefaultValue));
+    }
+
+    [Fact]
+    public void The_calendar_background_switch_names_the_tracker_that_has_it_now()
+    {
+        var mood = ActivityTemplates.Create("mood", Today);
+        mood.CalendarBackground = true;
+        AddTracker(mood);
+        var energy = AddTracker(Check("Energy"));
+
+        Assert.Equal("(now: Mood)", Edit(energy).Find("[data-testid=tracker-calendar-background-now]").TextContent.Trim());
+        Assert.Empty(Edit(mood).FindAll("[data-testid=tracker-calendar-background-now]")); // itself
     }
 
     [Fact]
@@ -127,21 +192,50 @@ public class TrackerEditorTests : WebTestBase
     }
 
     [Fact]
-    public void Quantity_has_a_unit_a_step_a_goal_and_a_limit()
+    public void Quantity_has_a_goal_or_a_limit_and_no_unit_nor_step()
     {
         var cut = Render<TrackerEditorPage>();
         Assert.Empty(cut.FindAll("[data-testid=tracker-amounts]"));
 
         cut.Find("[data-testid=tracker-kind-Quantity]").Click();
+        Assert.Empty(cut.FindAll("[data-testid=tracker-unit]"));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-step]"));
+        Assert.Equal("true", cut.Find("[data-testid=tracker-goal-mode]").GetAttribute("aria-pressed")); // a goal by default
+        Assert.Equal("Goal", cut.Find("[data-testid=tracker-amount]").GetAttribute("placeholder"));
+
         cut.Find("[data-testid=tracker-name]").Input("Coffee");
-        cut.Find("[data-testid=tracker-unit]").Change("cups");
-        cut.Find("[data-testid=tracker-step]").Change("1");
-        cut.Find("[data-testid=tracker-goal]").Change("1");
-        cut.Find("[data-testid=tracker-limit]").Change("3");
+        cut.Find("[data-testid=tracker-amount]").Change("3");
+        cut.Find("[data-testid=tracker-limit-mode]").Click();
+        Assert.Equal("Limit", cut.Find("[data-testid=tracker-amount]").GetAttribute("placeholder"));
+        Assert.Equal("3", cut.Find("[data-testid=tracker-amount]").GetAttribute("value")); // the value stays
         cut.Find("form").Submit();
 
         var coffee = Assert.Single(Tracker.Activities);
-        Assert.Equal(("cups", 1.0, 1.0, 3.0), (coffee.Unit, coffee.DefaultValue!.Value, coffee.DailyGoal!.Value, coffee.DailyLimit!.Value));
+        Assert.Equal(((double?)null, 3.0, (string?)null, (double?)null), (coffee.DailyGoal, coffee.DailyLimit!.Value, coffee.Unit, coffee.DefaultValue));
+    }
+
+    [Fact]
+    public void A_tracker_with_both_a_goal_and_a_limit_keeps_the_goal_it_shows()
+    {
+        var coffee = Quantity("Coffee", "cups");
+        coffee.DailyGoal = 1;
+        coffee.DailyLimit = 3;
+        AddTracker(coffee);
+
+        var cut = Edit(coffee);
+        Assert.Equal("true", cut.Find("[data-testid=tracker-goal-mode]").GetAttribute("aria-pressed"));
+        Assert.Equal("1", cut.Find("[data-testid=tracker-amount]").GetAttribute("value"));
+        cut.Find("form").Submit();
+
+        var saved = Tracker.GetActivity(coffee.Id)!;
+        Assert.Equal((1.0, (double?)null), (saved.DailyGoal!.Value, saved.DailyLimit));
+
+        var smoke = Quantity("Cigarettes", "");
+        smoke.DailyLimit = 0;
+        AddTracker(smoke);
+        cut = Edit(smoke);
+        Assert.Equal("true", cut.Find("[data-testid=tracker-limit-mode]").GetAttribute("aria-pressed"));
+        Assert.Equal("0", cut.Find("[data-testid=tracker-amount]").GetAttribute("value"));
     }
 
     [Fact]
@@ -149,7 +243,6 @@ public class TrackerEditorTests : WebTestBase
     {
         var coffee = Quantity("Coffee", "cups");
         coffee.DailyGoal = 1;
-        coffee.DailyLimit = 3;
         AddTracker(coffee);
 
         var cut = Edit(coffee);
@@ -161,24 +254,77 @@ public class TrackerEditorTests : WebTestBase
     }
 
     [Fact]
-    public void Scale_levels_have_a_color_and_an_icon_but_no_label()
+    public void The_color_wheel_picks_a_hue_on_its_disc_and_a_lightness_on_its_bar()
+    {
+        var stretch = Check("Stretch");
+        stretch.Color = "#808080";
+        AddTracker(stretch);
+        var cut = Edit(stretch);
+        Assert.Empty(cut.FindAll("[data-testid=color-wheel]"));
+
+        cut.Find("[data-testid=tracker-color]").Click();
+        var size = ColorWheel.Size;
+        cut.Find("[data-testid=color-wheel-disc]").PointerDown(new PointerEventArgs { OffsetX = size, OffsetY = size / 2, PointerType = "touch" });
+        var gray = ColorMath.FromHex("#808080").Lightness;
+        Assert.Equal($"--c:{ColorMath.ToHex(new Hsl(90, 1, gray))}", cut.Find("[data-testid=tracker-color]").GetAttribute("style")); // right edge: hue 90°, full
+
+        // Dragging to the top: red. Once let go, moves change nothing.
+        cut.Find("[data-testid=color-wheel-disc]").PointerMove(new PointerEventArgs { OffsetX = size / 2, OffsetY = 0, PointerType = "touch", Buttons = 1 });
+        var red = $"--c:{ColorMath.ToHex(new Hsl(0, 1, gray))}";
+        Assert.Equal(red, cut.Find("[data-testid=tracker-color]").GetAttribute("style"));
+        cut.Find("[data-testid=color-wheel-disc]").PointerUp(new PointerEventArgs { PointerType = "touch" });
+        cut.Find("[data-testid=color-wheel-disc]").PointerMove(new PointerEventArgs { OffsetX = 0, OffsetY = size / 2, PointerType = "mouse" });
+        Assert.Equal(red, cut.Find("[data-testid=tracker-color]").GetAttribute("style"));
+
+        cut.Find("[data-testid=color-wheel-bar]").PointerDown(new PointerEventArgs { OffsetY = size * .75, PointerType = "mouse", Buttons = 1 });
+        Assert.Equal("--c:#800000", cut.Find("[data-testid=tracker-color]").GetAttribute("style")); // a quarter up: darker
+
+        cut.Find("[data-testid=color-wheel-close]").Click();
+        Assert.Empty(cut.FindAll("[data-testid=color-wheel]"));
+        cut.Find("form").Submit();
+        Assert.Equal("#800000", Tracker.GetActivity(stretch.Id)!.Color);
+    }
+
+    [Fact]
+    public void Scale_levels_are_round_boxes_with_a_color_an_icon_and_a_name()
     {
         var cut = Render<TrackerEditorPage>();
         cut.Find("[data-testid=tracker-kind-Scale]").Click();
 
-        Assert.Equal(5, cut.FindAll("[data-testid=tracker-level]").Count);
-        Assert.Empty(cut.FindAll("[aria-label='Option label']"));
+        var levels = cut.FindAll("[data-testid=tracker-level]");
+        Assert.Equal(5, levels.Count);
+        Assert.All(levels, l => Assert.NotNull(l.QuerySelector(".te-level-box .cw-swatch")));
+        Assert.Equal(["Awful", "Bad", "Okay", "Good", "Great"], cut.FindAll("[data-testid=tracker-level-name]").Select(i => i.GetAttribute("value")));
         Assert.Empty(cut.FindAll("[aria-label='Option score']"));
+
         cut.Find("[data-testid=tracker-add-level]").Click();
         Assert.Equal(6, cut.FindAll("[data-testid=tracker-level]").Count);
         cut.Find("[aria-label='Level 6 icon']").Input("🤩");
+        cut.Find("[aria-label='Level 6 name']").Input("Amazing");
+        cut.Find("[aria-label='Level 1 name']").Input("Terrible");
 
         cut.Find("[data-testid=tracker-name]").Input("Mood 2");
         cut.Find("form").Submit();
 
         var saved = Assert.Single(Tracker.Activities);
         Assert.Equal(6, saved.Options.Count);
-        Assert.Equal(("🤩", "", 6.0), (saved.Options[5].Icon, saved.Options[5].Label, saved.Options[5].Score));
+        Assert.Equal(("🤩", "Amazing", 6.0), (saved.Options[5].Icon, saved.Options[5].Label, saved.Options[5].Score));
+        Assert.Equal("Terrible", saved.Options[0].Label);
+    }
+
+    [Fact]
+    public void A_level_color_comes_from_the_color_wheel()
+    {
+        var cut = Render<TrackerEditorPage>();
+        cut.Find("[data-testid=tracker-kind-Scale]").Click();
+
+        cut.Find("[aria-label='Level 2 color']").Click();
+        cut.Find("[data-testid=color-wheel-disc]").PointerDown(new PointerEventArgs { OffsetX = ColorWheel.Size / 2, OffsetY = 0, PointerType = "mouse", Buttons = 1 });
+        cut.Find("[data-testid=color-wheel-close]").Click();
+
+        var red = ColorMath.ToHex(ColorMath.FromHex(ActivityTemplates.MoodLevels[1].Color) with { Hue = 0, Saturation = 1 });
+        Assert.Contains($"--c:{red}", cut.FindAll("[data-testid=tracker-level]")[1].GetAttribute("style")); // the top: red, as light
+        Assert.Empty(cut.FindAll("[data-testid=tracker-reset][disabled]")); // changed: Reset is on, and asks first
     }
 
     [Fact]

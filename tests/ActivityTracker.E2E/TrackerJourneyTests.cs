@@ -5,8 +5,8 @@ using static Microsoft.Playwright.Assertions;
 namespace ActivityTracker.E2E;
 
 /// <summary>
-/// Trackers as their own category (#95) on a phone: edited from the Track tab (a long press on a block, #98), turned
-/// inactive instead of archived, and old links to the activity editor still open them.
+/// Trackers as their own category (#95) on a phone: edited from the Track tab (a long press on a block, #98), paused
+/// instead of archived (#110), and old links to the activity editor still open them.
 /// </summary>
 [Collection(E2ECollection.Name)]
 public class TrackerJourneyTests(AppFixture app)
@@ -31,7 +31,7 @@ public class TrackerJourneyTests(AppFixture app)
     internal static Task LongPressAsync(ILocator block) => block.ClickAsync(new() { Button = MouseButton.Right });
 
     [E2EFact]
-    public async Task An_inactive_tracker_leaves_today_and_is_faded_at_the_end_of_track()
+    public async Task A_paused_tracker_leaves_today_and_is_faded_at_the_end_of_track()
     {
         var page = await app.NewPageAsync("track?view=blocks");
         await page.SetViewportSizeAsync(320, 780);
@@ -41,8 +41,10 @@ public class TrackerJourneyTests(AppFixture app)
         var moodUrl = page.Url;
         await AssertFitsAsync(page);
         await page.GetByTestId("tracker-advanced").Locator("summary").ClickAsync();
-        await AssertFitsAsync(page);
-        await page.GetByTestId("tracker-active").UncheckAsync();
+        await UseWideFontAsync(page);
+        await AssertFitsAsync(page); // the switches and their labels
+        await Expect(page.GetByTestId("tracker-paused")).Not.ToBeCheckedAsync(); // off by default
+        await page.GetByTestId("tracker-paused").CheckAsync();
         await page.GetByTestId("tracker-save").ClickAsync();
 
         await Expect(page).ToHaveURLAsync(new Regex(@"/track\?view=blocks$")); // back to the blocks
@@ -57,7 +59,7 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GotoAsync(moodUrl.Replace("/track/", "/activities/"));
         await Expect(page).ToHaveURLAsync(moodUrl);
         await page.GetByTestId("tracker-advanced").Locator("summary").ClickAsync();
-        await Expect(page.GetByTestId("tracker-active")).Not.ToBeCheckedAsync();
+        await Expect(page.GetByTestId("tracker-paused")).ToBeCheckedAsync();
     }
 
     [E2EFact]
@@ -70,9 +72,9 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-icon").FillAsync("💧");
         await page.GetByTestId("tracker-name").FillAsync("Water");
         await page.GetByTestId("tracker-kind-Quantity").ClickAsync();
-        await page.GetByTestId("tracker-unit").FillAsync("glasses");
-        await page.GetByTestId("tracker-goal").FillAsync("2");
-        await Expect(page.GetByTestId("tracker-active")).ToBeHiddenAsync(); // folded under Advanced
+        await Expect(page.GetByTestId("tracker-goal-mode")).ToHaveAttributeAsync("aria-pressed", "true");
+        await page.GetByTestId("tracker-amount").FillAsync("2");
+        await Expect(page.GetByTestId("tracker-paused")).ToBeHiddenAsync(); // folded under Advanced
         await AssertFitsAsync(page);
         await page.GetByTestId("tracker-save").ClickAsync();
 
@@ -84,22 +86,67 @@ public class TrackerJourneyTests(AppFixture app)
     }
 
     [E2EFact]
-    public async Task Scale_levels_reset_to_the_mood_scale_after_a_confirmation()
+    public async Task Scale_levels_have_names_and_reset_to_the_mood_scale_after_a_confirmation()
     {
         var page = await app.NewPageAsync("track/new");
         await page.SetViewportSizeAsync(320, 780);
+        await UseWideFontAsync(page);
 
         await page.GetByTestId("tracker-name").FillAsync("Energy");
         await page.GetByTestId("tracker-kind-Scale").ClickAsync();
         await Expect(page.GetByTestId("tracker-level")).ToHaveCountAsync(5);
+        await Expect(page.GetByTestId("tracker-level-name").First).ToHaveValueAsync("Awful");
         await AssertFitsAsync(page);
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Level 3 name" }).FillAsync("Fine");
         await page.GetByRole(AriaRole.Button, new() { Name = "Remove level 5" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Reset" }).ClickAsync();
         await Expect(page.GetByTestId("tracker-level")).ToHaveCountAsync(4);
         await page.GetByRole(AriaRole.Button, new() { Name = "Replace the levels?" }).ClickAsync();
         await Expect(page.GetByTestId("tracker-level")).ToHaveCountAsync(5);
+        await Expect(page.GetByTestId("tracker-level-name").Nth(2)).ToHaveValueAsync("Okay");
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Level 3 name" }).FillAsync("Fine");
         await page.GetByTestId("tracker-save").ClickAsync();
         await Expect(page.GetByTestId("tracker-week")).ToContainTextAsync("Energy");
+    }
+
+    [E2EFact]
+    public async Task The_color_wheel_picks_a_color_by_tap_and_drag_and_fits_a_small_phone()
+    {
+        var page = await app.NewPageAsync("track/new");
+        await page.SetViewportSizeAsync(320, 780);
+        await UseWideFontAsync(page);
+
+        var swatch = page.GetByTestId("tracker-color");
+        var before = await swatch.GetAttributeAsync("style");
+        await swatch.ClickAsync();
+        var disc = page.GetByTestId("color-wheel-disc");
+        await Expect(disc).ToBeVisibleAsync();
+        await AssertFitsAsync(page);
+
+        // A tap at the top of the disc: red.
+        var box = (await disc.BoundingBoxAsync())!;
+        await page.Mouse.ClickAsync(box.X + (box.Width / 2), box.Y + 2);
+        await Expect(swatch).ToHaveAttributeAsync("style", new Regex("^--c:#(?!" + before![4..] + ")[0-9a-f]{6}$"));
+        var red = await swatch.GetAttributeAsync("style");
+
+        // A drag to the left: blue-violet.
+        await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 4);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(box.X + (box.Width / 2) - 20, box.Y + 10, new() { Steps = 3 });
+        await page.Mouse.MoveAsync(box.X + 2, box.Y + (box.Height / 2), new() { Steps = 3 });
+        await page.Mouse.UpAsync();
+        await Expect(swatch).Not.ToHaveAttributeAsync("style", red!);
+
+        // The bar, at the bottom: black.
+        var bar = (await page.GetByTestId("color-wheel-bar").BoundingBoxAsync())!;
+        await page.Mouse.ClickAsync(bar.X + (bar.Width / 2), bar.Y + bar.Height - 0.5f);
+        await Expect(swatch).ToHaveAttributeAsync("style", new Regex("^--c:#0[0-9a-f]0[0-9a-f]0[0-9a-f]$")); // all but black
+
+        await page.GetByTestId("color-wheel-close").ClickAsync(new() { Position = new() { X = 5, Y = 5 } });
+        await Expect(page.GetByTestId("color-wheel")).ToHaveCountAsync(0);
+        await page.GetByTestId("tracker-name").FillAsync("Night");
+        await page.GetByTestId("tracker-save").ClickAsync();
+        await Expect(page.GetByTestId("tracker-week")).ToContainTextAsync("Night");
     }
 
     [E2EFact]
@@ -112,7 +159,7 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-icon").FillAsync("💧");
         await page.GetByTestId("tracker-name").FillAsync("Water with a long name");
         await page.GetByTestId("tracker-kind-Quantity").ClickAsync();
-        await page.GetByTestId("tracker-goal").FillAsync("2");
+        await page.GetByTestId("tracker-amount").FillAsync("2");
         await page.GetByTestId("tracker-save").ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/track$"));
         await page.GetByTestId("track-view-blocks").ClickAsync();
