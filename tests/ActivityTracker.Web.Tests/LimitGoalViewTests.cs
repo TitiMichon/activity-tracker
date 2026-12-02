@@ -158,7 +158,7 @@ public class LimitGoalViewTests : WebTestBase
         Assert.Contains("over the limit", cells[2].GetAttribute("title"));
         Assert.Equal("3", cells[3].GetAttribute("data-level"));
         Assert.Contains("within the limit", cells[3].GetAttribute("title"));
-        Assert.Contains("Over the limit", cut.Find(".heatmap-legend").TextContent);
+        Assert.Empty(cut.FindAll(".heatmap-legend")); // no legend (#126)
 
         // The streaks are in its stats card (#119, #125).
         var card = Render<ActivityStatsCard>(p => p.Add(x => x.Activity, a));

@@ -43,6 +43,43 @@ public class TrackerStatsViewTests : WebTestBase
     }
 
     [Fact]
+    public void A_quantity_is_as_strong_as_its_amount_full_at_its_goal_without_a_legend()
+    {
+        var water = Water();
+        water.DailyGoal = 8;
+        Sync(Tracker.SaveActivityAsync(water));
+        Log(water, Today.AddDays(-1), 2);
+        Log(water, Today, 10);
+
+        var cut = Render<TrackerStatsView>();
+
+        var days = cut.FindAll("[data-testid=tracker-stats-month] .hm-cell:not(.out)");
+        Assert.Contains("pct", days[14].ClassName);
+        Assert.Equal("--c:#0ea5e9;--p:25%", days[14].GetAttribute("style"));
+        Assert.Equal("--c:#0ea5e9;--p:100%", days[15].GetAttribute("style")); // over the goal: full
+        Assert.DoesNotContain("pct", days[13].ClassName); // nothing logged
+
+        cut.Find("[data-testid=tracker-stats-mode-year]").Click();
+        Assert.Contains("--p:25%", cut.FindAll(".heatmap-cells .hm-cell.pct")[0].GetAttribute("style"));
+        Assert.Empty(cut.FindAll(".heatmap-legend"));
+    }
+
+    [Fact]
+    public void A_check_has_two_states()
+    {
+        var vitamins = AddTracker(Check("Vitamins"));
+        Log(vitamins, Today);
+        Log(vitamins, Today);
+
+        var cut = Render<TrackerStatsView>();
+
+        var days = cut.FindAll("[data-testid=tracker-stats-month] .hm-cell:not(.out)");
+        Assert.Equal("4", days[15].GetAttribute("data-level"));
+        Assert.Equal("0", days[14].GetAttribute("data-level"));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-stats-month] .hm-cell.pct"));
+    }
+
+    [Fact]
     public void Stats_per_week_month_and_lifetime_follow_the_kind()
     {
         var water = Water();

@@ -111,9 +111,10 @@ public class HeatmapTests : WebTestBase
         Assert.Empty(cut.FindAll(".stat")); // the numbers are in the Stats list (#125)
         var cells = cut.FindAll(".hm-cell[data-level]");
         Assert.Equal(7, cells.Count);
-        Assert.Equal("4", cells[^1].GetAttribute("data-level"));
+        Assert.Equal("2", cells[^1].GetAttribute("data-level")); // two steps of its 30 min (#126)
         Assert.Equal("1", cells[^2].GetAttribute("data-level"));
         Assert.Contains("60 min", cells[^1].GetAttribute("title"));
+        Assert.Empty(cut.FindAll(".heatmap-legend"));
     }
 
     [Fact]
