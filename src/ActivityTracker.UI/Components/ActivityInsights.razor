@@ -1,0 +1,127 @@
+@* The Activities tab's second panel (#125), after the list: a large centered switch between Heatmap, Stats and Objectives
+   (the "show" query value; the heatmaps by default), each a list with one item per active activity, in the list's order.
+   Heatmap: Days / Hours and the period (the last 30 days, 3, 6 or 12 months, or a year with data) shown right above
+   them, no settings icon; then the tasks done. Stats: a compact card each. Objectives: the progress of the activities
+   that have one. *@
+@inherits TrackerComponentBase
+@inject NavigationManager Nav
+
+<div class="insights" data-testid="insights">
+    <div class="segmented wide insights-switch" role="group" aria-label="Show">
+        @foreach (var (key, label) in Modes)
+        {
+            <button type="button" class="@(Mode == key ? "active" : "")" aria-pressed="@(Mode == key ? "true" : "false")"
+                    data-testid="insights-@key" @onclick="@(() => SetQuery("show", key == HeatmapMode ? null : key))">@label</button>
+        }
+    </div>
+
+    @switch (Mode)
+    {
+        case StatsMode:
+            @foreach (var a in Items)
+            {
+                <ActivityStatsCard @key="a.Id" Activity="a" />
+            }
+            @if (Items.Count == 0)
+            {
+                <p class="muted insights-empty" data-testid="insights-empty">–</p>
+            }
+            break;
+
+        case GoalsMode:
+            var goals = Items.Select(a => (Activity: a, Progress: GoalCalculator.Progress(a, Tracker.EntriesFor(a.Id), Tracker.Today, Tracker.FirstDayOfWeek)))
+                .Where(g => g.Progress is not null).ToList();
+            @if (goals.Count == 0)
+            {
+                <p class="muted insights-empty" data-testid="insights-empty">–</p>
+            }
+            else
+            {
+                <section class="card goal-list" data-testid="objectives">
+                    @foreach (var (a, progress) in goals)
+                    {
+                        <GoalProgressBar @key="a.Id" Activity="a" Progress="progress" Today="Tracker.Today" />
+                    }
+                </section>
+            }
+            break;
+
+        default:
+            <div class="insights-options" data-testid="heatmap-options">
+                <div class="segmented" role="group" aria-label="Grid">
+                    <button type="button" class="@(ByHour ? "" : "active")" aria-pressed="@(ByHour ? "false" : "true")" data-testid="heatmap-days"
+                            @onclick="@(() => SetQuery("grid", null))">Day</button>
+                    <button type="button" class="@(ByHour ? "active" : "")" aria-pressed="@(ByHour ? "true" : "false")" data-testid="heatmap-hours"
+                            @onclick="@(() => SetQuery("grid", "hours"))">Hour</button>
+                </div>
+                <select class="input" aria-label="Period" value="@RangeKey" data-testid="heatmap-range"
+                        @onchange="@(e => SetQuery("range", e.Value?.ToString() is HeatmapRange.Default ? null : e.Value?.ToString()))">
+                    @foreach (var (key, label) in HeatmapRange.Recent)
+                    {
+                        <option value="@key">@label</option>
+                    }
+                    @foreach (var y in Years)
+                    {
+                        <option value="@y">@y</option>
+                    }
+                </select>
+            </div>
+            @foreach (var a in Items)
+            {
+                if (ByHour)
+                {
+                    <WeekHourPanel @key="a.Id" Activity="a" From="Range.From" To="Range.To" />
+                }
+                else
+                {
+                    <HeatmapPanel @key="a.Id" Activity="a" From="Range.From" To="Range.To" />
+                }
+            }
+            @if (Tracker.Tasks.Any(t => t.DoneAt is not null))
+            {
+                if (ByHour)
+                {
+                    <WeekHourPanel Tasks="true" From="Range.From" To="Range.To" />
+                }
+                else
+                {
+                    <HeatmapPanel Tasks="true" From="Range.From" To="Range.To" />
+                }
+            }
+            break;
+    }
+</div>
+
+@code {
+    private const string HeatmapMode = "heatmap";
+    private const string StatsMode = "stats";
+    private const string GoalsMode = "objectives";
+
+    private static readonly (string Key, string Label)[] Modes = [(HeatmapMode, "Heatmap"), (StatsMode, "Stats"), (GoalsMode, "Objectives")];
+
+    /// <summary>Query values of the Activities page (only routable pages read the query: the Android app does not supply them to other components).</summary>
+    [Parameter] public string? ShowParam { get; set; }
+
+    /// <summary>The heatmaps' period: see <see cref="HeatmapRange"/>.</summary>
+    [Parameter] public string? RangeParam { get; set; }
+
+    /// <summary>"hours" shows the weekday × hour grids instead of the days.</summary>
+    [Parameter] public string? GridParam { get; set; }
+
+    private string Mode => Modes.Any(m => m.Key == ShowParam) ? ShowParam! : HeatmapMode;
+
+    /// <summary>The active activities, in the user's order (the trackers have their stats in the Track tab).</summary>
+    private List<Activity> Items => Tracker.ActiveActivities.Where(a => !a.IsTracker).ToList();
+
+    private bool ByHour => GridParam == "hours";
+
+    private string RangeKey => HeatmapRange.Normalize(RangeParam);
+
+    private (DateOnly From, DateOnly To) Range => HeatmapRange.Resolve(RangeParam, Tracker.Today);
+
+    private IReadOnlyList<int> Years => HeatmapRange.Years(
+        Tracker.ActivityEntries().Select(e => e.Date).Concat(TaskHeatmap.Done(Tracker.Tasks).Select(t => DateOnly.FromDateTime(t.DoneAt!.Value))),
+        Tracker.Today);
+
+    private void SetQuery(string name, string? value) => Nav.NavigateTo(Nav.GetUriWithQueryParameter(name, value), replace: true);
+}
