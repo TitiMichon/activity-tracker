@@ -161,18 +161,30 @@ public class TrackerCircleTests : WebTestBase
     }
 
     [Fact]
-    public void Under_the_circle_the_name_when_there_is_no_icon_or_it_is_hidden()
+    public void Under_the_circle_the_icon_and_the_name_or_only_the_icon_when_asked()
     {
         AddTracker(new Activity { Name = "Stretch", Icon = "", SortOrder = 0 });
-        AddTracker(new Activity { Name = "Water", Icon = "💧", ShowIconOnToday = false, SortOrder = 1 });
-        AddTracker(new Activity { Name = "Coffee", Icon = "☕", SortOrder = 2 });
+        AddTracker(new Activity { Name = "Water", Icon = "💧", SortOrder = 1 });
+        AddTracker(new Activity { Name = "Coffee", Icon = "☕", ShowIconOnToday = true, SortOrder = 2 });
+        AddTracker(new Activity { Name = "Read", Icon = "", ShowIconOnToday = true, SortOrder = 3 });
         var cut = Render<TrackerRow>();
 
         var labels = cut.FindAll("[data-testid=tracker] .tracker-name");
-        Assert.Equal("Stretch", labels[0].TextContent);
-        Assert.Equal("Water", labels[1].TextContent);
-        Assert.Null(labels[1].QuerySelector(".tracker-label-icon"));
+        // No icon: the name.
+        Assert.Null(labels[0].QuerySelector(".tracker-label-icon"));
+        Assert.Equal("Stretch", labels[0].QuerySelector(".tracker-label-text")!.TextContent);
+        // The icon and the name, on one line.
+        Assert.Contains("both", labels[1].ClassList);
+        Assert.Equal("💧", labels[1].QuerySelector(".tracker-label-icon")!.TextContent);
+        Assert.Equal("Water", labels[1].QuerySelector(".tracker-label-text")!.TextContent);
+        // Only the icon: the name stays for assistive tools.
+        Assert.DoesNotContain("both", labels[2].ClassList);
         Assert.Equal("☕", labels[2].QuerySelector(".tracker-label-icon")!.TextContent);
+        Assert.Null(labels[2].QuerySelector(".tracker-label-text"));
+        Assert.Equal("Coffee", labels[2].QuerySelector(".sr-only")!.TextContent);
+        // Only the icon, but there is none: the name.
+        Assert.Equal("Read", labels[3].QuerySelector(".tracker-label-text")!.TextContent);
+        Assert.All(labels, l => Assert.Equal(l.QuerySelector(".tracker-label-text, .sr-only")!.TextContent, l.GetAttribute("title")));
     }
 
     [Fact]

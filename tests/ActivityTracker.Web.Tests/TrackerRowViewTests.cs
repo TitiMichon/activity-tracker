@@ -18,7 +18,7 @@ public class TrackerRowViewTests : WebTestBase
     private Activity Mood() => AddTracker(Core.Services.ActivityTemplates.Create("mood", Today.AddDays(-30)));
 
     [Fact]
-    public void Empty_circles_with_the_icon_below_and_an_add_circle()
+    public void Empty_circles_with_the_icon_and_name_below_and_an_add_circle()
     {
         Mood();
         var cut = Render<TrackerRow>();
@@ -31,7 +31,7 @@ public class TrackerRowViewTests : WebTestBase
         Assert.Equal("Mood: nothing yet", circle.GetAttribute("aria-label"));
         Assert.Equal("🙂", tracker.QuerySelector(".tracker-label-icon")!.TextContent);
         Assert.Equal("Mood", tracker.QuerySelector(".tracker-name")!.GetAttribute("title"));
-        Assert.Equal("Mood", tracker.QuerySelector(".tracker-name .sr-only")!.TextContent);
+        Assert.Equal("Mood", tracker.QuerySelector(".tracker-name .tracker-label-text")!.TextContent);
         Assert.Equal("track/new?from=today", cut.Find("[data-testid=tracker-add]").GetAttribute("href"));
     }
 

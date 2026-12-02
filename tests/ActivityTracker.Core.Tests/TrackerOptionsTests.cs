@@ -163,17 +163,17 @@ public class TrackerOptionsTests
 
         var mood = Assert.Single(data.Activities);
         Assert.True(mood.UseScaleColors);
-        Assert.True(mood.ShowIconOnToday);
+        Assert.False(mood.ShowIconOnToday);
         Assert.False(mood.CalendarBackground);
         Assert.Null(mood.DailyGoal);
         Assert.Null(mood.DailyLimit);
 
         mood.UseScaleColors = false;
-        mood.ShowIconOnToday = false;
+        mood.ShowIconOnToday = true;
         mood.CalendarBackground = true;
         var again = Assert.Single(TrackerJson.Deserialize(TrackerJson.Serialize(data)).Activities);
         Assert.False(again.UseScaleColors);
-        Assert.False(again.ShowIconOnToday);
+        Assert.True(again.ShowIconOnToday);
         Assert.True(again.CalendarBackground);
     }
 
@@ -201,6 +201,24 @@ public class TrackerOptionsTests
         Assert.Equal(GoalPeriod.Day, Named("Guitar").Goal!.Period); // activities are untouched
         Assert.Null(Named("Guitar").DailyGoal);
         Assert.Contains(TrackerUpgrades.TrackerDailyAmounts, data.Upgrades);
+    }
+
+    [Fact]
+    public void Every_tracker_shows_its_icon_and_name_on_today_once_then_the_choice_stays()
+    {
+        var data = TrackerJson.Deserialize("""
+            {"schemaVersion":2,"upgrades":["mood-tracker","tracker-daily-amounts"],"activities":[
+              {"name":"Water","icon":"💧","kind":"Quantity","isTracker":true,"showIconOnToday":true},
+              {"name":"Read","icon":"","kind":"Check","isTracker":true,"showIconOnToday":false}],
+             "entries":[]}
+            """);
+
+        Assert.All(data.Activities, a => Assert.False(a.ShowIconOnToday));
+        Assert.Contains(TrackerUpgrades.TodayIconAndName, data.Upgrades);
+
+        data.Activities[0].ShowIconOnToday = true; // only the icon, chosen afterwards
+        var again = TrackerJson.Deserialize(TrackerJson.Serialize(data));
+        Assert.True(again.Activities[0].ShowIconOnToday);
     }
 
     [Fact]
