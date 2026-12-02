@@ -6,7 +6,7 @@ namespace ActivityTracker.E2E;
 /// <summary>Steps shared by the journeys that need an activity.</summary>
 internal static class ActivityPages
 {
-    /// <summary>Creates a Check activity in the editor, back on the Activities tab (its list).</summary>
+    /// <summary>Creates an activity in the editor (a quantity of 30 min a step since #132), back on the Activities tab (its list).</summary>
     public static async Task AddAsync(IPage page, string baseUrl, string name)
     {
         await page.GotoAsync(baseUrl + "activities/new");

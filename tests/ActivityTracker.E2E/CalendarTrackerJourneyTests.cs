@@ -106,6 +106,7 @@ public class CalendarTrackerJourneyTests(AppFixture app)
         await Expect(page).ToHaveURLAsync(new Regex("day=" + todayDate));
         await page.GetByTestId("day-panel-add").ClickAsync();
         await panel.GetByTestId("qa-tile").Filter(new() { HasText = "Sport" }).ClickAsync();
+        await panel.GetByTestId("qa-add").ClickAsync(); // a quantity (#132): its step, from the panel
         await Expect(panel.GetByTestId("day-panel-activity")).ToContainTextAsync("Sport");
         var mood = panel.GetByTestId("day-panel-tracker").Filter(new() { HasText = "Mood" });
         await mood.GetByTestId("day-panel-tracker-right").ClickAsync();
