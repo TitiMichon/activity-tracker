@@ -70,11 +70,12 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await Expect(page.Locator(".month-day.today .badge:not(.faded)")).ToHaveCountAsync(1);
 
-        // The heatmap is in the Activities tab's stats (#119).
+        // The heatmaps are in the Activities tab (#119, #125), the numbers in its Stats.
         await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
         await page.GetByTestId("activities-view-stats").ClickAsync();
-        await Expect(page.GetByTestId("stat-active-days")).ToHaveTextAsync("1");
         await Expect(page.Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "4");
+        await page.GetByTestId("insights-stats").ClickAsync();
+        await Expect(page.GetByTestId("activity-stats-lifetime")).ToContainTextAsync("1");
     }
 
     [E2EFact]
@@ -118,8 +119,8 @@ public class UserJourneyTests(AppFixture app)
 
         // Trackers have their heatmap in the Track tab (#100), not in the Activities tab's.
         await page.GotoAsync(app.BaseUrl + "activities?view=stats");
-        await Expect(page.GetByTestId("heatmap-panel")).ToBeVisibleAsync();
-        await Expect(page.GetByTestId("activity-chip")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("insights")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("heatmap-panel")).ToHaveCountAsync(0);
         await page.GetByRole(AriaRole.Link, new() { Name = "Track", Exact = true }).ClickAsync();
         await page.GetByTestId("track-view-stats").ClickAsync();
         await Expect(page.GetByTestId("tracker-stats-month").Locator(".hm-cell.today")).ToHaveAttributeAsync("style", new Regex("#facc15"));

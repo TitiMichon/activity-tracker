@@ -18,11 +18,10 @@ public class WeekHourJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await UserJourneyTests.LogOnTodayAsync(page, "Sport");
 
-        // In the Activities tab's stats (#119), behind the settings icon.
+        // In the Activities tab's heatmaps (#125): Day / Hour right above them.
         await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
         await page.GetByTestId("activities-view-stats").ClickAsync();
-        await page.GetByTestId("heatmap-settings").ClickAsync();
-        await page.GetByRole(AriaRole.Group, new() { Name = "Grid" }).GetByRole(AriaRole.Button, new() { Name = "Hours" }).ClickAsync();
+        await page.GetByTestId("heatmap-hours").ClickAsync();
 
         var panel = page.GetByTestId("week-hour-panel");
         await Expect(panel.GetByTestId("stat-timed-entries")).ToHaveTextAsync("1");

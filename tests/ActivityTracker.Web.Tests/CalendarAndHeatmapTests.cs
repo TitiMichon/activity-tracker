@@ -96,7 +96,7 @@ public class CalendarPageTests : WebTestBase
 public class HeatmapTests : WebTestBase
 {
     [Fact]
-    public void Panel_shows_levels_and_stats_for_an_activity()
+    public void Panel_shows_the_levels_of_an_activity_under_its_name()
     {
         var music = AddTemplate("music");
         Sync(Tracker.LogAsync(music.Id, 60, at: Today.ToDateTime(new TimeOnly(8, 0))));
@@ -107,7 +107,8 @@ public class HeatmapTests : WebTestBase
             .Add(x => x.From, Today.AddDays(-6))
             .Add(x => x.To, Today));
 
-        Assert.Equal("2", cut.Find("[data-testid=stat-active-days]").TextContent);
+        Assert.Equal(music.Name, cut.Find(".heatmap-title .heatmap-name").TextContent);
+        Assert.Empty(cut.FindAll(".stat")); // the numbers are in the Stats list (#125)
         var cells = cut.FindAll(".hm-cell[data-level]");
         Assert.Equal(7, cells.Count);
         Assert.Equal("4", cells[^1].GetAttribute("data-level"));
@@ -129,52 +130,56 @@ public class HeatmapTests : WebTestBase
     [Fact]
     public void Clicking_a_cell_opens_that_day_in_calendar()
     {
-        var cut = Render<HeatmapPanel>(p => p.Add(x => x.From, Today.AddDays(-2)).Add(x => x.To, Today));
+        var sport = AddTemplate("sport");
+        var cut = Render<HeatmapPanel>(p => p.Add(x => x.Activity, sport).Add(x => x.From, Today.AddDays(-2)).Add(x => x.To, Today));
         cut.FindAll(".hm-cell[data-level]")[0].Click();
-        Assert.Contains("calendar?view=month&date=2026-11-14&day=2026-11-14", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Contains($"calendar?view=month&date=2026-11-14&day=2026-11-14&activity={sport.Id}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
-    public void Separate_mode_renders_one_heatmap_per_activity()
+    public void The_heatmaps_are_a_list_with_one_per_active_activity()
     {
         AddTemplate("music");
         AddTemplate("mood");
-        AddTemplate("sport");
+        var sport = AddTemplate("sport");
+        var old = AddTemplate("reading");
+        Sync(Tracker.SetArchivedAsync(old.Id, true));
 
-        Services.GetRequiredService<NavigationManager>().NavigateTo("activities?view=stats&separate=1");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("activities?view=stats");
         var cut = Render<ActivitiesPage>();
 
-        Assert.Equal(2, cut.FindAll("[data-testid=heatmap-panel]").Count); // the mood is a tracker: its heatmap is in Track (#100)
+        // The mood is a tracker: its heatmap is in Track (#100). No pickers, no settings icon (#125).
+        Assert.Equal(["Music practice", sport.Name], cut.FindAll("[data-testid=heatmap-panel] .heatmap-name").Select(h => h.TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=activity-chip]"));
+        Assert.Empty(cut.FindAll("[data-testid=heatmap-settings]"));
     }
 
     [Fact]
-    public void The_calendar_has_no_heatmap_and_its_old_links_open_the_activities_stats()
+    public void The_calendar_has_no_heatmap_and_its_old_links_open_the_activities_heatmaps()
     {
         var sport = AddTemplate("sport");
         var nav = Services.GetRequiredService<NavigationManager>();
 
         Assert.Equal(["Week", "Month"], Render<CalendarPage>().FindAll(".segmented button").Select(b => b.TextContent.Trim()));
 
-        // The heatmap moved to the Activities tab (#119), with its options; the calendar's own are dropped.
+        // The heatmaps are in the Activities tab (#119, #125), with their period and grid; the other options are dropped.
         nav.NavigateTo($"calendar?view=heatmap&date=2026-11-02&activity={sport.Id}&range=2025&grid=hours");
         Render<CalendarPage>();
-        Assert.Equal(nav.BaseUri + $"activities?view=stats&activity={sport.Id}&range=2025&grid=hours", nav.Uri);
+        Assert.Equal(nav.BaseUri + "activities?view=stats&range=2025&grid=hours", nav.Uri);
 
-        nav.NavigateTo("activities?view=stats&activity=" + sport.Id);
         var cut = Render<ActivitiesPage>();
-        Assert.Single(cut.FindAll("[data-testid=heatmap-panel]"));
-        Assert.Equal("true", cut.Find("[data-testid=activity-chip]").GetAttribute("aria-pressed"));
+        Assert.Single(cut.FindAll("[data-testid=week-hour-panel]"));
+        Assert.Equal("2025", cut.Find("[data-testid=heatmap-range]").GetAttribute("value"));
     }
 
     [Fact]
-    public void Old_heatmap_links_open_the_activities_stats_with_their_options()
+    public void Old_heatmap_links_open_the_activities_heatmaps()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("heatmap?separate=1");
+        nav.NavigateTo("heatmap?separate=1&activity=all");
 
         Render<HeatmapPage>();
 
-        // Without an activity, the old heatmap showed all of them.
-        Assert.Equal(nav.BaseUri + "activities?view=stats&activity=all&separate=1", nav.Uri);
+        Assert.Equal(nav.BaseUri + "activities?view=stats", nav.Uri);
     }
 }

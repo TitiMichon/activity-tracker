@@ -172,16 +172,12 @@ public class TrackerStatsViewTests : WebTestBase
         Log(water, Today, 3);
         Log(sport, Today);
 
-        var cut = Render<HeatmapView>();
+        foreach (var show in new[] { "heatmap", "stats", "objectives" })
+        {
+            var cut = Render<ActivityInsights>(p => p.Add(x => x.ShowParam, show));
+            Assert.DoesNotContain("Water", cut.Markup);
+        }
 
-        Assert.Equal(["Sport"], cut.FindAll("[data-testid=activity-chip]").Select(c => c.GetAttribute("aria-label")));
-        Assert.Equal("1", cut.Find("[data-testid=stat-active-days]").TextContent);
-        Assert.Equal("1", cut.FindAll(".stat-value")[1].TextContent); // one entry: Sport's
-
-        var separate = Render<HeatmapView>(p => p.Add(x => x.SeparateParam, "1"));
-        Assert.Equal(["Sport"], separate.FindAll("[data-testid=heatmap-panel] h2").Select(h => h.TextContent));
-
-        var old = Render<HeatmapView>(p => p.Add(x => x.ActivityParam, water.Id.ToString()));
-        Assert.Equal("All activities", old.Find("[data-testid=heatmap-panel] h2").TextContent);
+        Assert.Equal(["Sport"], Render<ActivityInsights>().FindAll("[data-testid=heatmap-panel] .heatmap-name").Select(h => h.TextContent));
     }
 }

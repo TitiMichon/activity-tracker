@@ -36,8 +36,9 @@ public class WeekHourHeatmapTests : WebTestBase
     public void Rows_start_on_the_first_day_of_week_setting()
     {
         Sync(Tracker.SetFirstDayOfWeekAsync(DayOfWeek.Sunday));
+        var sport = AddTemplate("sport");
 
-        var cut = Render<WeekHourPanel>(p => p.Add(x => x.From, Today.AddDays(-30)).Add(x => x.To, Today));
+        var cut = Render<WeekHourPanel>(p => p.Add(x => x.Activity, sport).Add(x => x.From, Today.AddDays(-30)).Add(x => x.To, Today));
 
         var days = cut.FindAll(".wh-day").Select(d => d.TextContent).ToList();
         Assert.Equal(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], days);
@@ -49,7 +50,7 @@ public class WeekHourHeatmapTests : WebTestBase
         var sport = AddTemplate("sport");
         Sync(Tracker.LogAsync(sport.Id, at: Today.ToDateTime(TimeOnly.MinValue)));
 
-        var cut = Render<WeekHourPanel>(p => p.Add(x => x.From, Today.AddDays(-30)).Add(x => x.To, Today));
+        var cut = Render<WeekHourPanel>(p => p.Add(x => x.Activity, sport).Add(x => x.From, Today.AddDays(-30)).Add(x => x.To, Today));
 
         Assert.Equal("0", cut.Find("[data-testid=stat-timed-entries]").TextContent);
         Assert.Contains("1 entry without a time", cut.Find("[data-testid=untimed]").TextContent);
@@ -57,42 +58,50 @@ public class WeekHourHeatmapTests : WebTestBase
     }
 
     [Fact]
-    public void Hours_toggle_switches_the_heatmap_to_the_weekday_hour_grid()
-    {
-        AddTemplate("sport");
-        Nav.NavigateTo("activities?view=stats");
-        var cut = Render<ActivitiesPage>();
-        Assert.Single(cut.FindAll("[data-testid=heatmap-panel]"));
-        Assert.Empty(cut.FindAll("[aria-label=Grid]")); // behind the settings icon (#119)
-
-        cut.Find("[data-testid=heatmap-settings]").Click();
-        cut.FindAll("[aria-label=Grid] button").Single(b => b.TextContent == "Hours").Click();
-
-        Assert.Contains("grid=hours", Nav.Uri);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=week-hour-panel]")));
-        Assert.Empty(cut.FindAll("[data-testid=heatmap-panel]"));
-        Assert.Equal("true", cut.FindAll("[aria-label=Grid] button").Single(b => b.TextContent == "Hours").GetAttribute("aria-pressed"));
-
-        cut.FindAll("[aria-label=Grid] button").Single(b => b.TextContent == "Days").Click();
-
-        Assert.DoesNotContain("grid=", Nav.Uri);
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=heatmap-panel]")));
-    }
-
-    [Fact]
-    public void Hours_grid_follows_the_selected_activity_and_one_per_activity()
+    public void Day_and_hour_are_shown_right_above_the_heatmaps()
     {
         var music = AddTemplate("music");
         AddTemplate("sport");
         Sync(Tracker.LogAsync(music.Id, 20, at: Today.ToDateTime(new TimeOnly(21, 5))));
-
-        Nav.NavigateTo($"activities?view=stats&grid=hours&activity={music.Id}");
+        Nav.NavigateTo("activities?view=stats");
         var cut = Render<ActivitiesPage>();
-        Assert.Contains(music.Name, cut.Find("[data-testid=week-hour-panel] h2").TextContent);
-        Assert.Equal("1", cut.Find("[data-testid=stat-timed-entries]").TextContent);
+        Assert.Equal(2, cut.FindAll("[data-testid=heatmap-panel]").Count);
+        Assert.Equal("true", cut.Find("[data-testid=heatmap-days]").GetAttribute("aria-pressed"));
 
-        Nav.NavigateTo("activities?view=stats&grid=hours&separate=1");
+        cut.Find("[data-testid=heatmap-hours]").Click();
+
+        Assert.Contains("grid=hours", Nav.Uri);
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=week-hour-panel]").Count));
         Assert.Empty(cut.FindAll("[data-testid=heatmap-panel]"));
+        Assert.Equal("true", cut.Find("[data-testid=heatmap-hours]").GetAttribute("aria-pressed"));
+        Assert.Equal(music.Name, cut.Find("[data-testid=week-hour-panel] .heatmap-name").TextContent);
+        Assert.Equal("1", cut.Find("[data-testid=stat-timed-entries]").TextContent);
+
+        cut.Find("[data-testid=heatmap-days]").Click();
+
+        Assert.DoesNotContain("grid=", Nav.Uri);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=heatmap-panel]").Count));
+    }
+
+    [Fact]
+    public void The_period_is_the_last_30_days_3_6_or_12_months_or_a_year_with_data()
+    {
+        var sport = AddTemplate("sport");
+        Sync(Tracker.LogAsync(sport.Id, at: new DateTime(2024, 5, 2, 9, 0, 0)));
+        Nav.NavigateTo("activities?view=stats");
+        var cut = Render<ActivitiesPage>();
+
+        Assert.Equal(["Last 30 days", "Last 3 months", "Last 6 months", "Last 12 months", "2026", "2024"],
+            cut.FindAll("[data-testid=heatmap-range] option").Select(o => o.TextContent));
+        Assert.Equal("12m", cut.Find("[data-testid=heatmap-range]").GetAttribute("value"));
+
+        cut.Find("[data-testid=heatmap-range]").Change("30d");
+
+        Assert.Contains("range=30d", Nav.Uri);
+        cut.WaitForAssertion(() => Assert.Equal(30, cut.FindAll("[data-testid=heatmap-panel] .hm-cell[data-level]").Count));
+        Assert.Equal(6, cut.FindAll("[data-testid=heatmap-panel] .heatmap-months span").Count); // six weeks: a small map
+
+        cut.Find("[data-testid=heatmap-range]").Change("12m");
+        Assert.DoesNotContain("range=", Nav.Uri);
     }
 }

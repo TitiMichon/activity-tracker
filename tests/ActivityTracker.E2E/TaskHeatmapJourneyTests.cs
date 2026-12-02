@@ -20,18 +20,17 @@ public class TaskHeatmapJourneyTests(AppFixture app)
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
         await page.GetByTestId("activities-view-stats").ClickAsync();
-        await page.GetByTestId("tasks-chip").ClickAsync();
 
+        // Under the activities' heatmaps (#125).
         var panel = page.GetByTestId("task-heatmap-panel");
-        await Expect(panel.GetByTestId("stat-tasks-done")).ToHaveTextAsync("1");
+        await Expect(panel.Locator(".heatmap-name")).ToHaveTextAsync("Tasks");
         await Expect(panel.Locator(".heatmap-cells .hm-cell.l4")).ToHaveCountAsync(1);
         await Expect(panel.Locator(".heatmap-cells .hm-cell.l4")).ToHaveAttributeAsync("title", new System.Text.RegularExpressions.Regex(": 1 task done$"));
         var overflows = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > document.documentElement.clientWidth");
         Assert.False(overflows);
 
         await page.ReloadAsync();
-        await page.GetByTestId("heatmap-settings").ClickAsync();
-        await page.GetByRole(AriaRole.Group, new() { Name = "Grid" }).GetByRole(AriaRole.Button, new() { Name = "Hours" }).ClickAsync();
+        await page.GetByTestId("heatmap-hours").ClickAsync();
         var hours = page.GetByTestId("task-week-hour-panel");
         await Expect(hours.GetByTestId("stat-timed-entries")).ToHaveTextAsync("1");
         await Expect(hours.Locator(".wh-grid .hm-cell.l4")).ToHaveCountAsync(1);
