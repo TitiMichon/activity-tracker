@@ -129,6 +129,25 @@ public class DayPanelTests : WebTestBase
     }
 
     [Fact]
+    public void A_tracker_row_shows_only_its_value_out_of_its_retroactive_days_or_in_the_future()
+    {
+        var water = AddTemplate("water");
+        water.EditableDays = 1;
+        Sync(Tracker.SaveActivityAsync(water));
+        Sync(Tracker.LogAsync(water.Id, 2, at: Friday.ToDateTime(new TimeOnly(8, 0))));
+
+        var cut = RenderCalendar("day=2026-11-13");
+        Assert.Empty(cut.FindAll("[data-testid=day-panel-tracker] button"));
+        Assert.Equal("2/8", cut.Find("[data-testid=day-panel-tracker-value]").TextContent);
+
+        cut = RenderCalendar("day=2026-11-17");
+        Assert.Empty(cut.FindAll("[data-testid=day-panel-tracker] button"));
+
+        cut = RenderCalendar("day=2026-11-15");
+        Assert.NotEmpty(cut.FindAll("[data-testid=day-panel-tracker-plus]"));
+    }
+
+    [Fact]
     public void A_scale_row_moves_through_the_levels()
     {
         var mood = AddTemplate("mood");
@@ -207,25 +226,25 @@ public class DayPanelTests : WebTestBase
         Sync(Tracker.SetNoteAsync(Friday, "Concert"));
         var cut = RenderCalendar("view=month&date=2026-11-16");
 
-        Assert.Equal("2026-11-16", cut.Find("[data-testid=day-summary]").GetAttribute("data-date"));
+        Assert.Equal("2026-11-16", cut.Find("[data-testid=cal-summary]").GetAttribute("data-date"));
         Assert.Contains("selected", cut.Find("[data-date='2026-11-16']").ClassName);
-        Assert.Empty(cut.FindAll("[data-testid=day-summary-note]"));
+        Assert.Empty(cut.FindAll("[data-testid=cal-summary-note]"));
 
         var uri = Nav.Uri;
         cut.Find(".month-day[data-date='2026-11-13']").Click();
 
         Assert.Equal(uri, Nav.Uri); // a tap opens no panel
         Assert.Empty(cut.FindAll("[data-testid=day-panel]"));
-        var summary = cut.Find("[data-testid=day-summary]");
+        var summary = cut.Find("[data-testid=cal-summary]");
         Assert.Equal("2026-11-13", summary.GetAttribute("data-date"));
         Assert.Equal("true", cut.Find(".month-day[data-date='2026-11-13']").GetAttribute("aria-pressed"));
         Assert.DoesNotContain("selected", cut.Find(".month-day[data-date='2026-11-16']").ClassName);
-        Assert.Contains("Sport", cut.Find("[data-testid=day-summary-activity]").TextContent);
-        Assert.Single(cut.FindAll("[data-testid=day-summary-trackers] [data-testid=calendar-tracker]"));
-        Assert.Contains("Concert", cut.Find("[data-testid=day-summary-note]").TextContent);
+        Assert.Contains("Sport", cut.Find("[data-testid=cal-summary-activity]").TextContent);
+        Assert.Single(cut.FindAll("[data-testid=cal-summary-trackers] [data-testid=calendar-tracker]"));
+        Assert.Contains("Concert", cut.Find("[data-testid=cal-summary-note]").TextContent);
         // Activities, then trackers, then the note.
         var order = summary.Children.Select(c => c.ClassName).ToList();
-        Assert.Equal(["day-summary-head", "ds-activities", "week-trackers", "ds-note"], order);
+        Assert.Equal(["cal-summary-head", "ds-activities", "week-trackers", "ds-note"], order);
     }
 
     [Fact]
@@ -233,7 +252,7 @@ public class DayPanelTests : WebTestBase
     {
         var cut = RenderCalendar("view=month&date=2026-11-16");
 
-        cut.Find("[data-testid=day-summary-open]").Click();
+        cut.Find("[data-testid=cal-summary-open]").Click();
 
         Assert.Contains("day=2026-11-16", Nav.Uri);
     }
@@ -243,7 +262,7 @@ public class DayPanelTests : WebTestBase
     {
         var cut = RenderCalendar("view=month&date=2026-12-10");
 
-        Assert.Equal("2026-12-01", cut.Find("[data-testid=day-summary]").GetAttribute("data-date"));
+        Assert.Equal("2026-12-01", cut.Find("[data-testid=cal-summary]").GetAttribute("data-date"));
     }
 
     [Fact]

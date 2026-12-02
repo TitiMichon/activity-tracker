@@ -2,25 +2,25 @@
    day selects it (today by default); a long press, or the button here, opens the full day panel. *@
 @inherits TrackerComponentBase
 
-<section class="day-summary card" aria-labelledby="day-summary-title" data-testid="day-summary"
+<section class="cal-summary card" aria-labelledby="cal-summary-title" data-testid="cal-summary"
          data-date="@Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
-    <div class="day-summary-head">
-        <h2 id="day-summary-title">@Date.ToString("dddd d MMMM")</h2>
-        <button type="button" class="icon-btn" aria-label="Open the day" data-testid="day-summary-open" @onclick="() => OnOpen.InvokeAsync()"><NavIcon Name="next" /></button>
+    <div class="cal-summary-head">
+        <h2 id="cal-summary-title">@Date.ToString("dddd d MMMM")</h2>
+        <button type="button" class="icon-btn" aria-label="Open the day" data-testid="cal-summary-open" @onclick="() => OnOpen.InvokeAsync()"><NavIcon Name="next" /></button>
     </div>
     @if (Done.Count + Planned.Count > 0)
     {
         <div class="ds-activities">
             @foreach (var (a, e) in Done)
             {
-                <span class="week-item" style="--c:@EntryAppearance.Color(a, e)" data-testid="day-summary-activity">
+                <span class="week-item" style="--c:@EntryAppearance.Color(a, e)" data-testid="cal-summary-activity">
                     <span>@EntryAppearance.Icon(a, e)</span>
                     <span class="week-item-text">@a.Name <small>@EntryAppearance.ValueText(a, e)</small></span>
                 </span>
             }
             @foreach (var a in Planned)
             {
-                <span class="week-item planned" style="--c:@a.Color" data-testid="day-summary-planned">
+                <span class="week-item planned" style="--c:@a.Color" data-testid="cal-summary-planned">
                     <span>@a.Icon</span><span class="week-item-text">@a.Name <small>planned</small></span>
                 </span>
             }
@@ -28,7 +28,7 @@
     }
     @if (Logged.Count > 0)
     {
-        <div class="week-trackers" data-testid="day-summary-trackers">
+        <div class="week-trackers" data-testid="cal-summary-trackers">
             @foreach (var (t, value) in Logged)
             {
                 <TrackerChip Tracker="t" Value="value" />
@@ -37,7 +37,7 @@
     }
     @if (Tracker.NoteOn(Date) is { } note)
     {
-        <p class="ds-note" data-testid="day-summary-note"><NavIcon Name="note" /><span>@note</span></p>
+        <p class="ds-note" data-testid="cal-summary-note"><NavIcon Name="note" /><span>@note</span></p>
     }
     @if (Done.Count + Planned.Count + Logged.Count == 0 && !Tracker.HasNote(Date))
     {
