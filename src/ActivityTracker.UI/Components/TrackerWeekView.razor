@@ -1,6 +1,8 @@
-@* The Track tab's week view (#99): every active tracker, one row each (icon, name, one square per day). A check fills its
-   square, a goal or objective fills it as it progresses (with a check once reached), a limit shows green under it,
-   orange at it and red over it, and a scale shows the day's level color. *@
+@* The Track tab's week view (#99, #131): every active tracker, one row each (icon, name, one square per day). A check
+   fills its square, a scale shows the day's level color (transparent without one), and a quantity is as strong as the
+   share of its daily goal (a small check once reached) or limit (a small cross once reached), or full once logged.
+   A tap on a square of an editable day (today, or back as far as the tracker's "Retroactive" days) opens the day's
+   editor (#114). *@
 @inherits TrackerComponentBase
 
 <WeekGrid TestId="tracker-week" Label="Trackers this week">
@@ -16,11 +18,18 @@
             </span>
             @foreach (var day in Tracker.TrackerWeekDays(t, context[0]))
             {
-                <span class="tw-sq @StateClass(day.State) @(day.Date == Tracker.Today ? "today" : "")" role="cell"
-                      style="@Style(day)" title="@Text(t, day)" aria-label="@Text(t, day)" data-state="@day.State" data-testid="tracker-week-day">
-                    @if (day.State == TrackerDayState.Met)
+                var classes = $"tw-sq {(day.State == TrackerDayState.Empty ? "empty" : "")} {(day.Date == Tracker.Today ? "today" : "")}";
+                var date = day.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                <span class="tw-cell" role="cell">
+                    @if (CalendarTrackers.IsEditable(t, day.Date, Tracker.Today))
                     {
-                        <span aria-hidden="true">✓</span>
+                        <button type="button" class="@classes" style="@Style(day)" title="@Text(t, day)" aria-label="@Text(t, day)"
+                                data-state="@day.State" data-date="@date" data-testid="tracker-week-day" @onclick="() => Open(t, day.Date)">@Mark(day)</button>
+                    }
+                    else
+                    {
+                        <span class="@classes" style="@Style(day)" title="@Text(t, day)" aria-label="@Text(t, day)"
+                              data-state="@day.State" data-date="@date" data-testid="tracker-week-day">@Mark(day)</span>
                     }
                 </span>
             }
@@ -28,35 +37,49 @@
     }
 </WeekGrid>
 
-@code {
-    private static string StateClass(TrackerDayState state) => state switch
-    {
-        TrackerDayState.UnderLimit => "under",
-        TrackerDayState.AtLimit => "at",
-        TrackerDayState.OverLimit => "over",
-        TrackerDayState.Empty => "empty",
-        TrackerDayState.Progress => "progress",
-        _ => "full",
-    };
+@if (_editing is { } editing && Tracker.GetActivity(editing.Id) is { } tracker)
+{
+    <TrackerDayEditor Activity="tracker" Date="editing.Date" OnClose="() => _editing = null" />
+}
 
-    /// <summary>The color, as strong as the progress (from a fifth, so a first step shows).</summary>
-    private static string? Style(TrackerDay day) => day.Color is null ? null : day.State == TrackerDayState.Progress
-        ? $"--c:{day.Color};--p:{Math.Round(20 + (80 * day.Progress))}%"
-        : $"--c:{day.Color}";
+@code {
+    private (Guid Id, DateOnly Date)? _editing;
+
+    private void Open(Activity t, DateOnly date) => _editing = (t.Id, date);
+
+    /// <summary>The color, as strong as the day (TrackerWeek.Opacity), and a text color that reads on it.</summary>
+    private static string Style(TrackerDay day) =>
+        $"--c:{day.Color};--p:{TrackerWeek.Opacity(day)}%;--ct:{EntryAppearance.ContrastText(day.Color)}";
+
+    /// <summary>A small check at the daily goal, a small cross at the limit.</summary>
+    private static RenderFragment Mark(TrackerDay day) => __builder =>
+    {
+        if (day.State == TrackerDayState.Met)
+        {
+            <span class="tw-mark" aria-hidden="true">✓</span>
+        }
+        else if (day.State == TrackerDayState.LimitReached)
+        {
+            <span class="tw-mark" aria-hidden="true">✕</span>
+        }
+    };
 
     private static string Text(Activity t, TrackerDay day)
     {
+        var value = day.Value;
         var state = day.State switch
         {
             TrackerDayState.Empty => "nothing",
-            TrackerDayState.Done => "done",
-            TrackerDayState.Met => "reached",
-            TrackerDayState.Progress => $"{Math.Round(day.Progress * 100)}%",
-            TrackerDayState.UnderLimit => "under the limit",
-            TrackerDayState.AtLimit => "at the limit",
-            TrackerDayState.OverLimit => "over the limit",
-            _ => day.Value.Level is { } level ? $"level {t.Options.IndexOf(level) + 1}" : "",
+            TrackerDayState.Level => value.Level is { } level ? $"level {t.Options.IndexOf(level) + 1}" : "",
+            _ when t.Kind == ActivityKind.Check => "done",
+            TrackerDayState.Met => $"{Format(value.Total)} of {Format(value.Goal ?? 0)}, reached",
+            TrackerDayState.LimitReached => $"{Format(value.Total)} of at most {Format(value.Limit ?? 0)}, limit reached",
+            TrackerDayState.Progress when value.Goal is { } goal => $"{Format(value.Total)} of {Format(goal)}",
+            TrackerDayState.Progress when value.Limit is { } limit => $"{Format(value.Total)} of at most {Format(limit)}",
+            _ => Format(value.Total),
         };
         return $"{t.Name}, {day.Date:ddd d MMM}: {state}";
     }
+
+    private static string Format(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 }
