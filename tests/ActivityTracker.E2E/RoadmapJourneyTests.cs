@@ -37,6 +37,7 @@ public class RoadmapJourneyTests(AppFixture app)
 
         await page.GotoAsync(app.BaseUrl + "activities");
         await page.ReloadAsync();
+        await Expect(page.GetByTestId("activity-list")).ToContainTextAsync("🗺️ 1 / 2");
         await ActivityPages.OpenAsync(page, "Music");
         await Expect(page.GetByTestId("roadmap-progress")).ToHaveTextAsync("1 / 2 done");
     }

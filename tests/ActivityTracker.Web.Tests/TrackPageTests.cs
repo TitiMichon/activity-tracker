@@ -24,9 +24,9 @@ public class TrackPageTests : WebTestBase
         Assert.Equal("track/new?from=blocks", track.Find("[data-testid=tracker-block-add]").GetAttribute("href"));
         Assert.Equal($"track/{water.Id}?from=blocks", track.Find("[data-testid=tracker-block-edit]").GetAttribute("href"));
 
-        Nav.NavigateTo("activities?view=list");
+        Nav.NavigateTo("activities");
         var activities = Render<ActivitiesPage>();
-        Assert.Equal("Sport", Assert.Single(activities.FindAll("[data-testid=activity-block] .tb-name")).TextContent);
+        Assert.Equal("Sport", Assert.Single(activities.FindAll("[data-testid=activity-list] strong")).TextContent);
     }
 
     [Fact]
