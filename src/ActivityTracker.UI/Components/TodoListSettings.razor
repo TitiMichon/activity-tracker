@@ -134,7 +134,7 @@
     {
         var copy = await Tracker.DuplicateListAsync(List.Id);
         await CloseAsync();
-        Nav.NavigateTo(ActivityTracker.UI.Pages.TodoListPage.Href(copy.Id));
+        Nav.NavigateTo(ActivityTracker.UI.Pages.TodoListPage.Href(copy.Id), replace: true); // Back still leaves the lists (#140)
     }
 
     private Task ExportAsync() =>

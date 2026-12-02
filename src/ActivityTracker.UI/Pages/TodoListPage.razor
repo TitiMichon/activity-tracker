@@ -162,7 +162,8 @@ else
     {
         var lists = Tracker.TodoLists;
         var index = lists.ToList().FindIndex(l => l.Id == List!.Id);
-        Nav.NavigateTo(Href(lists[((index + offset) % lists.Count + lists.Count) % lists.Count].Id));
+        // Replaces the page in the history: the phone's Back leaves the lists instead of walking through them (#140).
+        Nav.NavigateTo(Href(lists[((index + offset) % lists.Count + lists.Count) % lists.Count].Id), replace: true);
     }
 
     private async Task AddAsync()

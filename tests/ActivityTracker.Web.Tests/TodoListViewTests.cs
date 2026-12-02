@@ -68,10 +68,13 @@ public class TodoListViewTests : WebTestBase
         Assert.Equal(["Passport"], Items(cut));
         Assert.Equal(list.Id, Tracker.Tasks.Single().ListId);
 
+        var fake = (Bunit.TestDoubles.BunitNavigationManager)nav;
+        var before = fake.History.Count;
         cut.Find("[data-testid=todo-view-next]").Click();
         Assert.EndsWith("todo/today", nav.Uri); // after the last list comes the first
         cut.Find("[data-testid=todo-view-prev]").Click();
         Assert.EndsWith("todo/backlog", nav.Uri);
+        Assert.All(fake.History.Take(fake.History.Count - before), h => Assert.True(h.Options.ReplaceHistoryEntry)); // Back leaves the lists (#140)
     }
 
     [Fact]
