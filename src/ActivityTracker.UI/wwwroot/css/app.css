@@ -629,6 +629,22 @@ textarea.input { resize: vertical; }
 .day-activity .todo-tag { margin-left: auto; }
 .day-activity .todo-tag + .todo-tag { margin-left: 0; }
 .day-log-panel { padding: 0 0 .75rem; }
+/* A quantity's "− 60 min +" (#132): + adds its step, − takes one off, the total opens the entry for an exact value. */
+.day-step { display: inline-flex; align-items: center; gap: .2rem; flex-shrink: 0; margin-left: auto; }
+.day-activity .todo-tag + .day-step, .day-activity .todo-tag ~ .day-step { margin-left: 0; }
+.day-step-btn {
+    width: 32px; height: 32px; padding: 0; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+    border: 2px solid var(--c); background: var(--surface); color: var(--c);
+    display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 1.1rem; font-weight: 700; line-height: 1;
+}
+.day-step-btn .nav-icon { width: 16px; height: 16px; }
+.day-step-btn.add { background: var(--c); color: #fff; }
+.day-step-total {
+    min-height: 32px; padding: 0 .3rem; border: none; border-radius: 8px; background: none; cursor: pointer;
+    color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.day-step-total:hover { background: var(--surface-2); }
+.activity-kind { margin: 0; color: var(--muted); font-weight: 600; }
 .day-log-panel .qa-panel { margin-top: 0; }
 
 .more-today summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .6rem; font-weight: 700; }
