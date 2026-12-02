@@ -15,27 +15,18 @@ public static class ActivityLinks
     /// <summary>The editor of a new tracker.</summary>
     public static string NewTracker(string? from = null) => "track/new" + Query(from);
 
-    /// <summary>The "activity" query value of the heatmap's "All" chip (#119): no value means the first activity.</summary>
-    public const string AllActivities = "all";
-
     /// <summary>
-    /// Where an old heatmap link goes (<c>heatmap?…</c>, <c>calendar?view=heatmap&amp;…</c>): the Activities tab's stats
-    /// (#119), keeping its options (activity, range, separate, grid). Without an activity it showed all of them, so it
-    /// still does.
+    /// Where an old heatmap link goes (<c>heatmap?…</c>, <c>calendar?view=heatmap&amp;…</c>): the heatmaps of the
+    /// Activities tab (#125), one per activity, keeping the period and Days / Hours (range, grid). The other options
+    /// (an activity, a group, one per activity) are gone with the pickers.
     /// </summary>
     /// <param name="query">The old link's query, with or without its leading "?".</param>
     public static string HeatmapRedirect(string? query)
     {
         var kept = (query ?? "").TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Where(p => p.Split('=')[0] is "activity" or "range" or "separate" or "grid")
-            .ToList();
-        if (!kept.Any(p => p.StartsWith("activity=", StringComparison.Ordinal) && p.Length > "activity=".Length))
-        {
-            kept.RemoveAll(p => p.Split('=')[0] == "activity");
-            kept.Insert(0, $"activity={AllActivities}");
-        }
-
-        return "activities?view=stats&" + string.Join('&', kept);
+            .Where(p => p.Split('=')[0] is "range" or "grid" && p.Split('=')[^1].Length > 0)
+            .Prepend("view=stats");
+        return "activities?" + string.Join('&', kept);
     }
 
     private static string Query(string? from) =>

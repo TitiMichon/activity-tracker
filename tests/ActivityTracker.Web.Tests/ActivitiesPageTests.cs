@@ -38,7 +38,7 @@ public class ActivitiesPageTests : WebTestBase
 
         cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1));
         Assert.Equal(Nav.BaseUri + "activities?view=stats", Nav.Uri);
-        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=activity-stats]")));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=insights]")));
         Assert.Contains("from-right", cut.Find("[data-testid=activities-view]").ClassName);
 
         cut.Find("[data-testid=activities-view-list]").Click();
@@ -147,55 +147,72 @@ public class ActivitiesPageTests : WebTestBase
     }
 
     [Fact]
-    public void The_stats_show_the_first_activity_its_heatmap_and_its_stats_card()
+    public void The_second_panel_switches_between_heatmap_stats_and_objectives()
     {
         var run = Daily("Run");
         run.Goal = new Goal { Target = 3, Period = GoalPeriod.Week };
         Sync(Tracker.SaveActivityAsync(run));
-        var read = Daily("Read", "📖");
-        Sync(Tracker.LogAsync(run.Id, at: Today.AddDays(-1).ToDateTime(new TimeOnly(9, 0))));
-        Sync(Tracker.LogAsync(run.Id, at: Today.ToDateTime(new TimeOnly(9, 0))));
+        Daily("Read", "📖");
         Nav.NavigateTo("activities?view=stats");
 
         var cut = Render<ActivitiesPage>();
 
-        Assert.Equal(["Run", "Read"], cut.FindAll("[data-testid=activity-chip]").Select(c => c.GetAttribute("aria-label")));
-        Assert.Equal("true", cut.FindAll("[data-testid=activity-chip]")[0].GetAttribute("aria-pressed"));
-        Assert.Equal("Run", cut.Find("[data-testid=heatmap-panel] h2").TextContent);
-        Assert.Contains("1", cut.Find("[data-testid=activity-stats-week]").TextContent); // the week starts today
-        Assert.Contains("2", cut.Find("[data-testid=activity-stats-month]").TextContent);
-        Assert.Contains("2", cut.Find("[data-testid=activity-stats-lifetime]").TextContent);
-        Assert.Equal("2", cut.Find("[data-testid=stat-current-streak]").TextContent);
-        Assert.Equal("2", cut.Find("[data-testid=stat-best-streak]").TextContent);
-        Assert.Contains("1 / 3", cut.Find("[data-testid=activity-stats] [data-testid=goal]").TextContent);
+        Assert.Equal(["Heatmap", "Stats", "Objectives"], cut.FindAll(".insights-switch button").Select(b => b.TextContent));
+        Assert.Equal("true", cut.Find("[data-testid=insights-heatmap]").GetAttribute("aria-pressed"));
+        Assert.Equal(["Run", "Read"], cut.FindAll("[data-testid=heatmap-panel] .heatmap-name").Select(h => h.TextContent));
 
-        cut.FindAll("[data-testid=activity-chip]")[1].Click();
-        Assert.Contains($"activity={read.Id}", Nav.Uri);
-        cut.WaitForAssertion(() => Assert.Equal("Read", cut.Find("[data-testid=heatmap-panel] h2").TextContent));
-        Assert.Empty(cut.FindAll("[data-testid=goal]"));
+        cut.Find("[data-testid=insights-stats]").Click();
+        Assert.Equal(Nav.BaseUri + "activities?view=stats&show=stats", Nav.Uri);
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=activity-stats]").Count));
+        Assert.Empty(cut.FindAll("[data-testid=heatmap-panel]"));
 
-        // "All": no stats card of an activity.
-        cut.Find("[data-testid=all-chip]").Click();
-        cut.WaitForAssertion(() => Assert.Equal("All activities", cut.Find("[data-testid=heatmap-panel] h2").TextContent));
-        Assert.Empty(cut.FindAll("[data-testid=activity-stats]"));
+        cut.Find("[data-testid=insights-objectives]").Click();
+        Assert.Equal(Nav.BaseUri + "activities?view=stats&show=objectives", Nav.Uri);
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=objectives] [data-testid=goal]")));
+        Assert.Contains("Run", cut.Find("[data-testid=goal]").TextContent);
+
+        cut.Find("[data-testid=insights-heatmap]").Click();
+        Assert.Equal(Nav.BaseUri + "activities?view=stats", Nav.Uri);
     }
 
     [Fact]
-    public void The_heatmap_options_are_behind_the_settings_icon()
+    public void A_stats_card_per_activity_with_times_hours_and_streaks()
     {
-        Daily("Run");
-        Daily("Read");
-        Nav.NavigateTo("activities?view=stats");
+        var guitar = Daily("Guitar", "🎸");
+        guitar.Kind = ActivityKind.Quantity;
+        guitar.Unit = "min";
+        Sync(Tracker.SaveActivityAsync(guitar));
+        var run = Daily("Run");
+        Sync(Tracker.LogAsync(guitar.Id, 45, at: Today.AddDays(-1).ToDateTime(new TimeOnly(9, 0))));
+        Sync(Tracker.LogAsync(guitar.Id, 45, at: Today.ToDateTime(new TimeOnly(9, 0))));
+        Sync(Tracker.LogAsync(run.Id, at: Today.ToDateTime(new TimeOnly(9, 0))));
+        Nav.NavigateTo("activities?view=stats&show=stats");
+
         var cut = Render<ActivitiesPage>();
-        Assert.Empty(cut.FindAll("[data-testid=heatmap-options]"));
 
-        cut.Find("[data-testid=heatmap-settings]").Click();
-        Assert.Equal("true", cut.Find("[data-testid=heatmap-settings]").GetAttribute("aria-expanded"));
-        cut.Find("[data-testid=heatmap-separate]").Change(true);
+        var cards = cut.FindAll("[data-testid=activity-stats]");
+        Assert.Equal(["Guitar", "Run"], cards.Select(c => c.QuerySelector(".heatmap-name")!.TextContent));
+        var week = cards[0].QuerySelector("[data-testid=activity-stats-week]")!;
+        Assert.Contains("1", week.TextContent); // the week starts today
+        Assert.Equal("0.8 h", week.QuerySelector("[data-testid=activity-stats-hours]")!.TextContent);
+        Assert.Equal("1.5 h", cards[0].QuerySelector("[data-testid=activity-stats-lifetime] [data-testid=activity-stats-hours]")!.TextContent);
+        Assert.Contains("2", cards[0].QuerySelector("[data-testid=activity-stats-lifetime]")!.TextContent);
+        Assert.Equal("2", cards[0].QuerySelector("[data-testid=stat-current-streak]")!.TextContent);
+        Assert.Equal("2", cards[0].QuerySelector("[data-testid=stat-best-streak]")!.TextContent);
+        Assert.Empty(cards[1].QuerySelectorAll("[data-testid=activity-stats-hours]")); // a check has no hours
+        Assert.Empty(cut.FindAll("[data-testid=goal]")); // in Objectives
+    }
 
-        Assert.Contains("separate=1", Nav.Uri);
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=heatmap-panel]").Count));
-        Assert.Empty(cut.FindAll("[data-testid=activity-chip]"));
+    [Fact]
+    public void Objectives_list_the_activities_with_a_goal_only()
+    {
+        Daily("Read");
+        Nav.NavigateTo("activities?view=stats&show=objectives");
+
+        var cut = Render<ActivitiesPage>();
+
+        Assert.Empty(cut.FindAll("[data-testid=goal]"));
+        Assert.NotNull(cut.Find("[data-testid=insights-empty]"));
     }
 
     [Fact]

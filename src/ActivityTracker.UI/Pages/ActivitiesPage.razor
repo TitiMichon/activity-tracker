@@ -1,6 +1,6 @@
 @page "/activities"
-@* The Activities tab (#124): the list of activities (the default), then their heatmap and stats, switched by icons or a
-   swipe (ViewSwitch), as in the Track tab. *@
+@* The Activities tab (#124): the list of activities (the default), then their heatmaps, stats and objectives (#125),
+   switched by icons or a swipe (ViewSwitch), as in the Track tab. *@
 
 <PageTitle>Activities · Activity Tracker</PageTitle>
 
@@ -8,7 +8,7 @@
     @switch (context)
     {
         case ViewSwitch.StatsView:
-            <HeatmapView ActivityParam="@ActivityParam" RangeParam="@RangeParam" SeparateParam="@SeparateParam" GridParam="@GridParam" />
+            <ActivityInsights ShowParam="@ShowParam" RangeParam="@RangeParam" GridParam="@GridParam" />
             break;
         default:
             <ActivityList />
@@ -19,18 +19,16 @@
 @code {
     private const string ListView = "list";
 
-    /// <summary>Left to right, as the swipes go: the list (the default), the stats.</summary>
-    private static readonly (string Key, string Label)[] Views = [(ListView, "Activities"), (ViewSwitch.StatsView, "Stats")];
+    /// <summary>Left to right, as the swipes go: the list (the default), the heatmaps, stats and objectives.</summary>
+    private static readonly (string Key, string Label)[] Views = [(ListView, "Activities"), (ViewSwitch.StatsView, "Heatmap and stats")];
 
-    /// <summary>"stats" for the stats; the list otherwise.</summary>
+    /// <summary>"stats" for the heatmaps, stats and objectives; the list otherwise.</summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
 
-    /// <summary>The stats' activity: its id, "all", "tasks" or "group-&lt;id&gt;"; the first activity when absent.</summary>
-    [SupplyParameterFromQuery(Name = "activity")] public string? ActivityParam { get; set; }
+    /// <summary>In the second panel: "stats" or "objectives"; the heatmaps otherwise.</summary>
+    [SupplyParameterFromQuery(Name = "show")] public string? ShowParam { get; set; }
 
     [SupplyParameterFromQuery(Name = "range")] public string? RangeParam { get; set; }
-
-    [SupplyParameterFromQuery(Name = "separate")] public string? SeparateParam { get; set; }
 
     [SupplyParameterFromQuery(Name = "grid")] public string? GridParam { get; set; }
 }

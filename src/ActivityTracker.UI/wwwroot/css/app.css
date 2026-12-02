@@ -421,7 +421,8 @@ textarea.input { resize: vertical; }
 .stat { display: flex; flex-direction: column; }
 .stat-value { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stat-label { font-size: .75rem; color: var(--muted); }
-.heatmap-panel.compact .stats { gap: 1rem; }
+.heatmap-panel.compact { padding: .75rem; }
+.heatmap-panel.compact .stats { gap: 1rem; margin-bottom: .5rem; }
 .heatmap-panel.compact .stat-value { font-size: 1.05rem; }
 
 .heatmap-scroll { overflow-x: auto; padding-bottom: .25rem; }
@@ -875,16 +876,16 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .tw-sq.over { background: var(--danger); }
 .tw-sq.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
 
-/* Activities tab (#119): the stats' picker, with the heatmap's options behind the settings icon. */
-.hm-head { display: flex; align-items: flex-start; gap: .35rem; margin-bottom: .75rem; }
-.hm-pick { flex: 1; min-width: 0; }
-.hm-settings { margin-left: auto; flex-shrink: 0; }
-.hm-settings.active { color: var(--accent); background: var(--surface-2); }
-.ts-chip.all-chip { font-size: .8rem; font-weight: 700; }
-.ts-chip.group-chip { width: auto; max-width: 100%; padding: 0 .75rem; border-radius: 999px; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .75rem; }
-.hm-options .input { width: auto; max-width: 100%; }
-.hm-options .toggle-row { flex: 1 1 12rem; }
+/* Activities tab (#125): Heatmap · Stats · Objectives, a large centered switch, then one item per activity. */
+.insights { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.segmented.insights-switch { width: 100%; max-width: 26rem; margin: 0 auto; padding: 4px; }
+.insights-switch button { padding: .55rem .5rem; font-size: 1rem; font-weight: 600; }
+.insights-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .75rem; }
+.insights-options .input { width: auto; max-width: 100%; }
+.insights-empty { text-align: center; }
+.heatmap-panel .heatmap-title, .activity-stats-card .heatmap-title { margin: 0 0 .5rem; font-size: 1rem; min-width: 0; }
+.activity-stats-card .heatmap-title { margin: 0; }
+.heatmap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ts-stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Track tab: heatmap and stats of a tracker (#100). */

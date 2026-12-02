@@ -83,14 +83,14 @@ public class MoodLevelViewTests : WebTestBase
     }
 
     [Fact]
-    public void Heatmap_legend_names_the_levels_without_an_emoji()
+    public void Heatmap_cells_take_the_level_color()
     {
         var mood = Mood();
         Sync(Tracker.LogAsync(mood.Id, optionId: "great"));
 
         var cut = Render<HeatmapPanel>(p => p.Add(x => x.Activity, mood).Add(x => x.From, Today).Add(x => x.To, Today));
 
-        Assert.Equal(["Awful", "Bad", "Okay", "Good", "Great"], cut.FindAll(".legend-option").Select(o => o.TextContent.Trim()));
+        Assert.Contains("Great", cut.Find(".hm-cell[data-level]").GetAttribute("title"));
         Assert.Contains("--c:#facc15", cut.Find(".hm-cell[data-level]").GetAttribute("style"));
     }
 

@@ -5,14 +5,15 @@ using static Microsoft.Playwright.Assertions;
 namespace ActivityTracker.E2E;
 
 /// <summary>
-/// The Activities tab (#124) on a small phone (320px, wide fonts), light and dark: the v1.6.0 list, reordered by the grip
-/// (kept after a reload), the dotted block with the templates under it, a swipe to the stats, and an old heatmap link.
+/// The Activities tab (#124, #125) on a small phone (320px, wide fonts), light and dark: the v1.6.0 list, reordered by
+/// the grip (kept after a reload), the dotted block with the templates under it, a swipe to the second panel (heatmaps,
+/// stats, objectives), and an old heatmap link.
 /// </summary>
 [Collection(E2ECollection.Name)]
 public class ActivitiesJourneyTests(AppFixture app)
 {
     [E2EFact]
-    public async Task List_and_stats_on_a_small_phone()
+    public async Task List_heatmaps_stats_and_objectives_on_a_small_phone()
     {
         var page = await app.NewPageAsync();
         await page.SetViewportSizeAsync(320, 780);
@@ -61,14 +62,32 @@ public class ActivitiesJourneyTests(AppFixture app)
         await page.Mouse.UpAsync();
         await Expect(page).ToHaveURLAsync(new Regex(@"/activities\?view=stats$"));
         await TrackerJourneyTests.UseWideFontAsync(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Run", Exact = true }).ClickAsync();
-        await Expect(page.GetByTestId("heatmap-panel").Locator("h2")).ToHaveTextAsync("Run");
-        await Expect(page.GetByTestId("stat-current-streak")).ToHaveTextAsync("1");
+        await page.WaitForFunctionAsync("() => document.getAnimations().length === 0"); // the panel has slid in
+
+        // Heatmap, the default: one per activity, in the list's order, with Day / Hour and the period right above.
+        var heatmaps = page.GetByTestId("heatmap-panel").Locator(".heatmap-name");
+        await Expect(heatmaps).ToHaveTextAsync(["Reading a long book in the evening", "Run"]);
+        await Expect(page.GetByTestId("heatmap-settings")).ToHaveCountAsync(0);
+        await TrackerJourneyTests.AssertFitsAsync(page);
+        await page.GetByTestId("heatmap-range").SelectOptionAsync("30d");
+        await Expect(page).ToHaveURLAsync(new Regex(@"range=30d"));
+        await TrackerJourneyTests.AssertFitsAsync(page);
+        await page.GetByTestId("heatmap-hours").ClickAsync();
+        await Expect(page.GetByTestId("week-hour-panel")).ToHaveCountAsync(2);
         await TrackerJourneyTests.AssertFitsAsync(page);
 
-        // An old heatmap link opens these stats.
-        await page.GotoAsync(app.BaseUrl + "calendar?view=heatmap&activity=tasks");
-        await Expect(page).ToHaveURLAsync(new Regex(@"/activities\?view=stats&activity=tasks$"));
-        await Expect(page.GetByTestId("task-heatmap-panel")).ToBeVisibleAsync();
+        // Stats: a compact card each; Objectives: none here.
+        await page.GetByTestId("insights-stats").ClickAsync();
+        await Expect(page.GetByTestId("activity-stats")).ToHaveCountAsync(2);
+        await Expect(page.GetByTestId("activity-stats").Last.GetByTestId("stat-current-streak")).ToHaveTextAsync("1");
+        await TrackerJourneyTests.AssertFitsAsync(page);
+        await page.GetByTestId("insights-objectives").ClickAsync();
+        await Expect(page.GetByTestId("insights-empty")).ToBeVisibleAsync();
+        await TrackerJourneyTests.AssertFitsAsync(page);
+
+        // An old heatmap link opens the heatmaps.
+        await page.GotoAsync(app.BaseUrl + "calendar?view=heatmap&activity=tasks&range=2026");
+        await Expect(page).ToHaveURLAsync(new Regex(@"/activities\?view=stats&range=2026$"));
+        await Expect(page.GetByTestId("heatmap-panel")).ToHaveCountAsync(2);
     }
 }

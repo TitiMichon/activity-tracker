@@ -1,15 +1,25 @@
-@* An activity's stats under its heatmap (#119), in the Track tab's style (#112): the times it was logged this week, this
-   month and over its lifetime, its current and best streaks, and its objective's progress when it has one. *@
+@* An activity's compact card in the Activities tab's Stats list (#125; under its heatmap in #119): its icon and name,
+   the times it was logged this week, this month and in total (and the hours, for a quantity measured in time), then
+   its current and best streaks. Its objective is in the Objectives list. *@
 @inherits TrackerComponentBase
 
 @{ var stats = Tracker.ActivityStatsOf(Activity); }
-<section class="card tracker-stats-card" data-testid="activity-stats" style="--c:@Activity.Color">
+<section class="card tracker-stats-card activity-stats-card" data-testid="activity-stats" style="--c:@Activity.Color">
+    <h3 class="heatmap-title">
+        <ActivityBadge Icon="@Activity.Icon" Color="@Activity.Color" Size="sm" />
+        <span class="heatmap-name">@Activity.Name</span>
+    </h3>
     <div class="ts-stats">
         @foreach (var s in stats.Periods)
         {
-            <div class="ts-stat" data-testid="activity-stats-@s.Period.ToString().ToLowerInvariant()" aria-label="@($"{PeriodName(s.Period)}: {Times(s.Entries)}")">
+            var hours = ActivityStats.Hours(Activity, s.Total);
+            <div class="ts-stat" data-testid="activity-stats-@s.Period.ToString().ToLowerInvariant()" aria-label="@Label(s, hours)">
                 <span class="stat-label">@PeriodName(s.Period)</span>
                 <span class="stat-value">@s.Entries<small>×</small></span>
+                @if (hours is { } h)
+                {
+                    <span class="stat-label" data-testid="activity-stats-hours">@Format(h) h</span>
+                }
             </div>
         }
     </div>
@@ -23,10 +33,6 @@
             <span class="stat-value" data-testid="stat-best-streak">@stats.BestStreak</span>
         </div>
     </div>
-    @if (stats.Goal is { } goal)
-    {
-        <GoalProgressBar Activity="Activity" Progress="goal" Today="Tracker.Today" />
-    }
 </section>
 
 @code {
@@ -36,8 +42,11 @@
     {
         StatsPeriod.Week => "Week",
         StatsPeriod.Month => "Month",
-        _ => "All",
+        _ => "Total",
     };
 
-    private static string Times(int count) => count == 1 ? "1 time" : $"{count} times";
+    private static string Label(TrackerPeriodStats s, double? hours) =>
+        $"{PeriodName(s.Period)}: {(s.Entries == 1 ? "1 time" : $"{s.Entries} times")}" + (hours is { } h ? $", {Format(h)} hours" : "");
+
+    private static string Format(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 }

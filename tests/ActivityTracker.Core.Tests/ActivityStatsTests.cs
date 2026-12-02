@@ -6,7 +6,7 @@ using static ActivityTracker.Core.Tests.TestData;
 
 namespace ActivityTracker.Core.Tests;
 
-/// <summary>The Activities tab (#119, #124): the stats card, the order of the list and old heatmap links.</summary>
+/// <summary>The Activities tab (#119, #124, #125): the stats, the order of the list, the heatmaps' periods and old heatmap links.</summary>
 public class ActivityStatsTests
 {
     private static readonly DateOnly Wednesday = Monday.AddDays(2);
@@ -73,12 +73,58 @@ public class ActivityStatsTests
     }
 
     [Theory]
-    [InlineData("?separate=1", "activities?view=stats&activity=all&separate=1")]
-    [InlineData("", "activities?view=stats&activity=all")]
-    [InlineData("?view=heatmap&date=2026-11-02&activity=tasks&range=2025&grid=hours&day=2026-11-03", "activities?view=stats&activity=tasks&range=2025&grid=hours")]
-    [InlineData("?activity=&view=heatmap", "activities?view=stats&activity=all")]
-    public void Old_heatmap_links_open_the_activities_stats(string query, string expected)
+    [InlineData("?separate=1", "activities?view=stats")]
+    [InlineData("", "activities?view=stats")]
+    [InlineData("?view=heatmap&date=2026-11-02&activity=tasks&range=2025&grid=hours&day=2026-11-03", "activities?view=stats&range=2025&grid=hours")]
+    [InlineData("?activity=&view=heatmap&range=", "activities?view=stats")]
+    public void Old_heatmap_links_open_the_activities_heatmaps(string query, string expected)
     {
         Assert.Equal(expected, ActivityLinks.HeatmapRedirect(query));
+    }
+
+    [Theory]
+    [InlineData("min", 90, 1.5)]
+    [InlineData("Minutes", 30, 0.5)]
+    [InlineData("h", 2, 2.0)]
+    [InlineData("hours", 3, 3.0)]
+    public void A_quantity_in_time_has_hours(string unit, double total, double hours)
+    {
+        var guitar = Check("Guitar");
+        guitar.Kind = ActivityKind.Quantity;
+        guitar.Unit = unit;
+
+        Assert.Equal(hours, ActivityStats.Hours(guitar, total));
+    }
+
+    [Fact]
+    public void Other_activities_have_no_hours()
+    {
+        var reading = Check("Reading");
+        reading.Kind = ActivityKind.Quantity;
+        reading.Unit = "pages";
+
+        Assert.Null(ActivityStats.Hours(reading, 30));
+        Assert.Null(ActivityStats.Hours(Check("Run"), 30));
+    }
+
+    [Theory]
+    [InlineData("30d", "2026-10-18", "2026-11-16")]
+    [InlineData("3m", "2026-08-17", "2026-11-16")]
+    [InlineData("6m", "2026-05-17", "2026-11-16")]
+    [InlineData("12m", "2025-11-17", "2026-11-16")]
+    [InlineData(null, "2025-11-17", "2026-11-16")]
+    [InlineData("nonsense", "2025-11-17", "2026-11-16")]
+    [InlineData("2025", "2025-01-01", "2025-12-31")]
+    public void A_heatmap_period_ends_today_or_is_a_year(string? key, string from, string to)
+    {
+        Assert.Equal((DateOnly.Parse(from), DateOnly.Parse(to)), HeatmapRange.Resolve(key, Monday));
+        Assert.Equal(key is null or "nonsense" ? HeatmapRange.Default : key, HeatmapRange.Normalize(key));
+    }
+
+    [Fact]
+    public void The_years_offered_are_this_one_and_those_with_data()
+    {
+        Assert.Equal([2026, 2024, 2021], HeatmapRange.Years([new DateOnly(2024, 3, 1), new DateOnly(2021, 1, 5), new DateOnly(2024, 6, 1)], Monday));
+        Assert.Equal([2026], HeatmapRange.Years([], Monday));
     }
 }
