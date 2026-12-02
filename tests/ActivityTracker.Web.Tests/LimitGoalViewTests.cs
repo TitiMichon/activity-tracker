@@ -35,7 +35,7 @@ public class LimitGoalViewTests : WebTestBase
         cut.Find("[data-testid=activity-has-goal]").Change(true);
         Assert.Equal(nameof(GoalDirection.AtLeast), cut.Find("[data-testid=goal-direction]").GetAttribute("value"));
         cut.Find("[data-testid=goal-direction]").Change(nameof(GoalDirection.AtMost));
-        Assert.Contains("Limit", cut.Find(".goal-row").TextContent);
+        Assert.Equal("Limit", cut.Find("[data-testid=goal-target]").GetAttribute("aria-label"));
         cut.Find("[data-testid=goal-target]").Change("2");
         cut.Find("[data-testid=activity-form]").Submit();
 
