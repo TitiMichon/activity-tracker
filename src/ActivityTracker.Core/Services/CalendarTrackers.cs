@@ -52,6 +52,13 @@ public static class CalendarTrackers
         : tracker.Kind == ActivityKind.Check && value.Total <= 1 ? "✓"
         : Format(value.Total);
 
+    /// <summary>
+    /// A tracker can be changed on <paramref name="day"/> from the calendar's day panel: not in the future, and no further
+    /// back than its <see cref="Activity.EditableDays"/> ("Retroactive").
+    /// </summary>
+    public static bool IsEditable(Activity tracker, DateOnly day, DateOnly today) =>
+        day <= today && day >= today.AddDays(-Math.Max(0, tracker.EditableDays));
+
     private static string ColorOf(Activity tracker, TrackerValue value) =>
         tracker.UseScaleColors && value.Level is { } level && EntryAppearance.IsHexColor(level.Color) ? level.Color : tracker.Color;
 

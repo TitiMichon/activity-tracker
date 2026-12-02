@@ -149,6 +149,19 @@ public class DayNoteTests
         Assert.Equal(expected, CalendarTrackers.ChipText(tracker, new TrackerValue(null, total)));
     }
 
+    [Theory]
+    [InlineData(0, 30, true)]
+    [InlineData(-30, 30, true)]
+    [InlineData(-31, 30, false)]
+    [InlineData(-1, 0, false)]
+    [InlineData(0, 0, true)]
+    [InlineData(1, 30, false)]
+    public void A_tracker_is_editable_back_to_its_retroactive_days_and_never_in_the_future(int offset, int days, bool expected)
+    {
+        var tracker = new Activity { Name = "T", IsTracker = true, EditableDays = days };
+        Assert.Equal(expected, CalendarTrackers.IsEditable(tracker, Monday.AddDays(offset), Monday));
+    }
+
     [Fact]
     public void A_scale_placeholder_has_no_text_its_level_shows()
     {

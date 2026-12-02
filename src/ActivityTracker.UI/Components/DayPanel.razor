@@ -70,7 +70,19 @@
                         }
                     </span>
                     <div class="tb-controls">
-                        @if (TrackerDisplay.IsToggle(t, value))
+                        @if (!CalendarTrackers.IsEditable(t, Date, Tracker.Today))
+                        {
+                            @* In the future, or further back than its "Retroactive" days: the value only. *@
+                            <span class="tb-value" aria-label="@Label(t, value)" role="status" data-testid="day-panel-tracker-value">@if (t.Kind == ActivityKind.Check && !value.IsEmpty)
+                            {
+                                <span class="tb-level" aria-hidden="true">✓</span>
+                            }
+                            else
+                            {
+                                @Value(t, value)
+                            }</span>
+                        }
+                        else if (TrackerDisplay.IsToggle(t, value))
                         {
                             var done = !value.IsEmpty;
                             <button type="button" class="tb-btn tb-check @(done ? "done" : "")" aria-pressed="@(done ? "true" : "false")" aria-label="@t.Name done"
