@@ -132,14 +132,14 @@ public class TrackerStatsViewTests : WebTestBase
     }
 
     [Fact]
-    public void The_settings_switch_to_the_weeks_or_the_days_of_the_year()
+    public void The_always_visible_switch_goes_to_the_weeks_or_the_days_of_the_year()
     {
         var water = Water();
         Log(water, Today, 7);
         var cut = Render<TrackerStatsView>();
-        Assert.Empty(cut.FindAll("[data-testid=tracker-stats-mode-year]"));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-stats-settings]"));
+        Assert.Contains("active", cut.Find("[data-testid=tracker-stats-mode-month]").ClassList);
 
-        cut.Find("[data-testid=tracker-stats-settings]").Click();
         cut.Find("[data-testid=tracker-stats-mode-weeks]").Click();
         Assert.Equal("2026", cut.Find("[data-testid=tracker-stats-period]").TextContent);
         Assert.Equal(52, cut.FindAll("[data-testid=tracker-stats-weeks] .hm-cell").Count);

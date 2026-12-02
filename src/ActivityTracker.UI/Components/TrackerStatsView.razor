@@ -1,5 +1,5 @@
 @* The Track tab's stats view (#100): a tracker picked by its icon (or color) and its heatmap (the days of the month by
-   default; the settings icon offers the weeks of the year, averaged, or the days of the year). Its stats are in their
+   default; an always visible switch offers the weeks of the year, averaged, or the days of the year, #122). Its stats are in their
    own card under it (#112): this week, this month and over its lifetime, the total of a quantity or the days done of a
    check; for a scale, a podium of its three most common levels over the week, the month or its lifetime. *@
 @inherits TrackerComponentBase
@@ -33,19 +33,14 @@
         <button type="button" class="icon-btn" aria-label="Previous" data-testid="tracker-stats-prev" @onclick="() => Move(-1)"><NavIcon Name="prev" /></button>
         <span class="ts-title" data-testid="tracker-stats-period">@PeriodText</span>
         <button type="button" class="icon-btn" aria-label="Next" data-testid="tracker-stats-next" disabled="@IsLast" @onclick="() => Move(1)"><NavIcon Name="next" /></button>
-        <button type="button" class="icon-btn @(_settings ? "active" : "")" aria-label="Heatmap options" aria-expanded="@(_settings ? "true" : "false")"
-                data-testid="tracker-stats-settings" @onclick="() => _settings = !_settings"><NavIcon Name="settings" /></button>
     </div>
-    @if (_settings)
-    {
-        <div class="segmented wide ts-modes" role="group" aria-label="Heatmap">
-            @foreach (var (mode, text) in Modes)
-            {
-                <button type="button" class="@(_mode == mode ? "active" : "")" aria-pressed="@(_mode == mode ? "true" : "false")"
-                        data-testid="tracker-stats-mode-@mode" @onclick="() => SetMode(mode)">@text</button>
-            }
-        </div>
-    }
+    <div class="segmented wide ts-modes" role="group" aria-label="Heatmap">
+        @foreach (var (mode, text) in Modes)
+        {
+            <button type="button" class="@(_mode == mode ? "active" : "")" aria-pressed="@(_mode == mode ? "true" : "false")"
+                    data-testid="tracker-stats-mode-@mode" @onclick="() => SetMode(mode)">@text</button>
+        }
+    </div>
 
     @switch (_mode)
     {
@@ -156,7 +151,6 @@
     private Guid? _selected;
     private string _mode = MonthMode;
     private DateOnly _date;
-    private bool _settings;
     private StatsPeriod _podium = StatsPeriod.Month;
 
     protected override void OnInitialized()

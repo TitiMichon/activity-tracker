@@ -225,7 +225,6 @@ public class TrackerJourneyTests(AppFixture app)
         await Expect(place).ToHaveCountAsync(1);
         await AssertFitsAsync(page);
 
-        await page.GetByTestId("tracker-stats-settings").ClickAsync();
         await page.GetByTestId("tracker-stats-mode-weeks").ClickAsync();
         await Expect(page.GetByTestId("tracker-stats-weeks").Locator(".hm-cell.l4")).ToHaveCountAsync(1);
         await AssertFitsAsync(page);
