@@ -139,4 +139,32 @@ public class TrackerStatsTests
         Assert.Equal(["Sport"], sut.PlannedActivities.Select(a => a.Name));
         Assert.Equal(2, sut.TrackerStatsOf(water)[(int)StatsPeriod.Week].Total);
     }
+
+    private static string Podium(Activity t, StatsPeriod period, params Entry[] entries) =>
+        string.Join(" ", TrackerStats.Podium(t, entries, period, Wednesday, DayOfWeek.Monday).Select(p => $"{p.Place}:{p.Level.Id}x{p.Days}"));
+
+    [Fact]
+    public void The_podium_has_the_three_most_common_levels_of_the_period()
+    {
+        var mood = Mood();
+        mood.Options.Add(new ActivityOption { Id = "meh", Label = "", Icon = "🫤", Color = "#888888", Score = 2 });
+        Entry[] entries =
+        [
+            On(mood, new DateOnly(2026, 10, 20), optionId: "bad"), // last month
+            On(mood, new DateOnly(2026, 10, 21), optionId: "bad"),
+            On(mood, new DateOnly(2026, 10, 22), optionId: "bad"),
+            On(mood, new DateOnly(2026, 11, 2), optionId: "meh"),
+            On(mood, new DateOnly(2026, 11, 3), optionId: "ok"),
+            On(mood, Monday, optionId: "bad"),
+            On(mood, Monday, optionId: "great", hour: 20), // the day's last level counts
+            On(mood, Monday.AddDays(1), optionId: "great"),
+            On(mood, Wednesday, optionId: "ok"),
+        ];
+
+        Assert.Equal("1:greatx2 2:okx1", Podium(mood, StatsPeriod.Week, entries)); // two levels used: two places
+        Assert.Equal("1:greatx2 2:okx2 3:mehx1", Podium(mood, StatsPeriod.Month, entries)); // four used: three places, higher first on a tie
+        Assert.Equal("1:badx3 2:greatx2 3:okx2", Podium(mood, StatsPeriod.Lifetime, entries));
+        Assert.Equal("", Podium(mood, StatsPeriod.Week));
+        Assert.Equal("", Podium(Check("Vitamins"), StatsPeriod.Week, On(Check("Vitamins"), Monday)));
+    }
 }
