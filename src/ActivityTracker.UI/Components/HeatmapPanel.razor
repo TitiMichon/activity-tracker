@@ -55,8 +55,7 @@
                     <div class="stat"><span class="stat-value" data-testid="stat-within-limit">@Map.Cells.Count(c => c.Level > 0 && !c.OverLimit)</span><span class="stat-label">days within limit</span></div>
                     <div class="stat"><span class="stat-value" data-testid="stat-over-limit">@Map.Cells.Count(c => c.OverLimit)</span><span class="stat-label">days over</span></div>
                 }
-                <div class="stat"><span class="stat-value" data-testid="stat-current-streak">@StreakCalculator.Current(act, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek)</span><span class="stat-label">current streak</span></div>
-                <div class="stat"><span class="stat-value" data-testid="stat-best-streak">@StreakCalculator.Longest(act, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek)</span><span class="stat-label">best streak</span></div>
+                @* The streaks are in the stats card under it (#119). *@
             }
         </div>
     }

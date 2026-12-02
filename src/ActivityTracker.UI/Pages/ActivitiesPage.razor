@@ -1,46 +1,39 @@
 @page "/activities"
-@inherits TrackerComponentBase
-@inject NavigationManager Nav
+@* The Activities tab (#119), like the Track tab: the activities as blocks to reorder, their week (the default) or their
+   heatmap and stats, in that order, switched by icons or a swipe (ViewSwitch). No helper text, no templates. *@
 
 <PageTitle>Activities · Activity Tracker</PageTitle>
 
-<div class="page-head">
-    <h1>Activities</h1>
-    <a class="btn primary" href="activities/new"><NavIcon Name="plus" /> New activity</a>
-</div>
-
-<section class="card">
-    <h2>Start from a template</h2>
-    <div class="chips">
-        @foreach (var (key, create) in ActivityTemplates.All.Where(t => !ActivityTemplates.TrackerKeys.Contains(t.Key)))
-        {
-            var sample = create(Tracker.Today);
-            <button type="button" class="chip" style="--c:@sample.Color" data-testid="template-@key" @onclick="() => AddTemplateAsync(key)">
-                @sample.Icon @sample.Name
-            </button>
-        }
-    </div>
-</section>
-
-@if (Items.Count == 0)
-{
-    <p class="muted">No activities yet. Create one or pick a template above. Daily trackers (mood, water…) are in <a href="track">Track</a>.</p>
-}
-else
-{
-    <GroupedActivityList Items="Items" TestId="activity-list" />
-}
-
-<GroupManager />
+<ViewSwitch Title="Activities" TestId="activities" Views="Views" Current="@ViewParam">
+    @switch (context)
+    {
+        case ListView:
+            <ActivityBlocks />
+            break;
+        case ViewSwitch.StatsView:
+            <HeatmapView ActivityParam="@ActivityParam" RangeParam="@RangeParam" SeparateParam="@SeparateParam" GridParam="@GridParam" />
+            break;
+        default:
+            <ActivityWeekView />
+            break;
+    }
+</ViewSwitch>
 
 @code {
-    /// <summary>Planned activities only: trackers have their own page.</summary>
-    private List<Activity> Items => Tracker.Activities.Where(a => !a.IsTracker).ToList();
+    private const string ListView = "list";
 
-    private async Task AddTemplateAsync(string key)
-    {
-        var activity = ActivityTemplates.Create(key, Tracker.Today);
-        await Tracker.SaveActivityAsync(activity);
-        Nav.NavigateTo($"activities/{activity.Id}");
-    }
+    /// <summary>Left to right, as the swipes go: the list, the week (the default), the stats.</summary>
+    private static readonly (string Key, string Label)[] Views = [(ListView, "Activities"), (ViewSwitch.WeekView, "Week"), (ViewSwitch.StatsView, "Stats")];
+
+    /// <summary>"list" or "stats" for those views; the week otherwise.</summary>
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
+
+    /// <summary>The stats' activity: its id, "all", "tasks" or "group-&lt;id&gt;"; the first activity when absent.</summary>
+    [SupplyParameterFromQuery(Name = "activity")] public string? ActivityParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "range")] public string? RangeParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "separate")] public string? SeparateParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "grid")] public string? GridParam { get; set; }
 }

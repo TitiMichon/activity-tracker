@@ -105,7 +105,6 @@ h1:focus { outline: none; }
 
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.heatmap-toolbar { margin-bottom: .75rem; }
 
 .card {
     background: var(--surface); border: 1px solid var(--border);
@@ -242,7 +241,7 @@ textarea.input { resize: vertical; }
 .empty { text-align: center; }
 
 /* ---------- Lists ---------- */
-.entry-list, .planned-list, .activity-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.entry-list, .planned-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
 
 .entry-row {
     width: 100%; display: flex; align-items: center; gap: .75rem;
@@ -260,25 +259,12 @@ textarea.input { resize: vertical; }
 .planned-list li .muted { margin-left: auto; font-size: .85rem; }
 .planned-list li.done .muted { color: var(--text); }
 
-.activity-row { display: flex; align-items: center; gap: .85rem; padding: .75rem 1rem; }
-.activity-row.archived { opacity: .55; }
 .inactive-trackers { margin-top: .75rem; }
-.activity-info { display: flex; flex-direction: column; flex: 1; min-width: 0; color: var(--text); text-decoration: none; }
-.activity-info .muted { font-size: .85rem; }
-.row-actions { display: flex; }
 
 /* ---------- Groups ---------- */
-.group-sections { display: flex; flex-direction: column; gap: .75rem; }
-.group-head {
-    width: 100%; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap;
-    padding: .35rem .25rem; margin-bottom: .35rem; border: none; background: none;
-    color: var(--text); font: inherit; text-align: left; cursor: pointer;
-}
-.group-section.folded .group-head { margin-bottom: 0; }
 .group-caret { display: inline-flex; color: var(--muted); }
 .group-caret .nav-icon { width: 18px; height: 18px; }
 .group-name { font-size: 1.05rem; }
-.group-summary { font-size: .85rem; margin-left: auto; }
 .group-list { list-style: none; margin: 0 0 .75rem; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
 .group-item { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .5rem; min-height: 40px; }
 .group-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -885,6 +871,34 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .tw-sq.at { background: #f97316; }
 .tw-sq.over { background: var(--danger); }
 .tw-sq.today { outline: 1.5px solid var(--text); outline-offset: 1px; }
+
+/* Activities tab (#119): the week's squares of a planned activity. */
+a.tw-name { color: inherit; text-decoration: none; }
+.tw-sq.none { background: var(--surface-2); }
+.tw-sq.missed { border: 2px solid var(--c); }
+.tw-sq.planned { border: 1.5px solid color-mix(in srgb, var(--c) 35%, transparent); }
+
+/* Activities tab (#119): the list's blocks, in the Track tab's style, with a small header per group. */
+.activity-blocks { display: flex; flex-direction: column; gap: .5rem; }
+.ab-link { flex: 1; align-self: stretch; display: flex; align-items: center; gap: .4rem; min-width: 0; color: inherit; text-decoration: none; }
+.ab-next { flex-shrink: 0; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.ab-group {
+    display: flex; align-items: center; gap: .35rem; padding: .35rem 0 0; border: 0; background: none; cursor: pointer;
+    color: var(--text); font: inherit; font-weight: 700; text-align: left; min-width: 0;
+}
+.ab-group .group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Activities tab (#119): the stats' picker, with the heatmap's options behind the settings icon. */
+.hm-head { display: flex; align-items: flex-start; gap: .35rem; margin-bottom: .75rem; }
+.hm-pick { flex: 1; min-width: 0; }
+.hm-settings { margin-left: auto; flex-shrink: 0; }
+.hm-settings.active { color: var(--accent); background: var(--surface-2); }
+.ts-chip.all-chip { font-size: .8rem; font-weight: 700; }
+.ts-chip.group-chip { width: auto; max-width: 100%; padding: 0 .75rem; border-radius: 999px; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .75rem; }
+.hm-options .input { width: auto; max-width: 100%; }
+.hm-options .toggle-row { flex: 1 1 12rem; }
+.ts-stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Track tab: heatmap and stats of a tracker (#100). */
 .tracker-stats { padding: .75rem; display: flex; flex-direction: column; gap: .75rem; min-width: 0; }

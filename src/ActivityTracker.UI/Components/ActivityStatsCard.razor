@@ -1,0 +1,43 @@
+@* An activity's stats under its heatmap (#119), in the Track tab's style (#112): the times it was logged this week, this
+   month and over its lifetime, its current and best streaks, and its objective's progress when it has one. *@
+@inherits TrackerComponentBase
+
+@{ var stats = Tracker.ActivityStatsOf(Activity); }
+<section class="card tracker-stats-card" data-testid="activity-stats" style="--c:@Activity.Color">
+    <div class="ts-stats">
+        @foreach (var s in stats.Periods)
+        {
+            <div class="ts-stat" data-testid="activity-stats-@s.Period.ToString().ToLowerInvariant()" aria-label="@($"{PeriodName(s.Period)}: {Times(s.Entries)}")">
+                <span class="stat-label">@PeriodName(s.Period)</span>
+                <span class="stat-value">@s.Entries<small>×</small></span>
+            </div>
+        }
+    </div>
+    <div class="ts-stats two">
+        <div class="ts-stat" aria-label="@($"Current streak: {stats.CurrentStreak}")">
+            <span class="stat-label">Streak</span>
+            <span class="stat-value" data-testid="stat-current-streak">@stats.CurrentStreak</span>
+        </div>
+        <div class="ts-stat" aria-label="@($"Best streak: {stats.BestStreak}")">
+            <span class="stat-label">Best</span>
+            <span class="stat-value" data-testid="stat-best-streak">@stats.BestStreak</span>
+        </div>
+    </div>
+    @if (stats.Goal is { } goal)
+    {
+        <GoalProgressBar Activity="Activity" Progress="goal" Today="Tracker.Today" />
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Activity Activity { get; set; } = default!;
+
+    private static string PeriodName(StatsPeriod period) => period switch
+    {
+        StatsPeriod.Week => "Week",
+        StatsPeriod.Month => "Month",
+        _ => "All",
+    };
+
+    private static string Times(int count) => count == 1 ? "1 time" : $"{count} times";
+}

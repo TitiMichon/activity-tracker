@@ -1,11 +1,7 @@
 @page "/heatmap"
-@* The heatmap is a view of Calendar now: old links and bookmarks keep working. *@
+@* The heatmap is in the Activities tab's stats now (#119): old links and bookmarks keep working. *@
 @inject NavigationManager Nav
 
 @code {
-    protected override void OnInitialized()
-    {
-        var query = new Uri(Nav.Uri).Query;
-        Nav.NavigateTo("calendar" + (query.Length > 1 ? query + "&" : "?") + "view=heatmap", replace: true);
-    }
+    protected override void OnInitialized() => Nav.NavigateTo(ActivityLinks.HeatmapRedirect(new Uri(Nav.Uri).Query), replace: true);
 }
