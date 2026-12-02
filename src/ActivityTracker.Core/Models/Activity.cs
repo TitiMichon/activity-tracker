@@ -86,7 +86,8 @@ public sealed class Activity
 
     /// <summary>
     /// Time of day at which to remind about the activity on days it is planned and not yet done.
-    /// Null means no reminder.
+    /// Null means no reminder. Activities only: trackers share one reminder in Settings (#103), and an older tracker's
+    /// time moved there (<c>TrackerUpgrades.TrackerReminders</c>).
     /// </summary>
     public TimeOnly? ReminderTime { get; set; }
 

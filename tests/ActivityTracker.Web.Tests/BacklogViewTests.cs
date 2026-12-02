@@ -110,19 +110,21 @@ public class BacklogViewTests : WebTestBase
         toast.WaitForAssertion(() => Assert.Contains("“Pay the rent” has no planned day", toast.Markup));
     }
 
-    [Fact]
-    public void Today_page_switches_between_today_and_the_backlog()
+[Fact]
+    public void The_backlog_is_in_the_todo_tab_with_todays_tasks_and_today_keeps_only_its_own()
     {
         Sync(Tracker.AddTaskAsync("Repair the car"));
-        var cut = Render<Home>();
+        Sync(Tracker.AddTaskAsync("Buy milk", plannedDay: Today));
 
-        Assert.Equal("Backlog (1)", cut.Find("[data-testid=show-backlog]").TextContent);
-        Assert.DoesNotContain("show-backlog", cut.Find(".today-layout").ClassName);
-        Assert.NotNull(cut.Find("[data-testid=backlog]")); // in the page; CSS hides it on phones
+        var today = Render<Home>();
+        Assert.Empty(today.FindAll("[data-testid=backlog]"));
+        Assert.Contains("Buy milk", today.Find("[data-testid=day-list]").TextContent);
 
-        cut.Find("[data-testid=show-backlog]").Click();
+        var todo = Render<TodoPage>();
+        Assert.Contains("Repair the car", todo.Find("[data-testid=backlog]").TextContent);
+        Assert.Contains("Buy milk", todo.Find("[data-testid=todo-today]").TextContent);
 
-        Assert.Contains("show-backlog", cut.Find(".today-layout").ClassName);
-        Assert.Equal("true", cut.Find("[data-testid=show-backlog]").GetAttribute("aria-pressed"));
+        todo.Find("[data-testid=todo-task] input[type=checkbox]").Change(true);
+        todo.WaitForAssertion(() => Assert.True(Tracker.Tasks.Single(t => t.Title == "Buy milk").IsDone));
     }
 }

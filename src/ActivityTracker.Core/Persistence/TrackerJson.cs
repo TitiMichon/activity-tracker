@@ -52,6 +52,7 @@ public static class TrackerJson
 
         // Lists written as null by hand-edited files.
         data.Settings ??= new TrackerSettings();
+        data.Settings.TrackerReminders ??= new TrackerReminderSettings();
         data.Activities ??= [];
         data.Entries ??= [];
         data.Tasks ??= [];

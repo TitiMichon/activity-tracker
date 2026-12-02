@@ -38,4 +38,34 @@ public sealed class TrackerData
 public sealed class TrackerSettings
 {
     public DayOfWeek FirstDayOfWeek { get; set; } = DayOfWeek.Monday;
+
+    /// <summary>One reminder a day for the trackers with nothing logged (#103). An optional field: older data reads as off.</summary>
+    public TrackerReminderSettings TrackerReminders { get; set; } = new();
+}
+
+/// <summary>When the daily tracker reminder (#103) comes.</summary>
+public enum TrackerReminderMode
+{
+    /// <summary><see cref="TrackerReminderSettings.HoursBefore"/> hours before midnight.</summary>
+    BeforeEndOfDay,
+
+    /// <summary>At <see cref="TrackerReminderSettings.AtHour"/> o'clock.</summary>
+    AtHour,
+}
+
+/// <summary>
+/// Settings → Reminders (#103): off by default; when on, active trackers with nothing logged today are reminded once a
+/// day, some hours before the end of the day or at a set hour. Each choice keeps its own number.
+/// </summary>
+public sealed class TrackerReminderSettings
+{
+    public bool Enabled { get; set; }
+
+    public TrackerReminderMode Mode { get; set; } = TrackerReminderMode.BeforeEndOfDay;
+
+    /// <summary>1 to 23: 2 means 22:00.</summary>
+    public int HoursBefore { get; set; } = 2;
+
+    /// <summary>0 to 23.</summary>
+    public int AtHour { get; set; } = 20;
 }

@@ -4,65 +4,42 @@ using ActivityTracker.Core.Services;
 
 namespace ActivityTracker.Core.Tests;
 
-/// <summary>Restore points (#44): bounded history, compressed storage, descriptions.</summary>
+/// <summary>The change history (#128, restore points #44): bounded, compressed storage, descriptions.</summary>
 public class RestorePointsTests
 {
     private static readonly DateTime Now = TestData.Monday.ToDateTime(new TimeOnly(9, 30));
 
     private static RestorePoint Point(RestorePointKind kind, DateTime at, int size = 1000) => new() { Kind = kind, CreatedAt = at, Size = size };
 
-    [Fact]
-    public void A_day_needs_its_daily_point_until_one_is_made()
+[Fact]
+    public void The_history_keeps_the_last_changes_whatever_their_kind()
     {
-        var yesterday = Point(RestorePointKind.Daily, Now.AddDays(-1));
-        var manualToday = Point(RestorePointKind.Manual, Now);
-
-        Assert.True(RestorePoints.NeedsDaily([yesterday, manualToday], TestData.Monday));
-        Assert.False(RestorePoints.NeedsDaily([yesterday, Point(RestorePointKind.Daily, Now.AddHours(-1))], TestData.Monday));
-    }
-
-    [Fact]
-    public void Daily_points_are_kept_every_day_for_a_week_then_weekly_for_a_month()
-    {
-        var points = Enumerable.Range(0, 60).Select(d => Point(RestorePointKind.Daily, Now.AddDays(-d))).ToList();
-
-        var kept = RestorePoints.Keep(points, Now).Select(p => DateOnly.FromDateTime(p.CreatedAt)).ToList();
-
-        // Every day from Tue 10 Nov, then the first day of each Monday-to-Sunday week back to Tue 13 Oct.
-        var expected = Enumerable.Range(0, 7).Select(d => TestData.Monday.AddDays(-d))
-            .Concat(new[] { "2026-11-09", "2026-11-02", "2026-10-26", "2026-10-19", "2026-10-13" }.Select(DateOnly.Parse))
+        var points = Enumerable.Range(0, 10).Select(i => Point(RestorePointKind.Change, Now.AddMinutes(-i)))
+            .Append(Point(RestorePointKind.Daily, Now.AddDays(-1))) // made by an older version
             .ToList();
-        Assert.Equal(expected, kept);
+
+        var kept = RestorePoints.Keep(points);
+
+        Assert.Equal(RestorePoints.HistorySize, kept.Count);
+        Assert.Equal(points.Take(RestorePoints.HistorySize), kept);
+
+        // Older points stay while there are fewer changes than the history keeps.
+        var old = Point(RestorePointKind.Manual, Now.AddDays(-5));
+        Assert.Equal([points[0], old], RestorePoints.Keep([old, points[0]]));
     }
 
     [Fact]
-    public void Checkpoints_and_safety_points_are_bounded()
+    public void Over_budget_the_oldest_go_first()
     {
-        var manual = Enumerable.Range(1, 12).Select(d => Point(RestorePointKind.Manual, Now.AddDays(-d)));
-        var safety = Enumerable.Range(1, 7).Select(d => Point(RestorePointKind.BeforeImport, Now.AddHours(-d)))
-            .Append(Point(RestorePointKind.BeforeClear, Now.AddDays(-31)));
+        var older = Point(RestorePointKind.Change, Now.AddMinutes(-2), 600_000);
+        var middle = Point(RestorePointKind.Change, Now.AddMinutes(-1), 600_000);
+        var newest = Point(RestorePointKind.Change, Now, 600_000);
 
-        var kept = RestorePoints.Keep(manual.Concat(safety), Now);
-
-        Assert.Equal(RestorePoints.MaxManual, kept.Count(p => p.Kind == RestorePointKind.Manual));
-        Assert.DoesNotContain(kept, p => p.Kind == RestorePointKind.Manual && p.CreatedAt < Now.AddDays(-RestorePoints.MaxManual));
-        Assert.Equal(RestorePoints.MaxSafety, kept.Count(p => p.Kind == RestorePointKind.BeforeImport));
-        Assert.DoesNotContain(kept, p => p.Kind == RestorePointKind.BeforeClear);
-    }
-
-    [Fact]
-    public void Over_budget_the_oldest_automatic_points_go_first()
-    {
-        var oldDaily = Point(RestorePointKind.Daily, Now.AddDays(-3), 600_000);
-        var checkpoint = Point(RestorePointKind.Manual, Now.AddDays(-5), 600_000);
-        var newest = Point(RestorePointKind.Daily, Now, 600_000);
-
-        Assert.Equal([newest, checkpoint], RestorePoints.Keep([oldDaily, checkpoint, newest], Now));
+        Assert.Equal([newest, middle], RestorePoints.Keep([older, middle, newest], maxSize: 1_500_000));
 
         // The newest point stays, even alone over the budget.
-        Assert.Equal([newest], RestorePoints.Keep([checkpoint, newest], Now, maxSize: 100));
+        Assert.Equal([newest], RestorePoints.Keep([middle, newest], maxSize: 100));
     }
-
     [Fact]
     public async Task Data_is_compressed_and_comes_back_unchanged()
     {
@@ -97,13 +74,14 @@ public class RestorePointsTests
         data.Entries.Add(TestData.On(sport, TestData.Monday.AddDays(-1)));
         var json = TrackerJson.Serialize(data);
 
-        var point = RestorePoints.Describe(json, RestorePointKind.Manual, Now, "  Before cleanup ");
+        var point = RestorePoints.Describe(json, RestorePointKind.Change, Now, "  Sport logged ");
 
-        Assert.Equal("Before cleanup", RestorePoints.Title(point));
-        Assert.Equal("1 activity · 2 entries · 0 tasks", RestorePoints.Summary(point));
+        Assert.Equal("Sport logged", RestorePoints.Title(point));
+        Assert.Equal((1, 2, 0), (point.Activities, point.Entries, point.Tasks));
         Assert.Equal(Now, point.CreatedAt);
         Assert.Equal(RestorePoints.Hash(json), point.Hash);
         Assert.NotEqual(RestorePoints.Hash(json), RestorePoints.Hash(json + " "));
+        Assert.Equal("Change", RestorePoints.Title(RestorePoints.Describe(json, RestorePointKind.Change, Now, " ")));
         Assert.Equal("Checkpoint", RestorePoints.Title(RestorePoints.Describe(json, RestorePointKind.Manual, Now, " ")));
         Assert.Equal("Start of the day", RestorePoints.Title(RestorePoints.Describe("{oops", RestorePointKind.Daily, Now)));
     }

@@ -5,8 +5,8 @@ using ActivityTracker.UI.Platform;
 namespace ActivityTracker.UI.Services;
 
 /// <summary>
-/// Automatic backups (#45). Where the platform has a backup folder (Android), a file in the export format is written
-/// there on schedule, by the app when it opens and by an OS alarm while it is closed. Without one (web app), the
+/// Automatic backups (#45). Where the platform has a backup folder (Android: Documents/Activity Tracker, #128), a file
+/// in the export format is written there on schedule, by the app when it opens and by an OS alarm while it is closed. Without one (web app), the
 /// schedule is a reminder in Settings and "Back up now" downloads the file.
 /// </summary>
 public sealed class BackupService(
@@ -35,6 +35,9 @@ public sealed class BackupService(
 
     /// <summary>True when Settings should remind to back up (there is something to lose and the last backup is old).</summary>
     public bool IsOld => HasData && BackupPlan.IsOld(Settings, tracker.Today);
+
+    /// <summary>True when backups are written on their own (a folder, and not turned off).</summary>
+    public bool IsAutomatic => CanWriteToFolder && Settings.Frequency != BackupFrequency.Off;
 
     /// <summary>Day of the next automatic backup; null when they are off or no folder is chosen.</summary>
     public DateOnly? NextDue => BackupPlan.DueDate(Settings, tracker.Today);
@@ -75,12 +78,13 @@ public sealed class BackupService(
         Changed?.Invoke();
     }
 
-    /// <summary>Writes a backup to the folder when one is chosen, otherwise downloads / shares it.</summary>
+    /// <summary>Writes a backup to the folder when there is one, otherwise downloads / shares it.</summary>
     public async Task BackUpNowAsync()
     {
         await ReloadAsync();
         if (Settings.Folder is not null && CanWriteToFolder)
         {
+            await folder.RequestAccessAsync();
             await RunAsync(() => _runner.WriteAsync(Settings, tracker.Export(), tracker.Now));
             await ScheduleAsync();
             return;
@@ -101,46 +105,17 @@ public sealed class BackupService(
         await SaveAsync();
     }
 
-    /// <summary>Lets the user choose the folder, then writes a first backup there to check it works. False when cancelled.</summary>
-    public async Task<bool> ChooseFolderAsync()
+    /// <summary>Turns automatic backups on (every week) or off.</summary>
+    public async Task SetAutomaticAsync(bool on)
     {
-        if (!CanWriteToFolder || await folder.PickAsync() is not { } choice)
+        await ReloadAsync();
+        Settings.Frequency = on ? BackupFrequency.Weekly : BackupFrequency.Off;
+        log?.Info("backup", $"Automatic backups: {Settings.Frequency}");
+        if (on && CanWriteToFolder)
         {
-            return false;
+            await folder.RequestAccessAsync();
         }
 
-        await ReloadAsync();
-        Settings.Folder = choice.Id;
-        Settings.FolderName = choice.Name;
-        Settings.LastError = null;
-        log?.Info("backup", "Backup folder chosen");
-        if (Settings.Frequency == BackupFrequency.Off)
-        {
-            Settings.Frequency = BackupFrequency.Weekly;
-        }
-
-        await RunAsync(() => _runner.WriteAsync(Settings, tracker.Export(), tracker.Now));
-        await ScheduleAsync();
-        return true;
-    }
-
-    /// <summary>Stops writing to the folder (the files already there are kept).</summary>
-    public async Task ForgetFolderAsync()
-    {
-        await ReloadAsync();
-        Settings.Folder = null;
-        Settings.FolderName = null;
-        Settings.LastError = null;
-        log?.Info("backup", "Backup folder forgotten");
-        await SaveAsync();
-        await ScheduleAsync();
-    }
-
-    public async Task SetFrequencyAsync(BackupFrequency frequency)
-    {
-        await ReloadAsync();
-        Settings.Frequency = frequency;
-        log?.Info("backup", $"Automatic backups: {frequency}");
         await SaveAsync();
         await ScheduleAsync();
     }

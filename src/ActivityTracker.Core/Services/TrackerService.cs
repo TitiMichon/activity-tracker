@@ -255,11 +255,31 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
     /// <summary>Activities whose reminder time has passed today and that are still not done.</summary>
     public IReadOnlyList<Activity> PendingReminders() => ReminderCalculator.Pending(Activities, _data.Entries, Now);
 
+    /// <summary>Trackers with nothing logged today once the tracker reminder's time has passed (#103).</summary>
+    public IReadOnlyList<Activity> PendingTrackerReminders() =>
+        ReminderCalculator.PendingTrackers(Activities, _data.Entries, _data.Settings.TrackerReminders, Now);
+
+    /// <summary>When a reminder may next be needed (activities and trackers); null: none planned.</summary>
+    public DateTime? NextReminder() => ReminderCalculator.Next(Activities, _data.Entries, Now, _data.Settings.TrackerReminders);
+
     // ---------- Settings & data ----------
 
     public async Task SetFirstDayOfWeekAsync(DayOfWeek day)
     {
         _data.Settings.FirstDayOfWeek = day;
+        await PersistAsync();
+    }
+
+    /// <summary>Saves the tracker reminder (Settings → Reminders, #103); the numbers are kept within their range.</summary>
+    public async Task SetTrackerRemindersAsync(TrackerReminderSettings settings)
+    {
+        _data.Settings.TrackerReminders = new TrackerReminderSettings
+        {
+            Enabled = settings.Enabled,
+            Mode = settings.Mode,
+            HoursBefore = Math.Clamp(settings.HoursBefore, 1, 23),
+            AtHour = Math.Clamp(settings.AtHour, 0, 23),
+        };
         await PersistAsync();
     }
 

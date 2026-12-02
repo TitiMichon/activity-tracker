@@ -6,58 +6,45 @@ using ActivityTracker.UI.Platform;
 namespace ActivityTracker.UI.Services;
 
 /// <summary>
-/// Restore points (#44): checkpoints made by the user, safety points before data is replaced, and restoring one
-/// (the current data is kept as a point first, so a restore can be undone). Daily points are made by
-/// <see cref="HistoryTrackerStore"/>.
+/// The change history (#128): the data before each of the last changes is kept by <see cref="HistoryTrackerStore"/>;
+/// this lists the changes, undoes them and names the big ones (a restored backup, a reset).
 /// </summary>
-public sealed class RestorePointService(TrackerService tracker, RestorePointStore store, IDiagnosticLog? log = null)
+public sealed class RestorePointService(TrackerService tracker, RestorePointStore store, ITrackerStore? trackerStore = null, IDiagnosticLog? log = null)
 {
     public event Action? Changed;
 
-    public Task<IReadOnlyList<RestorePoint>> ListAsync() => store.ListAsync();
+    /// <summary>The last changes, newest first.</summary>
+    public async Task<IReadOnlyList<RestorePoint>> ListAsync() => (await store.ListAsync()).Take(RestorePoints.HistorySize).ToList();
 
-    /// <summary>Saves the current data as a checkpoint, optionally named.</summary>
-    public async Task<RestorePoint> CreateCheckpointAsync(string? label = null)
+    /// <summary>Replaces the data with a backup file (Settings → Restore backup).</summary>
+    /// <exception cref="FormatException">The file is not a valid backup; nothing changed.</exception>
+    public async Task ImportAsync(string json)
     {
-        var point = await store.AddAsync(tracker.Export(), RestorePointKind.Manual, tracker.Now, label);
-        log?.Info("restore", "Checkpoint created");
+        TrackerJson.Deserialize(json); // an invalid file changes nothing
+        Name("Backup restored");
+        await tracker.ImportAsync(json);
         Changed?.Invoke();
-        return point;
     }
 
-    /// <summary>
-    /// Keeps the current data before it is replaced (import, restore, delete all). Best effort: returns null when it
-    /// could not be saved, which must not block what the user asked for.
-    /// </summary>
-    public async Task<RestorePoint?> SaveBeforeAsync(RestorePointKind kind)
+    /// <summary>Deletes all the data (Settings → Reset all data); the history keeps it, to undo.</summary>
+    public async Task ClearAsync()
     {
-        try
-        {
-            var point = await store.AddAsync(tracker.Export(), kind, tracker.Now);
-            Changed?.Invoke();
-            return point;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Console.Error.WriteLine($"Restore point before {kind} failed: {ex.Message}");
-            log?.Warn("restore", $"Restore point {kind} failed", ex);
-            return null;
-        }
+        Name("Data reset");
+        await tracker.ClearAsync();
+        Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Replaces the data with a restore point. Returns the point holding the data as it was just before (to undo),
-    /// or null if it could not be saved.
-    /// </summary>
+    /// <summary>Goes back to the data as it was before a change (and so before every later one). Itself a change, so it can be undone.</summary>
     /// <exception cref="FormatException">The point is gone, damaged or from a newer version of the app; nothing changed.</exception>
-    public async Task<RestorePoint?> RestoreAsync(Guid id)
+    public async Task UndoAsync(Guid id)
     {
         var json = await store.LoadAsync(id);
         TrackerJson.Deserialize(json); // fails before anything is replaced
-        var before = await SaveBeforeAsync(RestorePointKind.BeforeRestore);
+        Name("Undo");
         await tracker.ImportAsync(json);
-        log?.Info("restore", "Restored a restore point");
+        log?.Info("restore", "Change undone");
         Changed?.Invoke();
-        return before;
     }
+
+    private void Name(string label) => (trackerStore as HistoryTrackerStore)?.NameNextChange(label);
 }

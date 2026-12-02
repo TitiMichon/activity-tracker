@@ -22,8 +22,4 @@ public static class AppUpdates
             .Where(r => channel == UpdateChannel.EveryChange || !(r.IsPrerelease || r.Version.IsPrerelease))
             .OrderByDescending(r => r.Version)
             .FirstOrDefault();
-
-    /// <summary>Dev builds follow every change by default; releases stay on releases.</summary>
-    public static UpdateChannel DefaultChannel(SemVersion current) =>
-        current.IsPrerelease ? UpdateChannel.EveryChange : UpdateChannel.Stable;
 }

@@ -1,104 +1,59 @@
-@* Settings → Backups (#45): last backup, reminder when it is old, folder and schedule (Android), back up now. *@
+@* Settings → Backup (#45, #128): last backup, automatic backups (Android), back up now and restore a backup file. *@
 @implements IDisposable
 @inject BackupService Backups
+@inject RestorePointService History
 @inject TrackerService Tracker
 @inject ToastService Toasts
+@inject IDiagnosticLog Log
 
 <section class="card" data-testid="backup-card">
-    <h2>Backups</h2>
+    <h2>Backup</h2>
 
-    @if (Backups.IsOld)
-    {
-        <div class="backup-reminder" role="alert" data-testid="backup-reminder">
-            <p>
-                ⚠️ @(Backups.DaysSince is { } days ? $"Your last backup is {days} days old." : "You have never backed up your data.")
-                If this device is lost or broken, your data goes with it.
-            </p>
-            <button type="button" class="btn primary" data-testid="backup-now-reminder" disabled="@Backups.IsWorking" @onclick="BackUpNowAsync">Back up now</button>
-        </div>
-    }
-
-    <p data-testid="backup-status">
+    <p class="@(Backups.IsOld ? "backup-old" : "")" data-testid="backup-status">
         @if (Backups.Settings.LastBackup is { } last && Backups.DaysSince is { } since)
         {
-            <text>Last backup: <strong>@last.ToString("ddd d MMM HH:mm")</strong> (@BackupPlan.Age(since))</text>
-            @if (Backups.Settings.LastFile is { } file)
-            {
-                <span class="muted">, @file</span>
-            }
-            <text>.</text>
+            @(Backups.IsOld ? "⚠️ " : "")<text>Last backup: <strong>@last.ToString("ddd d MMM HH:mm")</strong> (@BackupPlan.Age(since))</text>
         }
         else
         {
-            <text>No backup yet.</text>
-        }
-        @if (Backups.NextDue is { } next && Backups.Settings.LastError is null)
-        {
-            <span class="muted" data-testid="backup-next"> Next: @(next <= Tracker.Today ? "now" : next.ToString("ddd d MMM")).</span>
+            @(Backups.IsOld ? "⚠️ " : "")<text>No backup yet</text>
         }
     </p>
+
+    @if (Backups.CanWriteToFolder)
+    {
+        <Toggle Value="Backups.IsAutomatic" ValueChanged="Backups.SetAutomaticAsync" TestId="backup-auto">Auto backup</Toggle>
+        @if (Backups.Settings.FolderName is { } folder)
+        {
+            <p class="muted backup-folder" data-testid="backup-folder">@folder</p>
+        }
+    }
 
     @if (Backups.Settings.LastError is { } error)
     {
         <p class="error" role="alert" data-testid="backup-error">@error</p>
     }
 
-    @if (Backups.CanWriteToFolder)
-    {
-        <p data-testid="backup-folder">
-            Folder:
-            @if (Backups.Settings.FolderName is { } folder)
-            {
-                <strong>@folder</strong>
-            }
-            else
-            {
-                <span class="muted">none chosen</span>
-            }
-        </p>
-        <p class="muted">
-            Choose a folder on the phone (Downloads, Documents…) or in Google Drive. A backup file is written there on its own,
-            even when the app is closed, and the last @BackupPlan.KeepFiles are kept. To restore one, use Import backup below.
-        </p>
-    }
-    else
-    {
-        <p class="muted" data-testid="backup-web-hint">
-            A browser cannot save files on its own, so backups here are reminders: when one is due, this page asks you to
-            back up, and <em>Back up now</em> downloads the file. Keep it somewhere safe (Drive, another device); Import backup restores it.
-        </p>
-    }
-
-    <label class="field">
-        <span>@(Backups.CanWriteToFolder ? "Back up automatically" : "Remind me to back up")</span>
-        <select class="input" value="@Backups.Settings.Frequency" data-testid="backup-frequency" @onchange="OnFrequencyChanged">
-            <option value="@BackupFrequency.Daily">Every day</option>
-            <option value="@BackupFrequency.Weekly">Every week</option>
-            <option value="@BackupFrequency.Off">Off (reminder after @BackupPlan.RemindWhenOffDays days)</option>
-        </select>
-    </label>
-
     <div class="actions left">
-        @if (Backups.CanWriteToFolder)
-        {
-            <button type="button" class="btn" data-testid="backup-choose-folder" disabled="@Backups.IsWorking" @onclick="ChooseFolderAsync">
-                @(Backups.Settings.Folder is null ? "Choose folder…" : "Change folder…")
-            </button>
-            @if (Backups.Settings.Folder is not null)
-            {
-                <ConfirmButton Text="Stop" ConfirmText="Stop backing up there?" OnConfirm="Backups.ForgetFolderAsync" />
-            }
-        }
-        @if (!Backups.IsOld)
-        {
-            <button type="button" class="btn primary" data-testid="backup-now" disabled="@Backups.IsWorking" @onclick="BackUpNowAsync">
-                @(Backups.IsWorking ? "Backing up…" : "Back up now")
-            </button>
-        }
+        <button type="button" class="btn primary" data-testid="backup-now" disabled="@Backups.IsWorking" @onclick="BackUpNowAsync">
+            @(Backups.IsWorking ? "Backing up…" : "Backup now")
+        </button>
+        <label class="btn file-btn">
+            Restore backup
+            <InputFile accept=".json,application/json" OnChange="RestoreAsync" data-testid="import-file" />
+        </label>
     </div>
+
+    @if (_restoreError is not null)
+    {
+        <p class="error" role="alert" data-testid="restore-error">@_restoreError</p>
+    }
 </section>
 
 @code {
+    private const long MaxImportBytes = 20 * 1024 * 1024;
+    private string? _restoreError;
+
     protected override async Task OnInitializedAsync()
     {
         Backups.Changed += OnChanged;
@@ -108,24 +63,28 @@
     private async Task BackUpNowAsync()
     {
         await Backups.BackUpNowAsync();
-        if (Backups.Settings.LastError is null)
+        if (Backups.Settings.LastError is null && Backups.CanWriteToFolder)
         {
-            Toasts.Show(Backups.Settings.Folder is not null && Backups.CanWriteToFolder
-                ? $"Backed up to {Backups.Settings.FolderName}."
-                : "Backup file ready. Keep it somewhere safe.");
+            Toasts.Show($"Backed up to {Backups.Settings.FolderName}.");
         }
     }
 
-    private async Task ChooseFolderAsync()
+    private async Task RestoreAsync(InputFileChangeEventArgs e)
     {
-        if (await Backups.ChooseFolderAsync() && Backups.Settings.LastError is null)
+        _restoreError = null;
+        try
         {
-            Toasts.Show($"Backups go to {Backups.Settings.FolderName}.");
+            using var reader = new StreamReader(e.File.OpenReadStream(MaxImportBytes));
+            await History.ImportAsync(await reader.ReadToEndAsync());
+            Toasts.Show($"Restored {Tracker.Activities.Count} activities and {Tracker.Entries.Count} entries.");
+            Log.Info("data", $"Backup imported: {Tracker.Activities.Count} activities, {Tracker.Entries.Count} entries, {Tracker.Tasks.Count} tasks");
+        }
+        catch (Exception ex) when (ex is FormatException or IOException)
+        {
+            _restoreError = ex.Message;
+            Log.Warn("data", "Import refused", ex);
         }
     }
-
-    private Task OnFrequencyChanged(ChangeEventArgs e) =>
-        Enum.TryParse<BackupFrequency>(e.Value?.ToString(), out var frequency) ? Backups.SetFrequencyAsync(frequency) : Task.CompletedTask;
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
 

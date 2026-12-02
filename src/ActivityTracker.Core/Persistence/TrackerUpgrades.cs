@@ -17,12 +17,15 @@ public static class TrackerUpgrades
 
     public const string TrackerTapAddsOne = "tracker-tap-adds-one";
 
+    public const string TrackerReminders = "tracker-reminders";
+
     private static readonly (string Key, Action<TrackerData> Apply)[] All =
     [
         (MoodTracker, MoodTemplateToTracker),
         (TrackerDailyAmounts, DailyObjectiveToGoalOrLimit),
         (TodayIconAndName, IconAndNameOnToday),
         (TrackerTapAddsOne, TapAddsOne),
+        (TrackerReminders, TrackerTimesToSettings),
     ];
 
     public static IReadOnlyList<string> Keys { get; } = All.Select(u => u.Key).ToList();
@@ -141,6 +144,28 @@ public static class TrackerUpgrades
 
             tracker.DefaultValue = null;
             tracker.Unit = null;
+        }
+    }
+
+    /// <summary>
+    /// Trackers share one reminder in Settings (#103) instead of a time each: when an active tracker had a reminder time,
+    /// the shared reminder is turned on at the earliest of those hours. The times are then cleared on every tracker.
+    /// </summary>
+    private static void TrackerTimesToSettings(TrackerData data)
+    {
+        var trackers = data.Activities.Where(a => a.IsTracker).ToList();
+        var times = trackers.Where(t => !t.Archived && t.ReminderTime is not null).Select(t => t.ReminderTime!.Value).ToList();
+        var reminders = data.Settings.TrackerReminders ??= new TrackerReminderSettings();
+        if (times.Count > 0 && !reminders.Enabled)
+        {
+            reminders.Enabled = true;
+            reminders.Mode = TrackerReminderMode.AtHour;
+            reminders.AtHour = times.Min().Hour;
+        }
+
+        foreach (var tracker in trackers)
+        {
+            tracker.ReminderTime = null;
         }
     }
 

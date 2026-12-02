@@ -4,7 +4,7 @@ using ActivityTracker.Core.Services;
 namespace ActivityTracker.UI.Platform;
 
 /// <summary>
-/// Restore points (#44) in the platform's key-value storage: a small index of every point, and the compressed data of
+/// The change history (#128, restore points #44) in the platform's key-value storage: a small index of every point, and the compressed data of
 /// each point under its own key, so listing them never reads the data. The history stays within
 /// <see cref="RestorePoints.Keep"/>'s limits.
 /// </summary>
@@ -23,13 +23,13 @@ public sealed class RestorePointStore(IKeyValueStorage storage)
 
     /// <summary>
     /// Saves the data as a new point and removes the points the history no longer keeps. When the newest point already
-    /// has this data (and this is not a checkpoint asked by the user), it is returned instead of saving a copy.
+    /// has this data, it is returned instead of saving a copy. <paramref name="data"/> is <paramref name="json"/> already read, if any.
     /// </summary>
-    public async Task<RestorePoint> AddAsync(string json, RestorePointKind kind, DateTime now, string? label = null)
+    public async Task<RestorePoint> AddAsync(string json, RestorePointKind kind, DateTime now, string? label = null, TrackerData? data = null)
     {
         var points = (await ListAsync()).ToList();
-        var point = RestorePoints.Describe(json, kind, now, label);
-        if (kind != RestorePointKind.Manual && points.FirstOrDefault() is { } newest && newest.Hash == point.Hash)
+        var point = RestorePoints.Describe(json, kind, now, label, data);
+        if (points.FirstOrDefault() is { } newest && newest.Hash == point.Hash)
         {
             return newest;
         }
@@ -37,7 +37,7 @@ public sealed class RestorePointStore(IKeyValueStorage storage)
         var stored = RestorePoints.Compress(json);
         point.Size = stored.Length;
         points.Insert(0, point);
-        var keep = RestorePoints.Keep(points, now).ToList();
+        var keep = RestorePoints.Keep(points).ToList();
 
         // The storage may be full (the browser has a small quota): make room with the oldest points and try again.
         for (var attempt = 0; ; attempt++)
@@ -69,5 +69,5 @@ public sealed class RestorePointStore(IKeyValueStorage storage)
         RestorePoints.Decompress(await storage.GetAsync(DataKey(id)) ?? throw new FormatException("This restore point is no longer available."));
 
     private static RestorePoint? OldestRemovable(List<RestorePoint> keep, RestorePoint added) =>
-        keep.Where(p => p != added).OrderBy(p => p.Kind == RestorePointKind.Manual).ThenBy(p => p.CreatedAt).FirstOrDefault();
+        keep.Where(p => p != added).OrderBy(p => p.CreatedAt).FirstOrDefault();
 }

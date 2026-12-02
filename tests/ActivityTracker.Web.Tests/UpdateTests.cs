@@ -1,3 +1,4 @@
+using ActivityTracker.UI.Pages;
 using System.Net;
 using System.Text.Json;
 using ActivityTracker.Core.Services;
@@ -71,18 +72,18 @@ public class UpdateServiceTests : WebTestBase
     }
 
     [Fact]
-    public async Task Dev_builds_default_to_every_change_and_the_choice_is_saved()
+    public async Task Only_releases_are_offered_even_to_a_dev_build()
     {
         _sut.CurrentVersion = "1.1.1-dev.3";
         Releases.Add("v1.1.1-dev.4", prerelease: true);
 
         await _sut.StartAsync();
-        Assert.Equal(UpdateChannel.EveryChange, _sut.Channel);
-        Assert.Equal("v1.1.1-dev.4", _sut.Available!.Tag);
-
-        await _sut.SetChannelAsync(UpdateChannel.Stable);
+        Assert.Equal(UpdateChannel.Stable, _sut.Channel);
         Assert.Null(_sut.Available);
-        Assert.Equal("Stable", await Storage.GetAsync(UpdateService.ChannelKey));
+
+        Releases.Add("v1.1.1");
+        await _sut.CheckAsync();
+        Assert.Equal("v1.1.1", _sut.Available!.Tag);
     }
 
     [Fact]
@@ -203,6 +204,20 @@ public class UpdateUiTests : WebTestBase
 {
     private UpdateService Updates => Services.GetRequiredService<UpdateService>();
 
+    [Fact]
+    public void An_available_update_puts_a_dot_on_the_settings_icon()
+    {
+        Supported();
+        var cut = Render<Home>();
+        Assert.Empty(cut.FindAll("[data-testid=update-dot]"));
+
+        Releases.Add("v1.2.0");
+        Sync(Updates.CheckAsync());
+
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=settings-link] [data-testid=update-dot]")));
+        Assert.Equal("Settings, update available", cut.Find("[data-testid=settings-link]").GetAttribute("aria-label"));
+    }
+
     private void Supported(string current = "1.1.0")
     {
         Updater.IsSupported = true;
@@ -247,20 +262,24 @@ public class UpdateUiTests : WebTestBase
     }
 
     [Fact]
-    public void Settings_show_the_version_change_the_channel_and_check()
+    public void Settings_show_the_version_the_last_check_and_the_update_button()
     {
         Supported();
-        Releases.Add("v1.1.1-dev.5", prerelease: true);
         var cut = Render<UpdateSettings>();
 
-        Assert.Contains("Installed: v1.1.0", cut.Find("[data-testid=update-status]").TextContent);
+        Assert.Equal("v1.1.0", cut.Find("[data-testid=update-status] strong").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=update-last-check]"));
+        Assert.Empty(cut.FindAll("[data-testid=update-channel]"));
+        Assert.Empty(cut.FindAll("p.muted"));
+
         cut.Find("[data-testid=update-check]").Click();
-        cut.WaitForAssertion(() => Assert.Contains("Up to date", cut.Find("[data-testid=update-status]").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Mon 16 Nov 09:30", cut.Find("[data-testid=update-last-check]").TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=update-install-settings]"));
 
-        cut.Find("[data-testid=update-channel]").Change(nameof(UpdateChannel.EveryChange));
+        Releases.Add("v1.2.0");
+        cut.Find("[data-testid=update-check]").Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("v1.1.1-dev.5 is available", cut.Find("[data-testid=update-status]").TextContent));
-        Assert.NotNull(cut.Find("[data-testid=update-install-settings]"));
+        cut.WaitForAssertion(() => Assert.Equal("Update to v1.2.0", cut.Find("[data-testid=update-install-settings]").TextContent.Trim()));
         Assert.Empty(cut.FindAll("[data-testid=update-download-page]"));
     }
 
@@ -275,7 +294,7 @@ public class UpdateUiTests : WebTestBase
         var cut = Render<UpdateSettings>();
 
         cut.Find("[data-testid=update-check]").Click();
-        cut.WaitForAssertion(() => Assert.Contains("Android does not let Activity Tracker use the internet", cut.Find("[data-testid=update-status]").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("Android does not let Activity Tracker use the internet", cut.Find("[data-testid=update-settings] [role=alert]").TextContent));
 
         cut.Find("[data-testid=update-open-app-settings]").Click();
 

@@ -4,8 +4,9 @@ using ActivityTracker.UI.Platform;
 namespace ActivityTracker.UI.Services;
 
 /// <summary>
-/// Checks every 30 seconds for planned activities whose reminder time has passed and that are not done yet,
-/// and shows an in-app toast plus a system notification (when allowed), once per activity and day.
+/// Checks every 30 seconds for planned activities whose reminder time has passed and that are not done yet, and for
+/// trackers with nothing logged once the tracker reminder's time has passed (#103), and shows an in-app toast plus a
+/// system notification (when allowed), once per activity and day (once a day for all the trackers).
 /// In the browser this only works while the app is open. Native apps also schedule an OS alarm
 /// (<see cref="IReminderScheduler"/>) that posts the system notifications even when the app is closed.
 /// </summary>
@@ -51,9 +52,9 @@ public sealed class ReminderService(
     /// </summary>
     public async Task ScheduleAsync()
     {
-        var next = tracker.PendingReminders().Count > 0
+        var next = tracker.PendingReminders().Count > 0 || tracker.PendingTrackerReminders().Count > 0
             ? tracker.Now
-            : ReminderCalculator.Next(tracker.Activities, tracker.Entries, tracker.Now);
+            : tracker.NextReminder();
         await scheduler.ScheduleAsync(next);
 
         // Only when it changes: this runs after every change of the data.
@@ -85,6 +86,19 @@ public sealed class ReminderService(
             }
 
             sent.Add(activity.Id);
+        }
+
+        var trackers = tracker.PendingTrackerReminders();
+        if (trackers.Count > 0 && _sent.Add(ReminderCalculator.TrackersId))
+        {
+            var message = ReminderCalculator.TrackerMessage(trackers);
+            toasts.Show($"⏰ {message}", duration: TimeSpan.FromSeconds(10));
+            if (!scheduler.NotifiesInBackground)
+            {
+                await SafeAsync(() => notifications.ShowAsync("Reminder", message));
+            }
+
+            sent.Add(ReminderCalculator.TrackersId);
         }
 
         if (sent.Count > 0)

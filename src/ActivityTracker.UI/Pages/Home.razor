@@ -1,5 +1,6 @@
 @page "/"
 @inherits TrackerComponentBase
+@inject UpdateService Updates
 
 <PageTitle>Today · Activity Tracker</PageTitle>
 
@@ -7,19 +8,18 @@
     <div>
         <h1 data-testid="today-title" title="@Tracker.Today.ToString("dddd d MMMM yyyy")">@Tracker.Today.ToString("d MMM")</h1>
     </div>
+    <a class="icon-btn settings-link" href="settings" aria-label="@(Updates.Available is null ? "Settings" : "Settings, update available")" data-testid="settings-link">
+        <NavIcon Name="settings" />
+        @if (Updates.Available is not null)
+        {
+            <span class="dot" data-testid="update-dot"></span>
+        }
+    </a>
 </div>
 
 <TrackerRow />
 
-@* Phones show one column at a time; wide screens show the backlog on the right and hide the switch. *@
-<div class="segmented wide today-switch" role="group" aria-label="Show">
-    <button type="button" class="@(_backlog ? "" : "active")" aria-pressed="@(_backlog ? "false" : "true")" data-testid="show-today"
-            @onclick="() => _backlog = false">Today</button>
-    <button type="button" class="@(_backlog ? "active" : "")" aria-pressed="@(_backlog ? "true" : "false")" data-testid="show-backlog"
-            @onclick="() => _backlog = true">Backlog@(BacklogCount > 0 ? $" ({BacklogCount})" : "")</button>
-</div>
-
-<div class="today-layout @(_backlog ? "show-backlog" : "")">
+<div class="today-layout">
     <div class="today-main">
         <DayList />
 
@@ -60,16 +60,18 @@
             </details>
         }
     </div>
-
-    <aside class="today-side">
-        <BacklogList />
-    </aside>
 </div>
 
 @code {
-    private bool _backlog;
+    protected override void OnInitialized() => Updates.Changed += OnUpdatesChanged;
 
-    private int BacklogCount => Tracker.Backlog().Count;
+    private void OnUpdatesChanged() => InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        Updates.Changed -= OnUpdatesChanged;
+        base.Dispose();
+    }
 
     private IReadOnlyList<Activity> Others => Tracker.QuickAddActivities().Where(a => !a.IsTracker && !ScheduleCalculator.IsDue(a, Tracker.Today)).ToList();
 

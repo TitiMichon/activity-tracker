@@ -90,15 +90,17 @@ public class HomeAndSettingsTests : WebTestBase
     }
 
     [Fact]
-    public void Settings_export_downloads_json()
+    public void Settings_backup_now_downloads_json_and_the_back_arrow_goes_to_today()
     {
         Add(Check("Sport"));
         var cut = Render<SettingsPage>();
+        Assert.Equal("", cut.Find("[data-testid=settings-back]").GetAttribute("href"));
+        Assert.Empty(cut.FindAll("[data-testid=restore-points]")); // merged into Backup and History (#128)
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Export")).Click();
+        cut.Find("[data-testid=backup-now]").Click();
 
         var call = JSInterop.VerifyInvoke("tracker.download");
-        Assert.Equal("activity-tracker-2026-11-16.json", call.Arguments[0]);
+        Assert.Equal("activity-tracker-backup-2026-11-16.json", call.Arguments[0]);
         Assert.Contains("Sport", (string)call.Arguments[1]!);
     }
 

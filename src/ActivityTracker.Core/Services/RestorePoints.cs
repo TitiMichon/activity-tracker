@@ -7,22 +7,13 @@ using ActivityTracker.Core.Persistence;
 namespace ActivityTracker.Core.Services;
 
 /// <summary>
-/// Restore points (#44): what to keep (bounded history), how the data is stored (compressed) and how points are described.
+/// The change history (#128, was restore points #44): the data as it was before each of the last <see cref="HistorySize"/>
+/// changes, to undo them. What to keep, how the data is stored (compressed) and how points are described.
 /// </summary>
 public static class RestorePoints
 {
-    /// <summary>Daily points kept one per day for this many days...</summary>
-    public const int DailyDays = 7;
-
-    /// <summary>...then one per week for this many weeks more; older ones are removed.</summary>
-    public const int WeeklyWeeks = 4;
-
-    public const int MaxManual = 10;
-
-    /// <summary>"Before restore / import / delete" points kept, at most this many days.</summary>
-    public const int MaxSafety = 5;
-
-    public const int SafetyDays = 30;
+    /// <summary>Changes kept in the history: the newest ones.</summary>
+    public const int HistorySize = 3;
 
     /// <summary>
     /// Characters all the stored data may take. The browser gives an app about 5 million characters of storage in all,
@@ -33,72 +24,33 @@ public static class RestorePoints
     private const string GzipPrefix = "gz:";
     private const string RawPrefix = "raw:";
 
-    public static bool IsSafety(RestorePointKind kind) =>
-        kind is RestorePointKind.BeforeRestore or RestorePointKind.BeforeImport or RestorePointKind.BeforeClear;
-
-    /// <summary>True when today has no daily point yet: the next change saves the data as it was before it.</summary>
-    public static bool NeedsDaily(IEnumerable<RestorePoint> points, DateOnly today) =>
-        !points.Any(p => p.Kind == RestorePointKind.Daily && DateOnly.FromDateTime(p.CreatedAt) == today);
-
     /// <summary>
-    /// The points to keep, newest first: daily ones for the last <see cref="DailyDays"/> days, then the first of each
-    /// week for <see cref="WeeklyWeeks"/> weeks; the last <see cref="MaxManual"/> checkpoints; the last
-    /// <see cref="MaxSafety"/> safety points of the last <see cref="SafetyDays"/> days. Then, while the stored data is
-    /// over <paramref name="maxSize"/>, the oldest automatic points go first, checkpoints last; the newest point always stays.
+    /// The points to keep, newest first: the last <see cref="HistorySize"/>, of any kind (points made by older versions
+    /// go as new changes come). Then, while the stored data is over <paramref name="maxSize"/>, the oldest go; the newest always stays.
     /// </summary>
-    public static IReadOnlyList<RestorePoint> Keep(IEnumerable<RestorePoint> points, DateTime now, int maxSize = MaxTotalSize)
+    public static IReadOnlyList<RestorePoint> Keep(IEnumerable<RestorePoint> points, int maxSize = MaxTotalSize)
     {
-        var all = points.ToList();
-        var today = DateOnly.FromDateTime(now);
-        var keep = new List<RestorePoint>();
-
-        var daily = all.Where(p => p.Kind == RestorePointKind.Daily)
-            .GroupBy(p => DateOnly.FromDateTime(p.CreatedAt))
-            .Select(g => g.MinBy(p => p.CreatedAt)!)
-            .ToList();
-        var recentFrom = today.AddDays(-(DailyDays - 1));
-        var weeklyFrom = recentFrom.AddDays(-7 * WeeklyWeeks);
-        keep.AddRange(daily.Where(p => DateOnly.FromDateTime(p.CreatedAt) >= recentFrom));
-        keep.AddRange(daily
-            .Where(p => DateOnly.FromDateTime(p.CreatedAt) is var d && d < recentFrom && d >= weeklyFrom)
-            .GroupBy(p => DateOnly.FromDateTime(p.CreatedAt).DayNumber / 7) // day 0 is a Monday: Monday-to-Sunday weeks
-            .Select(g => g.MinBy(p => p.CreatedAt)!));
-
-        keep.AddRange(all.Where(p => p.Kind == RestorePointKind.Manual).OrderByDescending(p => p.CreatedAt).Take(MaxManual));
-        keep.AddRange(all.Where(p => IsSafety(p.Kind) && p.CreatedAt >= now.AddDays(-SafetyDays))
-            .OrderByDescending(p => p.CreatedAt).Take(MaxSafety));
-
-        var newest = all.MaxBy(p => p.CreatedAt);
-        if (newest is not null && !keep.Contains(newest))
-        {
-            keep.Add(newest);
-        }
-
+        var keep = points.OrderByDescending(p => p.CreatedAt).Take(HistorySize).ToList();
         var total = keep.Sum(p => (long)p.Size);
-        foreach (var candidate in keep.Where(p => p != newest)
-                     .OrderBy(p => p.Kind == RestorePointKind.Manual)
-                     .ThenBy(p => p.CreatedAt)
-                     .ToList())
+        while (total > maxSize && keep.Count > 1)
         {
-            if (total <= maxSize)
-            {
-                break;
-            }
-
-            keep.Remove(candidate);
-            total -= candidate.Size;
+            total -= keep[^1].Size;
+            keep.RemoveAt(keep.Count - 1);
         }
 
-        return keep.OrderByDescending(p => p.CreatedAt).ToList();
+        return keep;
     }
 
-    /// <summary>Describes the data of a new point (counts, hash). Unreadable data still gets a point, with no counts.</summary>
-    public static RestorePoint Describe(string json, RestorePointKind kind, DateTime now, string? label = null)
+    /// <summary>
+    /// Describes the data of a new point (counts, hash); <paramref name="data"/> is <paramref name="json"/> already read,
+    /// when the caller has it. Unreadable data still gets a point, with no counts.
+    /// </summary>
+    public static RestorePoint Describe(string json, RestorePointKind kind, DateTime now, string? label = null, TrackerData? data = null)
     {
         var point = new RestorePoint { CreatedAt = now, Kind = kind, Label = string.IsNullOrWhiteSpace(label) ? null : label.Trim(), Hash = Hash(json) };
         try
         {
-            var data = TrackerJson.Deserialize(json);
+            data ??= TrackerJson.Deserialize(json);
             point.Activities = data.Activities.Count;
             point.Entries = data.Entries.Count;
             point.Tasks = data.Tasks.Count;
@@ -111,9 +63,10 @@ public static class RestorePoints
         return point;
     }
 
-    /// <summary>"Start of the day", "Before restoring"... or the checkpoint's name.</summary>
+    /// <summary>The change ("Mood logged"), or for a point of an older version "Start of the day", "Before restoring"...</summary>
     public static string Title(RestorePoint point) => point.Kind switch
     {
+        RestorePointKind.Change => point.Label ?? "Change",
         RestorePointKind.Daily => "Start of the day",
         RestorePointKind.Manual => point.Label ?? "Checkpoint",
         RestorePointKind.BeforeRestore => "Before restoring",
@@ -121,10 +74,6 @@ public static class RestorePoints
         RestorePointKind.BeforeClear => "Before deleting all data",
         _ => point.Kind.ToString(),
     };
-
-    /// <summary>"3 activities · 120 entries · 4 tasks".</summary>
-    public static string Summary(RestorePoint point) =>
-        $"{Count(point.Activities, "activity", "activities")} · {Count(point.Entries, "entry", "entries")} · {Count(point.Tasks, "task", "tasks")}";
 
     /// <summary>Stable 64-bit FNV-1a hash of the data (string.GetHashCode changes with every run).</summary>
     public static string Hash(string json)
@@ -201,6 +150,4 @@ public static class RestorePoints
     }
 
     public static string FormatIndex(IEnumerable<RestorePoint> points) => JsonSerializer.Serialize(points, TrackerJson.Options);
-
-    private static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
 }

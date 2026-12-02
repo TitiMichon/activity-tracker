@@ -13,7 +13,23 @@ public sealed class BackupRunner(IKeyValueStorage storage, IBackupFolder folder,
 {
     public const string SettingsKey = "activity-tracker:backup";
 
-    public async Task<BackupSettings> LoadAsync() => BackupPlan.ParseSettings(await storage.GetAsync(SettingsKey));
+    /// <summary>
+    /// The saved settings, always with the platform's folder (#128): a folder chosen in an older version (Storage Access
+    /// Framework) is replaced by it, and so is "none chosen".
+    /// </summary>
+    public async Task<BackupSettings> LoadAsync()
+    {
+        var settings = BackupPlan.ParseSettings(await storage.GetAsync(SettingsKey));
+        if (folder.Default is { } target && settings.Folder != target.Id)
+        {
+            settings.Folder = target.Id;
+            settings.FolderName = target.Name;
+            settings.LastError = null;
+            settings.LastAttempt = null;
+        }
+
+        return settings;
+    }
 
     public Task SaveAsync(BackupSettings settings) => storage.SetAsync(SettingsKey, BackupPlan.FormatSettings(settings));
 
