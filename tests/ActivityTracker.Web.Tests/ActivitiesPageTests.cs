@@ -224,4 +224,18 @@ public class ActivitiesPageTests : WebTestBase
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=heatmap-panel]").Count));
         Assert.Empty(cut.FindAll("[data-testid=activity-chip]"));
     }
+
+    [Fact]
+    public void The_editor_opened_from_the_list_goes_back_to_it()
+    {
+        var run = Daily("Run");
+
+        Nav.NavigateTo($"activities/{run.Id}?from=list");
+        Render<ActivityEditorPage>(p => p.Add(x => x.Id, run.Id)).Find("form").Submit();
+        Assert.Equal(Nav.BaseUri + "activities?view=list", Nav.Uri);
+
+        Nav.NavigateTo($"activities/{run.Id}");
+        Render<ActivityEditorPage>(p => p.Add(x => x.Id, run.Id)).Find("form").Submit();
+        Assert.Equal(Nav.BaseUri + "activities", Nav.Uri);
+    }
 }

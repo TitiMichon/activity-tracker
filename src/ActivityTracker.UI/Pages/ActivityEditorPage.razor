@@ -287,7 +287,8 @@
 
     private string GroupChoice => _creatingGroup ? NewGroupValue : _model?.GroupId is { } id && Tracker.GetGroup(id) is not null ? id.ToString() : "";
 
-    private string Back => From == "today" ? "" : "activities";
+    /// <summary>Back to Today, to the Activities tab's list when opened from it (#119), or to the tab (its week).</summary>
+    private string Back => From switch { "today" => "", ActivityBlocks.From => "activities?view=list", _ => "activities" };
 
     private bool IsNew => Id is null;
 
