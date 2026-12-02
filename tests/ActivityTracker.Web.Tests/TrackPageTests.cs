@@ -18,18 +18,20 @@ public class TrackPageTests : WebTestBase
         Add(water);
         Add(Check("Sport"));
 
+        Nav.NavigateTo("track?view=blocks");
         var track = Render<TrackPage>();
         var activities = Render<ActivitiesPage>();
 
         Assert.Equal("Water", Assert.Single(track.FindAll("[data-testid=tracker-block] .tb-name")).TextContent);
         Assert.Equal("Sport", Assert.Single(activities.FindAll("[data-testid=activity-list] strong")).TextContent);
-        Assert.Equal("track/new", track.Find("[data-testid=tracker-block-add]").GetAttribute("href"));
-        Assert.Equal($"track/{water.Id}", track.Find("[data-testid=tracker-block-edit]").GetAttribute("href"));
+        Assert.Equal("track/new?from=blocks", track.Find("[data-testid=tracker-block-add]").GetAttribute("href"));
+        Assert.Equal($"track/{water.Id}?from=blocks", track.Find("[data-testid=tracker-block-edit]").GetAttribute("href"));
     }
 
     [Fact]
     public void No_helper_text_and_no_templates_only_the_add_block()
     {
+        Nav.NavigateTo("track?view=blocks");
         var cut = Render<TrackPage>();
 
         Assert.Empty(cut.FindAll("p"));
@@ -52,6 +54,11 @@ public class TrackPageTests : WebTestBase
         Nav.NavigateTo($"track/{water.Id}?from=today");
         Render<TrackerEditorPage>(p => p.Add(x => x.Id, water.Id)).Find("form").Submit();
         Assert.Equal(Nav.BaseUri, Nav.Uri);
+
+        // Opened from the blocks, it goes back to them, not to the week the Track tab opens on (#111).
+        Nav.NavigateTo($"track/{water.Id}?from=blocks");
+        Render<TrackerEditorPage>(p => p.Add(x => x.Id, water.Id)).Find("form").Submit();
+        Assert.Equal(Nav.BaseUri + "track?view=blocks", Nav.Uri);
     }
 
     [Fact]
@@ -111,6 +118,7 @@ public class TrackPageTests : WebTestBase
         editor.Find("form").Submit();
 
         Assert.Equal(["Water"], Tracker.Trackers().Select(t => t.Name));
+        Nav.NavigateTo("track?view=blocks");
         var track = Render<TrackPage>();
         Assert.Equal("Water", Assert.Single(track.FindAll("[data-testid=tracker-block] .tb-name")).TextContent);
         var inactive = Assert.Single(track.FindAll("[data-testid=tracker-block-inactive]"));

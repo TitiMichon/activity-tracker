@@ -103,19 +103,44 @@ public class TrackerWeekViewTests : WebTestBase
     }
 
     [Fact]
-    public void The_track_tab_opens_on_the_blocks_and_switches_to_the_week()
+    public void The_track_tab_opens_on_the_week_in_the_middle_of_the_switch()
     {
         AddTracker(Check("Vitamins"));
         Nav.NavigateTo("track");
         var cut = Render<TrackPage>();
-        Assert.NotNull(cut.Find("[data-testid=tracker-blocks]"));
-        Assert.Equal("true", cut.Find("[data-testid=track-view-blocks]").GetAttribute("aria-pressed"));
+        Assert.NotNull(cut.Find("[data-testid=tracker-week]"));
+        Assert.Equal("true", cut.Find("[data-testid=track-view-week]").GetAttribute("aria-pressed"));
+        Assert.Equal(["blocks", "week", "stats"], cut.FindAll(".track-views button").Select(b => b.GetAttribute("data-testid")!["track-view-".Length..]));
+
+        cut.Find("[data-testid=track-view-blocks]").Click();
+        Assert.Equal(Nav.BaseUri + "track?view=blocks", Nav.Uri);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-blocks]")));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-week]"));
 
         cut.Find("[data-testid=track-view-week]").Click();
-
-        Assert.Equal(Nav.BaseUri + "track?view=week", Nav.Uri);
+        Assert.Equal(Nav.BaseUri + "track", Nav.Uri);
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-week]")));
-        Assert.Empty(cut.FindAll("[data-testid=tracker-blocks]"));
-        Assert.Equal("true", cut.Find("[data-testid=track-view-week]").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void A_swipe_moves_to_the_view_next_to_it_and_stops_at_the_ends()
+    {
+        AddTracker(Check("Vitamins"));
+        Nav.NavigateTo("track");
+        var cut = Render<TrackPage>();
+        Assert.Single(JSInterop.Invocations, i => i.Identifier == "tracker.trackSwipe");
+
+        cut.InvokeAsync(() => cut.Instance.Swipe(1)); // finger to the left: the stats come from the right
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-stats]")));
+        Assert.Contains("from-right", cut.Find("[data-testid=track-view]").ClassName);
+        cut.InvokeAsync(() => cut.Instance.Swipe(1)); // nothing after the stats
+        Assert.Equal(Nav.BaseUri + "track?view=stats", Nav.Uri);
+
+        cut.InvokeAsync(() => cut.Instance.Swipe(-1));
+        cut.InvokeAsync(() => cut.Instance.Swipe(-1));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-blocks]")));
+        Assert.Contains("from-left", cut.Find("[data-testid=track-view]").ClassName);
+        cut.InvokeAsync(() => cut.Instance.Swipe(-1)); // nothing before the blocks
+        Assert.Equal(Nav.BaseUri + "track?view=blocks", Nav.Uri);
     }
 }

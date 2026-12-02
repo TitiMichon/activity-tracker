@@ -3,6 +3,8 @@ using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
 
@@ -38,6 +40,7 @@ public class NewAppTests() : WebTestBase(newApp: true)
     [Fact]
     public void Track_lists_the_mood_tracker_and_activities_stay_empty()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("track?view=blocks");
         var track = Render<TrackPage>();
         var activities = Render<ActivitiesPage>();
 
