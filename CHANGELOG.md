@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- **v1.9.0 had no Android app**: its release build failed, so 1.9.1 is the first version with the 1.9.0 changes on Android (#135).
+
 ## [1.9.0] - 2026-12-02
 
 ### Changed
