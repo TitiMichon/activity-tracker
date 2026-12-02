@@ -53,12 +53,12 @@ public class CalendarPageTests : WebTestBase
     }
 
     [Fact]
-    public void Clicking_a_day_opens_day_view()
+    public void A_long_press_on_a_day_opens_its_day_panel()
     {
         var cut = Render<CalendarPage>();
-        cut.Find("[data-date='2026-11-03']").Click();
-        Assert.Contains("view=day", Nav.Uri);
-        Assert.Contains("date=2026-11-03", Nav.Uri);
+        cut.Find("[data-date='2026-11-03']").ContextMenu();
+        Assert.Contains("day=2026-11-03", Nav.Uri);
+        Assert.DoesNotContain("view=day", Nav.Uri);
     }
 
     [Fact]
@@ -77,19 +77,19 @@ public class CalendarPageTests : WebTestBase
     }
 
     [Fact]
-    public void Day_view_filters_by_activity()
+    public void Week_view_filters_by_activity()
     {
         var a = Add(Check("Sport"));
         var b = Add(Check("Chess"));
         Sync(Tracker.LogAsync(a.Id));
         Sync(Tracker.LogAsync(b.Id));
 
-        Nav.NavigateTo($"calendar?view=day&activity={a.Id}");
+        Nav.NavigateTo($"calendar?view=week&activity={a.Id}");
         var cut = Render<CalendarPage>();
 
-        var list = cut.Find("[data-testid=entry-list]");
-        Assert.Contains("Sport", list.TextContent);
-        Assert.DoesNotContain("Chess", list.TextContent);
+        var monday = cut.Find("[data-testid=week-day][data-date='2026-11-16']");
+        Assert.Contains("Sport", monday.TextContent);
+        Assert.DoesNotContain("Chess", monday.TextContent);
     }
 }
 
@@ -131,7 +131,7 @@ public class HeatmapTests : WebTestBase
     {
         var cut = Render<HeatmapPanel>(p => p.Add(x => x.From, Today.AddDays(-2)).Add(x => x.To, Today));
         cut.FindAll(".hm-cell[data-level]")[0].Click();
-        Assert.Contains("calendar?view=day&date=2026-11-14", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Contains("calendar?view=month&date=2026-11-14&day=2026-11-14", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
