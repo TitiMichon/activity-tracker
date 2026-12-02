@@ -9,7 +9,11 @@ namespace ActivityTracker.Core.Services;
 /// </param>
 /// <param name="InRange">False for padding cells outside the requested range.</param>
 /// <param name="OverLimit">For an "at most" goal: the limit was exceeded that day (shown as a warning).</param>
-public sealed record HeatmapCell(DateOnly Date, double Value, int Level, string? Color, bool InRange, int EntryCount, bool OverLimit = false);
+/// <param name="Intensity">
+/// A Quantity tracker's day (#126): how strong its color is, from 0 to 1 (see <see cref="HeatmapScale"/>); null when
+/// <paramref name="Level"/> says it.
+/// </param>
+public sealed record HeatmapCell(DateOnly Date, double Value, int Level, string? Color, bool InRange, int EntryCount, bool OverLimit = false, double? Intensity = null);
 
 /// <param name="IsLimit">
 /// The activity has an "at most" goal: the level tells how well the day stayed within the limit
@@ -24,7 +28,7 @@ public sealed record Heatmap(DateOnly From, DateOnly To, IReadOnlyList<HeatmapCe
     public int TotalEntries => Cells.Sum(c => c.EntryCount);
 }
 
-/// <summary>Builds a GitHub-style heatmap: one column per week, one row per weekday.</summary>
+/// <summary>Builds a GitHub-style heatmap: one column per week, one row per weekday. The colors follow <see cref="HeatmapScale"/>.</summary>
 public static class HeatmapBuilder
 {
     public const int MaxLevel = 4;
@@ -34,7 +38,7 @@ public static class HeatmapBuilder
     public static Heatmap Build(Activity? activity, IEnumerable<Entry> entries, DateOnly from, DateOnly to, DayOfWeek firstDay, DateOnly? today = null)
     {
         entries = entries as IReadOnlyCollection<Entry> ?? entries.ToList();
-        var limit = activity is { Goal: { IsLimit: true } goal, Kind: not ActivityKind.Scale }
+        var limit = activity is { IsTracker: false, Goal: { IsLimit: true }, Kind: not ActivityKind.Scale }
             ? GoalCalculator.LimitDays(activity, entries, from, today is { } t && t < to ? t : to, firstDay).ToDictionary(d => d.Date)
             : null;
         var byDay = entries
@@ -57,11 +61,13 @@ public static class HeatmapBuilder
                 var value = values.GetValueOrDefault(date);
                 var color = activity is null ? null : DayColor(activity, dayEntries);
                 var judged = limit?.GetValueOrDefault(date);
+                var count = inRange ? dayEntries?.Count ?? 0 : 0;
                 var level = limit is not null ? (judged is null ? 0 : LimitLevel(judged, activity!.Goal!.Target))
-                    : activity?.Kind == ActivityKind.Scale && dayEntries is not null ? MaxLevel
+                    : activity is not null ? HeatmapScale.Level(activity, value, dayEntries?.Count ?? 0, max)
                     : Level(value, max);
                 var over = inRange && judged is { Within: false };
-                return new HeatmapCell(date, value, inRange ? level : 0, color, inRange, inRange ? dayEntries?.Count ?? 0 : 0, over);
+                var intensity = inRange ? HeatmapScale.CellIntensity(activity, value, count, max) : null;
+                return new HeatmapCell(date, value, inRange ? level : 0, color, inRange, count, over, intensity);
             }).ToArray());
         }
 

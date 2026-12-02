@@ -117,7 +117,8 @@ public static class TrackerStats
     /// <summary>
     /// One cell per week of a year (the weeks starting in it), holding the week's average per day: the average score of
     /// the days logged for a scale (in the color of the closest level), else the total over the days of the week so far
-    /// (entries for a Check tracker, the values for a Quantity one) divided by those days. Weeks to come are out of range.
+    /// (entries for a Check tracker, the values for a Quantity one) divided by those days, as strong as that average
+    /// (#126: full at every day done, or at the daily goal or limit). Weeks to come are out of range.
     /// </summary>
     public static IReadOnlyList<HeatmapCell> WeekAverages(Activity tracker, IEnumerable<Entry> entries, int year, DayOfWeek firstDay, DateOnly today)
     {
@@ -161,12 +162,16 @@ public static class TrackerStats
         }
 
         var max = weeks.Count == 0 ? 0 : weeks.Max(w => w.Value);
-        return [.. weeks.Select(w => new HeatmapCell(
-            w.Start,
-            w.Value,
-            !w.InRange ? 0 : tracker.Kind == ActivityKind.Scale ? (w.Count > 0 ? HeatmapBuilder.MaxLevel : 0) : HeatmapBuilder.Level(w.Value, max),
-            w.Color ?? tracker.Color,
-            w.InRange,
-            w.Count))];
+        return [.. weeks.Select(w =>
+        {
+            // As strong as the week (#126): a Check by its share of days done, a Quantity like its days (HeatmapScale).
+            double? intensity = !w.InRange || w.Count == 0 || tracker.Kind == ActivityKind.Scale ? null
+                : tracker.Kind == ActivityKind.Quantity ? HeatmapScale.Intensity(tracker, w.Value, max)
+                : Math.Min(1, w.Value);
+            var level = !w.InRange || w.Count == 0 ? 0
+                : intensity is { } i ? Math.Clamp((int)Math.Ceiling(i * HeatmapBuilder.MaxLevel), 1, HeatmapBuilder.MaxLevel)
+                : HeatmapBuilder.MaxLevel;
+            return new HeatmapCell(w.Start, w.Value, level, w.Color ?? tracker.Color, w.InRange, w.Count, Intensity: intensity);
+        })];
     }
 }

@@ -46,14 +46,6 @@
                 }
             }
         </div>
-        <div class="heatmap-legend muted" aria-hidden="true">
-            <text>Less</text>
-            @for (var l = 0; l <= HeatmapBuilder.MaxLevel; l++)
-            {
-                <span class="hm-cell l@(l)" style="--c:@Color"></span>
-            }
-            <text>More</text>
-        </div>
         @if (map.Untimed > 0)
         {
             <p class="wh-untimed muted" data-testid="untimed">Not shown: @CountText(map.Untimed) without a time of day (@(Activity is null ? "ticked" : "logged") at 00:00).</p>

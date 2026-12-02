@@ -68,6 +68,7 @@ public class ActivitiesJourneyTests(AppFixture app)
         var heatmaps = page.GetByTestId("heatmap-panel").Locator(".heatmap-name");
         await Expect(heatmaps).ToHaveTextAsync(["Reading a long book in the evening", "Run"]);
         await Expect(page.GetByTestId("heatmap-settings")).ToHaveCountAsync(0);
+        await Expect(page.Locator(".heatmap-legend")).ToHaveCountAsync(0); // the scales read on their own (#126)
         await TrackerJourneyTests.AssertFitsAsync(page);
         await page.GetByTestId("heatmap-range").SelectOptionAsync("30d");
         await Expect(page).ToHaveURLAsync(new Regex(@"range=30d"));
