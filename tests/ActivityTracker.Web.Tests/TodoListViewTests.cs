@@ -82,14 +82,14 @@ public class TodoListViewTests : WebTestBase
     }
 
     [Fact]
-    public void A_swipe_in_today_sends_the_item_to_the_backlog_with_undo()
+    public async Task A_swipe_in_today_sends_the_item_to_the_backlog_with_undo()
     {
         var task = Sync(Tracker.AddTaskAsync("Repair the car", TodoList.TodayId));
         var toast = Render<ToastHost>();
         var cut = RenderList(TodoList.TodayId);
         Assert.Equal(task.Id.ToString(), cut.Find("[data-testid=list-item]").GetAttribute("data-swipe-id"));
 
-        cut.InvokeAsync(() => cut.Instance.SwipeItem(task.Id.ToString())).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => cut.Instance.SwipeItem(task.Id.ToString()));
 
         Assert.Equal(TodoList.BacklogId, Tracker.GetTask(task.Id)!.ListId);
         cut.WaitForAssertion(() => Assert.Empty(Items(cut)));
