@@ -18,6 +18,10 @@ public static class ActivityTemplates
         ("great", "Great", "#facc15", 5),
     ];
 
+    /// <summary>
+    /// Every template. Those offered on Activities (all but <see cref="TrackerKeys"/>) are quantities with a step
+    /// (<see cref="Activity.DefaultValue"/>), as new activities are since #132.
+    /// </summary>
     public static IReadOnlyList<(string Key, Func<DateOnly, Activity> Create)> All { get; } =
     [
         ("music", start => new Activity
@@ -28,7 +32,8 @@ public static class ActivityTemplates
         }),
         ("sport", start => new Activity
         {
-            Name = "Sport", Icon = "🏃", Color = "#ef4444", Kind = ActivityKind.Check, StartDate = start,
+            // A quantity like every new activity (#132): + adds a session of 30 min; the objective still counts sessions.
+            Name = "Sport", Icon = "🏃", Color = "#ef4444", Kind = ActivityKind.Quantity, Unit = "min", DefaultValue = 30, StartDate = start,
             Schedule = new Schedule { Frequency = Frequency.Weekly, DaysOfWeek = [DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday] },
             Goal = new Goal { Period = GoalPeriod.Week, Metric = GoalMetric.Count, Target = 3 },
         }),
