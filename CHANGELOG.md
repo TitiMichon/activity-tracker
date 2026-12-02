@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **Activities: back to the v1.6.0 list and editor**: the activity editor has its v1.6.0 design again (sections for General, What do you log?, Periodicity and Objective), so activities keep a look of their own. The Activities tab opens on the v1.6.0 list again: one card per activity with its kind, schedule and objective, dragged by its grip to reorder them. The "New activity" button moved from the top right to a block with a dotted border under the list, which also holds the templates; the archived activities follow, faded. The Week view is gone: the tab has the list and the stats. Groups are hidden for now: no group headers, no group list and no group field in the editor (an activity's group is kept in the data) (#124).
+
 ## [1.7.1] - 2026-12-02
 
 ### Changed
