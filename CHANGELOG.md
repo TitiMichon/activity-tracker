@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
 ### Added
 
 - **A note for each day**: the calendar's day panel has a note for the day (not tied to an activity or a tracker). Days with a note show a small note icon in the week and the month. Notes are part of backups and imports (#115).
