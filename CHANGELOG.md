@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-02
+
 ### Changed
 
 - **Activity editor in the tracker editor's style**: the emoji slot (type an emoji from the keyboard), the name, the color circle (color wheel) and the type (Check, Quantity, Scale) on top, without the helper texts. Quantity keeps its unit and default value; Scale uses the round level boxes with a name under each, and Reset puts back the mood levels. The schedule stays in sight, on one compact line (with the weekdays under it). The goal, the reminder, the start date, the deadline, the group, "Show in calendar", "Archived" and the description are folded under **Advanced**, with switches; archiving now takes effect on Save (#120).
