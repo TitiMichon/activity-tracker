@@ -1,0 +1,73 @@
+@* The selected day under the month (#115), compact: its activities, then its logged trackers, then its note. A tap on a
+   day selects it (today by default); a long press, or the button here, opens the full day panel. *@
+@inherits TrackerComponentBase
+
+<section class="day-summary card" aria-labelledby="day-summary-title" data-testid="day-summary"
+         data-date="@Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+    <div class="day-summary-head">
+        <h2 id="day-summary-title">@Date.ToString("dddd d MMMM")</h2>
+        <button type="button" class="icon-btn" aria-label="Open the day" data-testid="day-summary-open" @onclick="() => OnOpen.InvokeAsync()"><NavIcon Name="next" /></button>
+    </div>
+    @if (Done.Count + Planned.Count > 0)
+    {
+        <div class="ds-activities">
+            @foreach (var (a, e) in Done)
+            {
+                <span class="week-item" style="--c:@EntryAppearance.Color(a, e)" data-testid="day-summary-activity">
+                    <span>@EntryAppearance.Icon(a, e)</span>
+                    <span class="week-item-text">@a.Name <small>@EntryAppearance.ValueText(a, e)</small></span>
+                </span>
+            }
+            @foreach (var a in Planned)
+            {
+                <span class="week-item planned" style="--c:@a.Color" data-testid="day-summary-planned">
+                    <span>@a.Icon</span><span class="week-item-text">@a.Name <small>planned</small></span>
+                </span>
+            }
+        </div>
+    }
+    @if (Logged.Count > 0)
+    {
+        <div class="week-trackers" data-testid="day-summary-trackers">
+            @foreach (var (t, value) in Logged)
+            {
+                <TrackerChip Tracker="t" Value="value" />
+            }
+        </div>
+    }
+    @if (Tracker.NoteOn(Date) is { } note)
+    {
+        <p class="ds-note" data-testid="day-summary-note"><NavIcon Name="note" /><span>@note</span></p>
+    }
+    @if (Done.Count + Planned.Count + Logged.Count == 0 && !Tracker.HasNote(Date))
+    {
+        <p class="muted ds-empty">–</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    private List<(Activity Activity, Entry Entry)> Done =>
+        Tracker.EntriesOn(Date)
+            .Select(e => (Activity: Tracker.GetActivity(e.ActivityId)!, Entry: e))
+            .Where(p => p.Activity is { IsTracker: false, HideFromCalendar: false })
+            .ToList();
+
+    private List<Activity> Planned
+    {
+        get
+        {
+            var entries = Tracker.EntriesOn(Date).ToList();
+            return Tracker.DueOn(Date).Where(a => a is { IsTracker: false, HideFromCalendar: false } && !DayProgress.Of(a, entries, Date).IsDone).ToList();
+        }
+    }
+
+    private List<(Activity Tracker, TrackerValue Value)> Logged =>
+        Tracker.AllTrackers().Where(t => !t.HideFromCalendar)
+            .Select(t => (t, Tracker.TrackerValueOn(t, Date)))
+            .Where(p => !p.Item2.IsEmpty)
+            .ToList();
+}

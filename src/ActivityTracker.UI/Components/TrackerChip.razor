@@ -1,0 +1,43 @@
+@* A tracker's placeholder on a calendar day (#115): the same for every tracker, outlined in its color, its icon (or its
+   name without one), then the day's value: the level's emoji (or its color), a check, or the number. Faded while empty. *@
+<span class="cal-tracker @(Value.IsEmpty ? "empty" : "")" style="--c:@Tracker.Color" title="@Label" aria-label="@Label"
+      role="img" data-testid="calendar-tracker">
+    @if (!string.IsNullOrWhiteSpace(Tracker.Icon))
+    {
+        <span class="cal-tracker-icon" aria-hidden="true">@Tracker.Icon</span>
+    }
+    else
+    {
+        <span class="cal-tracker-name" aria-hidden="true">@Tracker.Name</span>
+    }
+    @if (Value.Level is { } level)
+    {
+        if (string.IsNullOrWhiteSpace(level.Icon))
+        {
+            <span class="cal-dot" style="--c:@level.Color" aria-hidden="true"></span>
+        }
+        else
+        {
+            <span class="cal-tracker-value" aria-hidden="true">@level.Icon</span>
+        }
+    }
+    else if (CalendarTrackers.ChipText(Tracker, Value) is { Length: > 0 } text)
+    {
+        <span class="cal-tracker-value" aria-hidden="true">@text</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public Activity Tracker { get; set; } = default!;
+
+    [Parameter, EditorRequired] public TrackerValue Value { get; set; } = default!;
+
+    private string Label => Value switch
+    {
+        { IsEmpty: true } => Tracker.Name,
+        { Level: { } level } => string.IsNullOrWhiteSpace(level.Label)
+            ? $"{Tracker.Name} level {Tracker.Options.IndexOf(level) + 1}"
+            : $"{Tracker.Name} {level.Label}",
+        _ => $"{Tracker.Name} {CalendarTrackers.ChipText(Tracker, Value)}",
+    };
+}
