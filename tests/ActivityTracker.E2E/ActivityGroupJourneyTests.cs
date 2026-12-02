@@ -14,6 +14,11 @@ public class ActivityGroupJourneyTests(AppFixture app)
     {
         await page.GotoAsync(app.BaseUrl + "activities/new");
         await page.GetByTestId("activity-name").FillAsync(name);
+        if (group is not null || newGroup is not null)
+        {
+            await page.GetByTestId("activity-advanced").Locator("summary").ClickAsync();
+        }
+
         if (newGroup is not null)
         {
             await page.GetByTestId("activity-group").SelectOptionAsync(new SelectOptionValue { Value = "new" });

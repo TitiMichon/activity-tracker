@@ -84,7 +84,8 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByTestId("activity-name").FillAsync("Guitar");
         await page.GetByRole(AriaRole.Button, new() { Name = "# Quantity" }).ClickAsync();
         await page.GetByTestId("activity-unit").FillAsync("min");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Icon 🎸" }).ClickAsync();
+        await page.GetByTestId("activity-icon").FillAsync("🎸");
+        await page.GetByTestId("activity-advanced").Locator("summary").ClickAsync();
         await page.GetByTestId("activity-has-goal").CheckAsync();
         await page.GetByTestId("goal-target").FillAsync("120");
         await page.GetByTestId("activity-save").ClickAsync();
@@ -132,6 +133,7 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByTestId("activity-name").FillAsync("Water");
         await page.GetByTestId("activity-frequency").SelectOptionAsync("Daily");
         await page.GetByTestId("activity-times-per-day").FillAsync("3");
+        await page.GetByTestId("activity-advanced").Locator("summary").ClickAsync();
         await page.GetByTestId("activity-show-calendar").UncheckAsync();
         await page.GetByTestId("activity-has-reminder").CheckAsync();
         await page.GetByTestId("activity-reminder-time").FillAsync("00:00");

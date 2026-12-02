@@ -9,7 +9,7 @@ What comes next is in the [roadmap](ROADMAP.md).
 
 | | |
 |---|---|
-| **Activities** | Name, emoji logo, color. Three kinds: *Check* (done/not done), *Quantity* (value + unit, e.g. 30 min), *Scale* (options with their own color, score and optional emoji, e.g. mood from blue to yellow). |
+| **Activities** | Name, emoji logo, color. Three kinds: *Check* (done/not done), *Quantity* (value + unit, e.g. 30 min), *Scale* (named levels with their own color and optional emoji, e.g. mood from blue to yellow; a later level scores higher). The editor looks like the tracker editor: emoji, name, color wheel and type on top, then the unit or the levels, the schedule, and the rest under **Advanced** (goal, reminder, start, deadline, group, show in calendar, archived, description). |
 | **Groups** | Activities and trackers can belong to a group (Health, Learning, Home…), picked or created in the activity's page. The Activities list is split by group (activities and entries this week), each foldable; groups are added, renamed and deleted at the bottom of Activities (deleting one keeps its activities). The Calendar filter and the heatmap can show a whole group. |
 | **Periodicity** | Anytime, every day, chosen weekdays, every N days, monthly. Start date and optional deadline. Times per day (e.g. water 8×) with "3 / 8" progress. |
 | **Reminders** | A time per planned activity: if not done by then, a notification. On Android it arrives even when the app is closed; on the web, while the app is open (tab or installed). |

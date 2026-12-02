@@ -100,9 +100,9 @@ public class MoodLevelViewTests : WebTestBase
         var cut = Render<ActivityEditorPage>();
         cut.FindAll(".segmented button").First(b => b.TextContent.Contains("Scale")).Click(); // fills the mood preset
 
-        var icons = cut.FindAll("input[aria-label='Option icon']");
+        var icons = cut.FindAll("input.te-level-icon");
         Assert.Equal(5, icons.Count);
         Assert.All(icons, i => Assert.Equal("", i.GetAttribute("value") ?? ""));
-        Assert.Equal(ActivityTemplates.MoodLevels.Select(l => l.Color), cut.FindAll("[aria-label='Option color']").Select(i => i.GetAttribute("style")!.Replace("--c:", "")));
+        Assert.Equal(ActivityTemplates.MoodLevels.Select(l => l.Color), cut.FindAll(".te-level-color").Select(i => i.GetAttribute("style")!.Replace("--c:", "")));
     }
 }
