@@ -62,12 +62,7 @@
 
     <section class="card">
         <h2>What do you log?</h2>
-        <div class="segmented wide" role="group" aria-label="Type">
-            <button type="button" class="@(_model.Kind == ActivityKind.Check ? "active" : "")" @onclick="() => SetKind(ActivityKind.Check)">✓ Done / not done</button>
-            <button type="button" class="@(_model.Kind == ActivityKind.Quantity ? "active" : "")" @onclick="() => SetKind(ActivityKind.Quantity)"># Quantity</button>
-            <button type="button" class="@(_model.Kind == ActivityKind.Scale ? "active" : "")" @onclick="() => SetKind(ActivityKind.Scale)">☺ Scale / options</button>
-        </div>
-
+        @* New activities are quantities (#132). Older Check and Scale activities keep their kind, shown but not changed. *@
         @if (_model.Kind == ActivityKind.Quantity)
         {
             <div class="field-row">
@@ -76,12 +71,17 @@
                     <input class="input" @bind="_model.Unit" placeholder="min, pages, km…" data-testid="activity-unit" />
                 </label>
                 <label class="field">
-                    <span>Default value <small>(quick add)</small></span>
-                    <input class="input" type="number" step="any" min="0" @bind="_model.DefaultValue" />
+                    <span>Step <small>(each +)</small></span>
+                    <input class="input" type="number" step="any" min="0" required @bind="_model.DefaultValue" data-testid="activity-step" />
                 </label>
             </div>
         }
-        else if (_model.Kind == ActivityKind.Scale)
+        else
+        {
+            <p class="activity-kind" data-testid="activity-kind">@(_model.Kind == ActivityKind.Check ? "✓ Done / not done" : "☺ Scale / options")</p>
+        }
+
+        @if (_model.Kind == ActivityKind.Scale)
         {
             <p class="muted">Each option has its own color and, if you like, an emoji, e.g. moods. A higher score means "better" in averages and the heatmap.</p>
             <div class="options-editor">
@@ -288,28 +288,27 @@
         }
         else
         {
+            // Quantity only (#132): + on Today adds the step, 30 min unless changed.
             _model = new Activity
             {
                 StartDate = Tracker.Today,
                 Color = ColorPicker.Palette[Tracker.Activities.Count % ColorPicker.Palette.Length],
+                Kind = ActivityKind.Quantity,
+                Unit = DefaultUnit,
+                DefaultValue = DefaultStep,
             };
         }
 
         _hasGoal = _model?.Goal is not null;
-        _goal = _model?.Goal ?? new Goal();
-    }
-
-    private void SetKind(ActivityKind kind)
-    {
-        _model!.Kind = kind;
 
         // Quantity objectives are usually about the total ("120 min per week"), others about frequency.
-        _goal.Metric = kind == ActivityKind.Quantity ? GoalMetric.Sum : GoalMetric.Count;
-        if (kind == ActivityKind.Scale && _model.Options.Count == 0)
-        {
-            UseMoodPreset();
-        }
+        _goal = _model?.Goal ?? new Goal { Metric = _model?.Kind == ActivityKind.Quantity ? GoalMetric.Sum : GoalMetric.Count };
     }
+
+    /// <summary>The step of a new activity: 30 min.</summary>
+    public const double DefaultStep = 30;
+
+    public const string DefaultUnit = "min";
 
     private void AddOption() =>
         _model!.Options.Add(new ActivityOption { Label = "", Icon = "⭐", Color = _model.Color, Score = _model.Options.Count + 1 });
@@ -356,6 +355,11 @@
         }
 
         _errors = ActivityValidator.Validate(model);
+        if (model.Kind == ActivityKind.Quantity && model.DefaultValue is not > 0)
+        {
+            _errors = [.. _errors, "Step must be greater than 0."];
+        }
+
         if (_errors.Count > 0)
         {
             return;
