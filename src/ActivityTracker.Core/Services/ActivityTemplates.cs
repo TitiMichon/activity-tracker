@@ -50,8 +50,8 @@ public static class ActivityTemplates
         }),
         ("water", start => new Activity
         {
-            Name = "Water", Icon = "💧", Color = "#3b82f6", Kind = ActivityKind.Quantity, Unit = "glasses", DefaultValue = 1,
-            StartDate = start, IsTracker = true, DailyGoal = 8,
+            Name = "Water", Icon = "💧", Color = "#3b82f6", Kind = ActivityKind.Quantity,
+            StartDate = start, IsTracker = true, DailyGoal = 8, // a glass a tap
         }),
     ];
 
@@ -63,7 +63,7 @@ public static class ActivityTemplates
         MoodLevels.Select(l => new ActivityOption { Id = l.Id, Label = l.Label, Icon = "", Color = l.Color, Score = l.Score }).ToList();
 
     /// <summary>
-    /// The levels are still those of <see cref="MoodScale"/> (same levels, colors and icons): Reset would change nothing,
+    /// The levels are still those of <see cref="MoodScale"/> (same levels, names, colors and icons): Reset would change nothing,
     /// so it needs no confirmation.
     /// </summary>
     public static bool IsMoodScale(IReadOnlyList<ActivityOption> options)
@@ -72,7 +72,8 @@ public static class ActivityTemplates
         return options.Count == mood.Count
             && options.Zip(mood).All(p => p.First.Id == p.Second.Id
                 && string.Equals(p.First.Color, p.Second.Color, StringComparison.OrdinalIgnoreCase)
-                && (p.First.Icon ?? "") == p.Second.Icon);
+                && (p.First.Icon ?? "") == p.Second.Icon
+                && (p.First.Label ?? "") == p.Second.Label);
     }
 
     public static Activity Create(string key, DateOnly start) =>
