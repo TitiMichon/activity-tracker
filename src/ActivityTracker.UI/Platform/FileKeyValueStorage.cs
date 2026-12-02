@@ -4,10 +4,13 @@ namespace ActivityTracker.UI.Platform;
 
 /// <summary>
 /// One file per key in a directory (native apps: the app's private data folder).
-/// Writes go to a temporary file first so a crash never leaves half-written data.
+/// Writes go to a temporary file first so a crash never leaves half-written data, one at a time and each with its own
+/// temporary file, so quick saves in a row never collide (#138).
 /// </summary>
 public sealed class FileKeyValueStorage(string directory) : IKeyValueStorage
 {
+    private readonly SemaphoreSlim _writing = new(1, 1);
+
     public string PathFor(string key)
     {
         var name = new StringBuilder(key.Length);
@@ -27,11 +30,19 @@ public sealed class FileKeyValueStorage(string directory) : IKeyValueStorage
 
     public async Task SetAsync(string key, string value)
     {
-        Directory.CreateDirectory(directory);
-        var path = PathFor(key);
-        var temp = path + ".tmp";
-        await File.WriteAllTextAsync(temp, value);
-        File.Move(temp, path, overwrite: true);
+        await _writing.WaitAsync();
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var path = PathFor(key);
+            var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+            await File.WriteAllTextAsync(temp, value);
+            File.Move(temp, path, overwrite: true);
+        }
+        finally
+        {
+            _writing.Release();
+        }
     }
 
     public Task RemoveAsync(string key)

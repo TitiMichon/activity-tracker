@@ -3,6 +3,7 @@ using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
@@ -192,6 +193,32 @@ public class TodoListViewTests : WebTestBase
         cut.WaitForAssertion(() => Assert.Contains("--lt:#ffffff", cut.Find("[data-testid=todo-view]").GetAttribute("style"))); // light text on dark
         cut.Find("[data-testid=todo-color-reset]").Click();
         Assert.Null(Tracker.GetList(list.Id)!.Color);
+    }
+
+    [Fact]
+    public void Dragging_a_list_color_saves_once_when_the_wheel_closes()
+    {
+        var list = Holiday();
+        var saves = Store.SaveCount;
+        var cut = RenderList(list.Id);
+        cut.Find("[data-testid=todo-settings-open]").Click();
+        cut.Find("[data-testid=todo-color]").Click();
+        var disc = cut.Find("[data-testid=color-wheel-disc]");
+
+        disc.PointerDown(new PointerEventArgs { OffsetX = ColorWheel.Size, OffsetY = ColorWheel.Size / 2, PointerType = "touch" });
+        for (var y = 0; y < 10; y++)
+        {
+            cut.Find("[data-testid=color-wheel-disc]").PointerMove(new PointerEventArgs { OffsetX = ColorWheel.Size / 2, OffsetY = y, PointerType = "touch", Buttons = 1 });
+        }
+
+        Assert.Equal(saves, Store.SaveCount);
+        Assert.Null(Tracker.GetList(list.Id)!.Color);
+
+        cut.Find("[data-testid=color-wheel-close]").Click();
+
+        Assert.Equal(saves + 1, Store.SaveCount);
+        Assert.NotNull(Tracker.GetList(list.Id)!.Color);
+        Assert.Equal($"--c:{Tracker.GetList(list.Id)!.Color}", cut.Find("[data-testid=todo-color]").GetAttribute("style"));
     }
 
     [Fact]
