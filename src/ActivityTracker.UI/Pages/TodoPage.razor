@@ -1,0 +1,34 @@
+@page "/todo"
+@inherits TrackerComponentBase
+
+@* The Todo tab (#128): every task, today's then the backlog. A first step: the to-do lists come with #129. *@
+
+<PageTitle>Todo · Activity Tracker</PageTitle>
+
+<div class="page-head">
+    <h1>Todo</h1>
+</div>
+
+<div class="todo-page">
+    @if (Tasks.Count > 0)
+    {
+        <section class="card" data-testid="todo-today" aria-label="Today">
+            <div class="card-head">
+                <h2>Today</h2>
+                <span class="muted">@Tasks.Count(t => t.IsDone) / @Tasks.Count</span>
+            </div>
+            <ul class="todo-list">
+                @foreach (var task in Tasks.OrderBy(t => t.IsDone))
+                {
+                    <TaskRow @key="task.Id" Item="task" TestId="todo-task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" />
+                }
+            </ul>
+        </section>
+    }
+
+    <BacklogList />
+</div>
+
+@code {
+    private IReadOnlyList<TaskItem> Tasks => Tracker.TasksToday();
+}

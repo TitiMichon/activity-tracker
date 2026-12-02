@@ -8,15 +8,7 @@ public sealed record PlatformInfo(bool IsNative)
 
     public static PlatformInfo Android { get; } = new(true);
 
-    public string WhereDataIsStored => IsNative ? "in the app" : "in your browser";
-
-    public string WhenRemindersWork => IsNative
-        ? "Reminders arrive even when the app is closed (they can be a few minutes late while the phone is idle)."
-        : "Reminders work while the app is open, in a tab or installed on your device.";
-
     public string HowToUnblockNotifications => IsNative
         ? "Allow them in Android Settings → Apps → Activity Tracker → Notifications"
         : "Allow them in your browser's site settings";
-
-    public string NotificationsUnsupported => IsNative ? "This device does not support notifications" : "This browser does not support notifications";
 }

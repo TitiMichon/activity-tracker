@@ -1,0 +1,86 @@
+@* Settings → History (#128): the last changes, each undone in one tap (back to the data as it was before it). *@
+@implements IDisposable
+@inject RestorePointService History
+@inject TrackerService Tracker
+@inject ToastService Toasts
+
+<section class="card" data-testid="history">
+    <h2>History</h2>
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert" data-testid="history-error">@_error</p>
+    }
+
+    @if (_points.Count == 0)
+    {
+        <p class="muted" data-testid="history-empty">No changes yet.</p>
+    }
+    else
+    {
+        <ul class="restore-list">
+            @foreach (var point in _points)
+            {
+                <li data-testid="history-change">
+                    <div class="restore-text">
+                        <span class="muted">@When(point.CreatedAt)</span>
+                        <strong>@RestorePoints.Title(point)</strong>
+                    </div>
+                    <button type="button" class="btn ghost" data-testid="history-undo" @onclick="() => UndoAsync(point)">Undo</button>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<RestorePoint> _points = [];
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        History.Changed += OnChanged;
+        Tracker.Changed += OnChanged; // every change adds to the history
+        await LoadAsync();
+    }
+
+    private string When(DateTime at) => DateOnly.FromDateTime(at) == Tracker.Today ? at.ToString("HH:mm") : at.ToString("ddd d MMM HH:mm");
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _points = await History.ListAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task UndoAsync(RestorePoint point)
+    {
+        _error = null;
+        try
+        {
+            await History.UndoAsync(point.Id);
+            Toasts.Show($"Back to {When(point.CreatedAt)}.");
+        }
+        catch (FormatException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void OnChanged() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        History.Changed -= OnChanged;
+        Tracker.Changed -= OnChanged;
+    }
+}

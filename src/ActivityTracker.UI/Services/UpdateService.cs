@@ -10,7 +10,6 @@ namespace ActivityTracker.UI.Services;
 /// </summary>
 public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, IKeyValueStorage storage, TimeProvider time, IDiagnosticLog? log = null)
 {
-    public const string ChannelKey = "activity-tracker:update-channel";
     public const string LastCheckKey = "activity-tracker:update-last-check";
     public const string DismissedKey = "activity-tracker:update-dismissed";
 
@@ -26,7 +25,8 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
 
     public bool IsSupported => updater.IsSupported;
 
-    public UpdateChannel Channel { get; private set; } = UpdateChannel.Stable;
+    /// <summary>Releases only (#128): the choice of dev builds is gone from Settings.</summary>
+    public UpdateChannel Channel => UpdateChannel.Stable;
 
     /// <summary>A newer version on the chosen channel, found by the last check.</summary>
     public AppRelease? Available { get; private set; }
@@ -96,7 +96,6 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
         }
 
         _started = true;
-        Channel = Enum.TryParse<UpdateChannel>(await storage.GetAsync(ChannelKey), out var channel) ? channel : AppUpdates.DefaultChannel(Current);
         _dismissed = await storage.GetAsync(DismissedKey);
         LastCheck = DateTimeOffset.TryParse(await storage.GetAsync(LastCheckKey), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var last) ? last : null;
         Changed?.Invoke();
@@ -168,14 +167,6 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
         }
 
         return ex;
-    }
-
-    /// <summary>Saves the channel and checks again with it.</summary>
-    public async Task SetChannelAsync(UpdateChannel channel)
-    {
-        Channel = channel;
-        await storage.SetAsync(ChannelKey, channel.ToString());
-        await CheckAsync();
     }
 
     /// <summary>"Later": hides the banner until a newer version is published.</summary>

@@ -1,20 +1,23 @@
 namespace ActivityTracker.UI.Platform;
 
-/// <summary>A folder chosen by the user for backup files: <paramref name="Id"/> is the platform's reference to it.</summary>
+/// <summary>The folder for backup files: <paramref name="Id"/> is the platform's reference to it, <paramref name="Name"/> is shown.</summary>
 public sealed record BackupFolderChoice(string Id, string Name);
 
 /// <summary>
-/// A folder outside the app where backup files are written on their own (#45): on Android, any folder the Storage
-/// Access Framework offers (Downloads, Google Drive...) with a permission kept across restarts. The browser cannot
-/// write files without the user, so it has none (<see cref="NoBackupFolder"/>): the app reminds and downloads instead.
+/// A folder outside the app where backup files are written on their own (#45), and kept when the app is uninstalled
+/// (#128): on Android, Documents/Activity Tracker in the phone storage. The browser cannot write files without the user,
+/// so it has none (<see cref="NoBackupFolder"/>): the app reminds and downloads instead.
 /// </summary>
 public interface IBackupFolder
 {
-    /// <summary>True when a folder can be chosen and written to without the user.</summary>
+    /// <summary>True when backups can be written to a folder without the user.</summary>
     bool IsSupported { get; }
 
-    /// <summary>Lets the user choose a folder; null when cancelled.</summary>
-    Task<BackupFolderChoice?> PickAsync();
+    /// <summary>The folder backups go to; null where there is none.</summary>
+    BackupFolderChoice? Default { get; }
+
+    /// <summary>Asks for the access the folder needs, if any (older Android versions); called while the user is there.</summary>
+    Task RequestAccessAsync();
 
     /// <summary>Writes (or replaces) a file in the folder.</summary>
     /// <exception cref="BackupFolderException">The folder is gone or no longer allowed.</exception>
@@ -34,7 +37,9 @@ public sealed class NoBackupFolder : IBackupFolder
 {
     public bool IsSupported => false;
 
-    public Task<BackupFolderChoice?> PickAsync() => Task.FromResult<BackupFolderChoice?>(null);
+    public BackupFolderChoice? Default => null;
+
+    public Task RequestAccessAsync() => Task.CompletedTask;
 
     public Task WriteAsync(string folder, string fileName, string content) =>
         throw new NotSupportedException("This platform cannot write backup files on its own.");

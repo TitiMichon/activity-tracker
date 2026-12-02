@@ -1,16 +1,13 @@
 @page "/settings"
 @inherits TrackerComponentBase
-@inject IFileExporter Exporter
-@inject PlatformInfo Platform
 @inject ToastService Toasts
-@inject ReminderService Reminders
-@inject BackupService Backups
 @inject RestorePointService History
 @inject IDiagnosticLog Log
 
 <PageTitle>Settings · Activity Tracker</PageTitle>
 
-<div class="page-head">
+<div class="page-head settings-head">
+    <a class="icon-btn" href="" aria-label="Back to Today" data-testid="settings-back"><NavIcon Name="prev" /></a>
     <h1>Settings</h1>
 </div>
 
@@ -27,131 +24,29 @@
     </label>
 </section>
 
-<section class="card">
-    <h2>Reminders</h2>
-    <p class="muted">
-        Set a reminder time on a planned activity (Activities → edit → Periodicity). If it is not done by then,
-        you get a notification. @Platform.WhenRemindersWork
-    </p>
-    @if (ReminderActivities.Count > 0)
-    {
-        <ul class="planned-list" data-testid="reminder-list">
-            @foreach (var a in ReminderActivities)
-            {
-                <li>
-                    <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
-                    <a href="@ActivityLinks.Editor(a)">@a.Name</a>
-                    <span class="muted">@a.ReminderTime!.Value.ToString("HH:mm")</span>
-                </li>
-            }
-        </ul>
-    }
-    <p data-testid="notification-status">
-        @switch (_permission)
-        {
-            case "granted":
-                <text>✅ Notifications are allowed.</text>
-                break;
-            case "denied":
-                <text>🚫 Notifications are blocked. @Platform.HowToUnblockNotifications; until then reminders only show inside the app.</text>
-                break;
-            case "unsupported":
-                <text>@Platform.NotificationsUnsupported; reminders only show inside the app.</text>
-                break;
-            default:
-                <button type="button" class="btn primary" data-testid="enable-notifications" @onclick="EnableNotificationsAsync">Allow notifications</button>
-                break;
-        }
-    </p>
-</section>
+<ReminderSettings />
 
 <UpdateSettings />
 
 <BackupCard />
 
-<RestorePointsCard />
-
-<section class="card">
-    <h2>Your data</h2>
-    <p class="muted">
-        Everything is stored on this device, @Platform.WhereDataIsStored. Export a backup regularly, or to move your data to another device.
-        You have @Tracker.Activities.Count activities and @Tracker.Entries.Count entries.
-    </p>
-    <div class="actions left">
-        <button type="button" class="btn primary" @onclick="ExportAsync">Export backup (JSON)</button>
-        <label class="btn ghost file-btn">
-            Import backup…
-            <InputFile accept=".json,application/json" OnChange="ImportAsync" data-testid="import-file" />
-        </label>
-    </div>
-    @if (_importError is not null)
-    {
-        <p class="error" role="alert">@_importError</p>
-    }
-</section>
+<HistoryCard />
 
 <DiagnosticsCard />
 
-<section class="card">
-    <h2>Danger zone</h2>
-    <p class="muted">Delete all activities and entries from this device.</p>
-    <ConfirmButton Text="Delete all data" ConfirmText="Really delete everything?" OnConfirm="ClearAsync" />
-</section>
-
-<p class="muted version" data-testid="app-version">Activity Tracker v@(AppInfo.Version)</p>
+<div class="settings-footer" data-testid="reset-data">
+    <ConfirmButton Text="Reset all data" ConfirmText="Really reset everything?" OnConfirm="ResetAsync" />
+    <p class="muted version" data-testid="app-version">Activity Tracker v@(AppInfo.Version)</p>
+</div>
 
 @code {
-    private const long MaxImportBytes = 20 * 1024 * 1024;
-    private string? _importError;
-    private string? _permission;
-
-    private List<Activity> ReminderActivities =>
-        Tracker.ActiveActivities.Where(a => a.ReminderTime is not null).OrderBy(a => a.ReminderTime).ToList();
-
-    protected override async Task OnInitializedAsync()
-    {
-        await base.OnInitializedAsync();
-        _permission = await Reminders.PermissionAsync();
-    }
-
-    private async Task EnableNotificationsAsync() => _permission = await Reminders.RequestPermissionAsync();
-
     private Task OnFirstDayChanged(ChangeEventArgs e) =>
         Enum.TryParse<DayOfWeek>(e.Value?.ToString(), out var day) ? Tracker.SetFirstDayOfWeekAsync(day) : Task.CompletedTask;
 
-    private async Task ExportAsync()
+    private async Task ResetAsync()
     {
-        var name = $"activity-tracker-{Tracker.Today:yyyy-MM-dd}.json";
-        await Exporter.ExportAsync(name, "application/json", Tracker.Export());
-        await Backups.RecordExportAsync(name);
-        Log.Info("data", "Backup exported");
-    }
-
-    private async Task ImportAsync(InputFileChangeEventArgs e)
-    {
-        _importError = null;
-        try
-        {
-            using var reader = new StreamReader(e.File.OpenReadStream(MaxImportBytes));
-            var json = await reader.ReadToEndAsync();
-            Core.Persistence.TrackerJson.Deserialize(json); // an invalid file changes nothing
-            await History.SaveBeforeAsync(RestorePointKind.BeforeImport);
-            await Tracker.ImportAsync(json);
-            Toasts.Show($"Imported {Tracker.Activities.Count} activities and {Tracker.Entries.Count} entries.");
-            Log.Info("data", $"Backup imported: {Tracker.Activities.Count} activities, {Tracker.Entries.Count} entries, {Tracker.Tasks.Count} tasks");
-        }
-        catch (Exception ex) when (ex is FormatException or IOException)
-        {
-            _importError = ex.Message;
-            Log.Warn("data", "Import refused", ex);
-        }
-    }
-
-    private async Task ClearAsync()
-    {
-        await History.SaveBeforeAsync(RestorePointKind.BeforeClear);
-        await Tracker.ClearAsync();
-        Toasts.Show("All data deleted.");
+        await History.ClearAsync();
+        Toasts.Show("All data reset.");
         Log.Info("data", "All data deleted");
     }
 }

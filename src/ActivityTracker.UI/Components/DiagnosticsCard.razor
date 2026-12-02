@@ -8,10 +8,6 @@
 
 <section class="card" data-testid="diagnostics">
     <h2>Diagnostics</h2>
-    <p class="muted">
-        The app keeps a short log of update checks, backups, reminders and errors on this device, to help find a problem.
-        It holds no activity names, entries or tasks. Send it with your bug report.
-    </p>
     <p data-testid="diagnostics-count">@(_count == 1 ? "1 entry" : $"{_count} entries") in the log.</p>
     <div class="actions left">
         <button type="button" class="btn" data-testid="diagnostics-send" disabled="@_busy" @onclick="SendAsync">Send log</button>
