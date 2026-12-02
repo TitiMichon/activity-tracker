@@ -62,6 +62,7 @@ public class ActivitiesJourneyTests(AppFixture app)
         await page.Mouse.UpAsync();
         await Expect(page).ToHaveURLAsync(new Regex(@"/activities\?view=stats$"));
         await TrackerJourneyTests.UseWideFontAsync(page);
+        await page.WaitForFunctionAsync("() => document.getAnimations().length === 0"); // the panel has slid in
 
         // Heatmap, the default: one per activity, in the list's order, with Day / Hour and the period right above.
         var heatmaps = page.GetByTestId("heatmap-panel").Locator(".heatmap-name");
