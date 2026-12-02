@@ -1,7 +1,9 @@
 @page "/todo"
 @inherits TrackerComponentBase
+@inject NavigationManager Nav
 
-@* The Todo tab (#128): every task, today's then the backlog. A first step: the to-do lists come with #129. *@
+@* The Todo tab (#129): the lists as cards in two columns, Today and Backlog first, each with a preview of its items.
+   A tap opens the list; the last card makes a new one. *@
 
 <PageTitle>Todo · Activity Tracker</PageTitle>
 
@@ -9,26 +11,75 @@
     <h1>Todo</h1>
 </div>
 
-<div class="todo-page">
-    @if (Tasks.Count > 0)
+<div class="todo-cards" data-testid="todo-cards">
+    @foreach (var list in Tracker.TodoLists)
     {
-        <section class="card" data-testid="todo-today" aria-label="Today">
-            <div class="card-head">
-                <h2>Today</h2>
-                <span class="muted">@Tasks.Count(t => t.IsDone) / @Tasks.Count</span>
-            </div>
-            <ul class="todo-list">
-                @foreach (var task in Tasks.OrderBy(t => t.IsDone))
+        var items = Tracker.TodoItems(list.Id);
+        <a class="todo-card @(list.Color is null ? "" : "colored")" href="@TodoListPage.Href(list.Id)" style="@TodoListPage.Style(list)"
+           data-testid="todo-card" data-list="@TodoListPage.KeyOf(list.Id)">
+            <span class="todo-card-head">
+                <span class="todo-card-name">@list.Name</span>
+                @if (list.Locked)
                 {
-                    <TaskRow @key="task.Id" Item="task" TestId="todo-task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" />
+                    <span class="todo-card-lock" title="Locked" aria-label="Locked">🔒</span>
                 }
-            </ul>
-        </section>
+                <span class="todo-card-count" data-testid="todo-card-count">@items.Count(t => t.IsDone)/@items.Count</span>
+            </span>
+            @if (items.Count > 0)
+            {
+                <ul class="todo-card-items" aria-hidden="true">
+                    @foreach (var item in items.Take(PreviewSize))
+                    {
+                        <li class="@(item.IsDone ? "done" : "")"><span class="todo-dot"></span><span>@item.Title</span></li>
+                    }
+                </ul>
+            }
+        </a>
     }
 
-    <BacklogList />
+    @if (_naming)
+    {
+        <form class="todo-card new" data-testid="todo-new-form" @onsubmit="CreateAsync">
+            <input class="input" placeholder="List name" aria-label="New list name" maxlength="@TodoList.MaxNameLength" autofocus
+                   data-testid="todo-new-name" @bind="_name" @bind:event="oninput" @onkeydown="OnKeyDown" />
+            <span class="todo-new-actions">
+                <button type="button" class="btn ghost" @onclick="() => _naming = false">Cancel</button>
+                <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_name)">Create</button>
+            </span>
+        </form>
+    }
+    else
+    {
+        <button type="button" class="todo-card new" data-testid="todo-new" aria-label="New list" @onclick="() => { _naming = true; _name = string.Empty; }">
+            <NavIcon Name="plus" />
+        </button>
+    }
 </div>
 
 @code {
-    private IReadOnlyList<TaskItem> Tasks => Tracker.TasksToday();
+    /// <summary>Items shown on a card.</summary>
+    public const int PreviewSize = 4;
+
+    private bool _naming;
+    private string _name = "";
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            return;
+        }
+
+        var list = await Tracker.CreateListAsync(_name);
+        _naming = false;
+        Nav.NavigateTo(TodoListPage.Href(list.Id));
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            _naming = false;
+        }
+    }
 }

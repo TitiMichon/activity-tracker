@@ -1,4 +1,5 @@
-@* The steps of a task, in its edit panel: tick, rename, reorder, delete, add; untick all to reuse the list. *@
+@* The steps of a task, in its edit panel: tick, rename, reorder, delete, add; untick all to reuse the list.
+   In a locked list (#129) they can only be ticked. *@
 @inject TrackerService Tracker
 @inject ToastService Toasts
 
@@ -15,25 +16,32 @@
                     <input type="checkbox" class="todo-check" checked="@subtask.Done" aria-label="Done: @subtask.Title"
                            @onchange="e => Tracker.SetSubtaskDoneAsync(Item.Id, subtask.Id, e.Value is true)" />
                     <input @key="(subtask.Id, _reverts)" class="input subtask-title" aria-label="Step title" maxlength="@TaskItem.MaxTitleLength"
-                           value="@subtask.Title" @onchange="e => RenameAsync(subtask, e)" />
+                           value="@subtask.Title" readonly="@Locked" @onchange="e => RenameAsync(subtask, e)" />
+                    @if (!Locked)
+                    {
                     <button type="button" class="icon-btn" aria-label="Move @subtask.Title up" disabled="@first"
                             @onclick="() => Tracker.MoveSubtaskAsync(Item.Id, subtask.Id, -1)"><NavIcon Name="up" /></button>
                     <button type="button" class="icon-btn" aria-label="Move @subtask.Title down" disabled="@last"
                             @onclick="() => Tracker.MoveSubtaskAsync(Item.Id, subtask.Id, 1)"><NavIcon Name="down" /></button>
                     <button type="button" class="icon-btn" aria-label="Delete @subtask.Title" data-testid="subtask-delete"
                             @onclick="() => DeleteAsync(subtask)"><NavIcon Name="close" /></button>
+                    }
                 </li>
             }
         </ul>
     }
 
+    @if (!Locked)
+    {
     <form class="subtask-add" @onsubmit="AddAsync">
         <input class="input" placeholder="Add a step" aria-label="New step" maxlength="@TaskItem.MaxTitleLength"
                data-testid="subtask-add-input" @bind="_draft" @bind:event="oninput" />
         <button type="submit" class="btn" disabled="@(string.IsNullOrWhiteSpace(_draft) || Item.Subtasks.Count >= TaskItem.MaxSubtasks)">Add</button>
     </form>
 
-    @if (Item.Subtasks.Count > 0)
+    }
+
+    @if (Item.Subtasks.Count > 0 && !Locked)
     {
         <div class="subtask-options">
             <label class="check">
@@ -51,6 +59,9 @@
 
 @code {
     [Parameter, EditorRequired] public TaskItem Item { get; set; } = default!;
+
+    /// <summary>The task's list is locked: steps can only be ticked.</summary>
+    [Parameter] public bool Locked { get; set; }
 
     private string _draft = "";
 

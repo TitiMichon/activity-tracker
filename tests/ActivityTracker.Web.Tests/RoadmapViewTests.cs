@@ -37,7 +37,7 @@ public class RoadmapViewTests : WebTestBase
 
         cut.WaitForAssertion(() => Assert.Equal(["Learn to read notes", "Learn a partition"], Steps(cut)));
         Assert.Equal("0 / 2 done", cut.Find("[data-testid=roadmap-progress]").TextContent);
-        Assert.All(Tracker.Roadmap(music.Id), t => Assert.Null(t.PlannedDay)); // in the backlog until planned
+        Assert.All(Tracker.Roadmap(music.Id), t => Assert.Equal(TodoList.BacklogId, t.ListId)); // in the backlog
         Assert.Empty(cut.FindAll("[data-testid=roadmap] [data-testid=task-activity-badge]"));
     }
 
@@ -45,10 +45,10 @@ public class RoadmapViewTests : WebTestBase
     public void Ticking_a_step_counts_it_but_logs_nothing()
     {
         var music = Music();
-        Sync(Tracker.AddTaskAsync("Learn to read notes", plannedDay: Today, activityId: music.Id));
-        Sync(Tracker.AddTaskAsync("Learn a partition", plannedDay: Today.AddDays(4), activityId: music.Id));
+        Sync(Tracker.AddTaskAsync("Learn to read notes", TodoList.TodayId, activityId: music.Id));
+        Sync(Tracker.AddTaskAsync("Learn a partition", dueDate: Today.AddDays(4), activityId: music.Id));
         var cut = Editor(music);
-        Assert.Equal(["today", "planned Fri 20 Nov"], cut.FindAll("[data-testid=roadmap-task] [data-testid=task-tag]").Select(t => t.TextContent));
+        Assert.Equal(["today", "due Fri 20 Nov"], cut.FindAll("[data-testid=roadmap-task] [data-testid=task-tag]").Select(t => t.TextContent));
 
         cut.Find("[aria-label='Done: Learn to read notes']").Change(true);
 
@@ -96,7 +96,7 @@ public class RoadmapViewTests : WebTestBase
     public void A_linked_task_shows_the_activity_in_today_and_the_backlog()
     {
         var music = Music();
-        Sync(Tracker.AddTaskAsync("Learn to read notes", plannedDay: Today, activityId: music.Id));
+        Sync(Tracker.AddTaskAsync("Learn to read notes", TodoList.TodayId, activityId: music.Id));
         Sync(Tracker.AddTaskAsync("Learn a partition", activityId: music.Id));
         Sync(Tracker.AddTaskAsync("Repair the car"));
 
@@ -105,7 +105,7 @@ public class RoadmapViewTests : WebTestBase
         Assert.Contains("linked", today.ClassName);
         Assert.Contains("--c:#8b5cf6", today.GetAttribute("style"));
 
-        var backlog = Render<BacklogList>().FindAll("[data-testid=backlog-task]");
+        var backlog = RenderBacklog().FindAll("[data-testid=list-item]");
         Assert.NotNull(backlog.Single(r => r.TextContent.Contains("Learn a partition")).QuerySelector("[data-testid=task-activity-badge]"));
         Assert.Null(backlog.Single(r => r.TextContent.Contains("Repair the car")).QuerySelector("[data-testid=task-activity-badge]"));
     }
@@ -118,8 +118,8 @@ public class RoadmapViewTests : WebTestBase
         Sync(Tracker.SetArchivedAsync(archived.Id, true));
         var task = Sync(Tracker.AddTaskAsync("Buy a metronome"));
         var toast = Render<ToastHost>();
-        var cut = Render<BacklogList>();
-        cut.Find("[data-testid=backlog-task] .todo-title").Click();
+        var cut = RenderBacklog();
+        cut.Find("[data-testid=list-item] .todo-title").Click();
 
         var options = cut.FindAll("[data-testid=task-activity-select] option").Select(o => o.TextContent).ToList();
         Assert.Equal(["None", "🎵 Music"], options); // not the archived activity
@@ -138,8 +138,8 @@ public class RoadmapViewTests : WebTestBase
     {
         var music = Music();
         var task = Sync(Tracker.AddTaskAsync("Buy a metronome", activityId: music.Id));
-        var cut = Render<BacklogList>();
-        cut.Find("[data-testid=backlog-task] .todo-title").Click();
+        var cut = RenderBacklog();
+        cut.Find("[data-testid=list-item] .todo-title").Click();
 
         cut.Find("[data-testid=task-activity-select]").Change("");
 

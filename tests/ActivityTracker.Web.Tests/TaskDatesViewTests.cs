@@ -1,3 +1,4 @@
+using ActivityTracker.Core.Models;
 using ActivityTracker.UI.Components;
 using Bunit;
 
@@ -6,15 +7,14 @@ namespace ActivityTracker.Web.Tests;
 public class TaskDatesViewTests : WebTestBase
 {
     [Fact]
-    public void The_editor_shows_both_dates_with_the_current_choice_pressed()
+    public void The_editor_shows_the_date_with_the_current_choice_pressed()
     {
-        Sync(Tracker.AddTaskAsync("Taxes", plannedDay: Today, dueDate: Today.AddDays(7)));
+        Sync(Tracker.AddTaskAsync("Taxes", TodoList.TodayId, dueDate: Today.AddDays(7)));
         var cut = Render<DayList>();
 
         cut.Find("[data-testid=day-task] .todo-title").Click();
 
-        Assert.Equal("2026-11-16", cut.Find("[data-testid=task-planned-input]").GetAttribute("value"));
-        Assert.Equal("true", cut.Find("[data-testid=task-planned-today]").GetAttribute("aria-pressed"));
+        Assert.Empty(cut.FindAll("[data-testid=task-planned-input]"));
         Assert.Equal("2026-11-23", cut.Find("[data-testid=task-due-input]").GetAttribute("value"));
         Assert.Equal("true", cut.Find("[data-testid=task-due-next-week]").GetAttribute("aria-pressed"));
         Assert.Equal("false", cut.Find("[data-testid=task-due-tomorrow]").GetAttribute("aria-pressed"));
@@ -23,7 +23,7 @@ public class TaskDatesViewTests : WebTestBase
     [Fact]
     public void A_due_date_is_set_with_a_quick_choice_and_undone()
     {
-        var task = Sync(Tracker.AddTaskAsync("Pay the rent", plannedDay: Today));
+        var task = Sync(Tracker.AddTaskAsync("Pay the rent", TodoList.TodayId));
         var toast = Render<ToastHost>();
         var cut = Render<DayList>();
         cut.Find("[data-testid=day-task] .todo-title").Click();
@@ -33,7 +33,7 @@ public class TaskDatesViewTests : WebTestBase
         Assert.Equal(Today.AddDays(1), Tracker.GetTask(task.Id)!.DueDate);
         cut.WaitForAssertion(() => Assert.Equal("due tomorrow", cut.Find("[data-testid=task-tag]").TextContent));
         Assert.NotEmpty(cut.FindAll("[data-testid=task-edit]")); // the editor stays open
-        toast.WaitForAssertion(() => Assert.Contains("“Pay the rent” due tomorrow", toast.Markup));
+        toast.WaitForAssertion(() => Assert.Contains("“Pay the rent” for tomorrow", toast.Markup));
         toast.Find(".toast .btn.link").Click();
         Assert.Null(Tracker.GetTask(task.Id)!.DueDate);
     }
@@ -41,7 +41,7 @@ public class TaskDatesViewTests : WebTestBase
     [Fact]
     public void A_due_date_is_picked_and_cleared()
     {
-        var task = Sync(Tracker.AddTaskAsync("Taxes", plannedDay: Today));
+        var task = Sync(Tracker.AddTaskAsync("Taxes", TodoList.TodayId));
         var cut = Render<DayList>();
         cut.Find("[data-testid=day-task] .todo-title").Click();
 
@@ -54,32 +54,32 @@ public class TaskDatesViewTests : WebTestBase
     }
 
     [Fact]
-    public void Next_week_plans_a_backlog_task_on_the_first_day_of_next_week()
+    public void Next_week_dates_a_backlog_task_on_the_first_day_of_next_week()
     {
         var task = Sync(Tracker.AddTaskAsync("Change the window"));
-        var cut = Render<BacklogList>();
-        cut.Find("[data-testid=backlog-task] .todo-title").Click();
+        var cut = RenderBacklog();
+        cut.Find("[data-testid=list-item] .todo-title").Click();
 
-        cut.Find("[data-testid=task-planned-next-week]").Click();
+        cut.Find("[data-testid=task-due-next-week]").Click();
 
-        Assert.Equal(new DateOnly(2026, 11, 23), Tracker.GetTask(task.Id)!.PlannedDay);
-        cut.WaitForAssertion(() => Assert.Contains("planned Mon 23 Nov", cut.Find("[data-testid=backlog-task]").TextContent));
+        Assert.Equal(new DateOnly(2026, 11, 23), Tracker.GetTask(task.Id)!.DueDate);
+        cut.WaitForAssertion(() => Assert.Contains("due Mon 23 Nov", cut.Find("[data-testid=list-item]").TextContent));
     }
 
     [Fact]
     public void A_due_date_today_brings_a_backlog_task_to_today()
     {
         var task = Sync(Tracker.AddTaskAsync("Pay the rent"));
-        var backlog = Render<BacklogList>();
-        backlog.Find("[data-testid=backlog-task] .todo-title").Click();
+        var backlog = RenderBacklog();
+        backlog.Find("[data-testid=list-item] .todo-title").Click();
 
         backlog.Find("[data-testid=task-due-today]").Click();
 
-        backlog.WaitForAssertion(() => Assert.Empty(backlog.FindAll("[data-testid=backlog-task]")));
+        backlog.WaitForAssertion(() => Assert.Empty(backlog.FindAll("[data-testid=list-item]")));
         var row = Render<DayList>().Find("[data-testid=day-task]");
         Assert.Contains("due-today", row.ClassName);
         Assert.Equal("due today", row.QuerySelector("[data-testid=task-tag]")!.TextContent);
-        Assert.Null(Tracker.GetTask(task.Id)!.PlannedDay);
+        Assert.Equal(TodoList.BacklogId, Tracker.GetTask(task.Id)!.ListId);
     }
 
     [Fact]
@@ -101,6 +101,6 @@ public class TaskDatesViewTests : WebTestBase
     {
         Sync(Tracker.AddTaskAsync("Gift", dueDate: Today.AddDays(2)));
 
-        Assert.Contains("soon", Render<BacklogList>().Find("[data-testid=backlog-task]").ClassName);
+        Assert.Contains("soon", RenderBacklog().Find("[data-testid=list-item]").ClassName);
     }
 }

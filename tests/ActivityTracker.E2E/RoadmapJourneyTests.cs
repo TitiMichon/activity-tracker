@@ -8,7 +8,7 @@ namespace ActivityTracker.E2E;
 public class RoadmapJourneyTests(AppFixture app)
 {
     [E2EFact]
-    public async Task Roadmap_steps_are_planned_ticked_in_today_and_counted_on_the_activity()
+    public async Task Roadmap_steps_are_dated_ticked_in_today_and_counted_on_the_activity()
     {
         var page = await app.NewPageAsync("activities/new");
         await page.GetByTestId("activity-name").FillAsync("Music");
@@ -25,16 +25,16 @@ public class RoadmapJourneyTests(AppFixture app)
 
         await Expect(page.GetByTestId("roadmap-progress")).ToHaveTextAsync("0 / 2 done");
         await roadmap.GetByTestId("roadmap-task").Filter(new() { HasText = "Learn to read notes" }).Locator(".todo-title").ClickAsync();
-        await page.GetByTestId("task-planned-today").ClickAsync();
-        await Expect(roadmap.GetByTestId("roadmap-task").First.GetByTestId("task-tag")).ToHaveTextAsync("today");
+        await page.GetByTestId("task-due-today").ClickAsync();
+        await Expect(roadmap.GetByTestId("roadmap-task").First.GetByTestId("task-tag")).ToHaveTextAsync("due today");
 
         await page.GotoAsync(app.BaseUrl);
         var todayTask = page.GetByTestId("day-task").Filter(new() { HasText = "Learn to read notes" });
         await Expect(todayTask.GetByTestId("task-activity-badge")).ToBeVisibleAsync();
         await todayTask.Locator(".todo-check").CheckAsync();
         await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
-        await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
-        await Expect(page.GetByTestId("backlog-task").Filter(new() { HasText = "Learn a partition" }).GetByTestId("task-activity-badge")).ToBeVisibleAsync();
+        await page.GotoAsync(app.BaseUrl + "todo/backlog");
+        await Expect(page.GetByTestId("list-item").Filter(new() { HasText = "Learn a partition" }).GetByTestId("task-activity-badge")).ToBeVisibleAsync();
 
         await page.GotoAsync(app.BaseUrl + "activities");
         await page.ReloadAsync();

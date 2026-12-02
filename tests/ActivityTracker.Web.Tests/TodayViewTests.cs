@@ -17,7 +17,7 @@ public class TodayViewTests : WebTestBase
     }
 
     [Fact]
-    public void Typing_a_task_and_pressing_enter_plans_it_today()
+    public void Typing_a_task_and_pressing_enter_puts_it_in_today()
     {
         var cut = Render<DayList>();
 
@@ -26,7 +26,7 @@ public class TodayViewTests : WebTestBase
 
         var task = Assert.Single(Tracker.Tasks);
         Assert.Equal("Groceries", task.Title);
-        Assert.Equal(Today, task.PlannedDay);
+        Assert.Equal(TodoList.TodayId, task.ListId);
         cut.WaitForAssertion(() => Assert.Contains("Groceries", cut.Find("[data-testid=day-task]").TextContent));
         Assert.Equal("", cut.Find("[data-testid=day-add-input]").GetAttribute("value"));
     }
@@ -48,9 +48,9 @@ public class TodayViewTests : WebTestBase
     {
         var stretch = Add(Check("Stretch", Frequency.Daily));
         Add(Check("Unplanned"));
-        var done = Sync(Tracker.AddTaskAsync("Call the bank", plannedDay: Today));
+        var done = Sync(Tracker.AddTaskAsync("Call the bank", TodoList.TodayId));
         Sync(Tracker.SetTaskDoneAsync(done.Id, true));
-        Sync(Tracker.AddTaskAsync("Get a present", plannedDay: Today));
+        Sync(Tracker.AddTaskAsync("Get a present", TodoList.TodayId));
         Sync(Tracker.AddTaskAsync("Repair the car")); // backlog
 
         var cut = Render<DayList>();
@@ -64,24 +64,24 @@ public class TodayViewTests : WebTestBase
     }
 
     [Fact]
-    public void Overdue_and_carried_over_tasks_are_tagged()
+    public void Overdue_and_later_dates_are_tagged()
     {
         Sync(Tracker.AddTaskAsync("Pay the rent", dueDate: Today.AddDays(-2)));
-        Sync(Tracker.AddTaskAsync("Window", plannedDay: Today.AddDays(-6)));
+        Sync(Tracker.AddTaskAsync("Window", TodoList.TodayId, dueDate: Today.AddDays(5)));
 
         var cut = Render<DayList>();
 
         var rows = cut.FindAll("[data-testid=day-task]");
         Assert.Contains("overdue", rows[0].ClassName);
         Assert.Equal("overdue, was due Sat 14 Nov", rows[0].QuerySelector("[data-testid=task-tag]")!.TextContent);
-        Assert.Equal("since Tue 10 Nov", rows[1].QuerySelector("[data-testid=task-tag]")!.TextContent);
+        Assert.Equal("due Sat 21 Nov", rows[1].QuerySelector("[data-testid=task-tag]")!.TextContent);
     }
 
     [Fact]
     public void Ticking_a_task_marks_it_done_and_moves_it_down()
     {
-        var first = Sync(Tracker.AddTaskAsync("First", plannedDay: Today));
-        Sync(Tracker.AddTaskAsync("Second", plannedDay: Today));
+        var first = Sync(Tracker.AddTaskAsync("First", TodoList.TodayId));
+        Sync(Tracker.AddTaskAsync("Second", TodoList.TodayId));
         var cut = Render<DayList>();
 
         cut.Find("[aria-label='Done: First']").Change(true);
@@ -98,7 +98,7 @@ public class TodayViewTests : WebTestBase
     [Fact]
     public void Tapping_a_task_renames_it()
     {
-        var task = Sync(Tracker.AddTaskAsync("Grocries", plannedDay: Today));
+        var task = Sync(Tracker.AddTaskAsync("Grocries", TodoList.TodayId));
         var cut = Render<DayList>();
 
         cut.Find("[data-testid=day-task] .todo-title").Click();
@@ -113,7 +113,7 @@ public class TodayViewTests : WebTestBase
     [Fact]
     public void Deleting_a_task_can_be_undone()
     {
-        var task = Sync(Tracker.AddTaskAsync("Get a present", plannedDay: Today));
+        var task = Sync(Tracker.AddTaskAsync("Get a present", TodoList.TodayId));
         var toast = Render<ToastHost>();
         var cut = Render<DayList>();
 

@@ -78,17 +78,17 @@ public class Screenshots(AppFixture app)
         var created = today.AddDays(-7).ToDateTime(new TimeOnly(20, 0));
         var tasks = new List<TaskItem>
         {
-            new() { Title = "Groceries", PlannedDay = today, CreatedAt = created },
-            new() { Title = "Get a present for Sam", PlannedDay = today, DueDate = today.AddDays(2), CreatedAt = created },
+            new() { Title = "Groceries", ListId = TodoList.TodayId, CreatedAt = created },
+            new() { Title = "Get a present for Sam", ListId = TodoList.TodayId, DueDate = today.AddDays(2), CreatedAt = created },
             new() { Title = "Pay the electricity bill", DueDate = today.AddDays(-1), CreatedAt = created },
-            new() { Title = "Change the window seal", PlannedDay = today.AddDays(-2), CreatedAt = created },
-            new() { Title = "Call the garage", PlannedDay = today, CreatedAt = created, DoneAt = today.ToDateTime(new TimeOnly(9, 15)) },
+            new() { Title = "Change the window seal", ListId = TodoList.TodayId, CreatedAt = created },
+            new() { Title = "Call the garage", ListId = TodoList.TodayId, CreatedAt = created, DoneAt = today.ToDateTime(new TimeOnly(9, 15)) },
             new() { Title = "Repair the car", CreatedAt = created },
             new() { Title = "Book the dentist", DueDate = today.AddDays(3), CreatedAt = created },
             new() { Title = "File the taxes", DueDate = today.AddDays(24), CreatedAt = created },
-            new() { Title = "Sort the photos", PlannedDay = today.AddDays(4), CreatedAt = created },
+            new() { Title = "Sort the photos", DueDate = today.AddDays(4), CreatedAt = created },
         };
-        return TrackerJson.Serialize(new TrackerData { Activities = activities, Entries = entries, Tasks = tasks });
+        return TrackerJson.Serialize(new TrackerData { Activities = activities, Entries = entries, Tasks = tasks, Upgrades = [TrackerUpgrades.TodoLists] });
     }
 }
 

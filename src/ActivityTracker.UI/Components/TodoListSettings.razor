@@ -1,0 +1,140 @@
+@* The ⚙️ panel of a to-do list (#129): name, background and text colors, check / uncheck all, what Today does at
+   midnight, lock, duplicate, export as CSV, delete. A locked list can still be checked, duplicated, exported and unlocked. *@
+@inherits TrackerComponentBase
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IFileExporter Exporter
+
+<div class="modal-backdrop" @onclick="CloseAsync"></div>
+<section class="modal card todo-settings" role="dialog" aria-modal="true" aria-labelledby="todo-settings-title" data-testid="todo-settings">
+    <div class="modal-head">
+        <h2 id="todo-settings-title">@List.Name</h2>
+        <button type="button" class="icon-btn" aria-label="Close" data-testid="todo-settings-close" @onclick="CloseAsync"><NavIcon Name="close" /></button>
+    </div>
+
+    @if (!BuiltIn && !List.Locked)
+    {
+        <input class="input" aria-label="List name" maxlength="@TodoList.MaxNameLength" data-testid="todo-settings-name"
+               @key="(List.Id, _reverts)" value="@List.Name" @onchange="RenameAsync" />
+    }
+
+    @if (!List.Locked)
+    {
+        <div class="todo-colors">
+            <span class="todo-color">
+                <ColorWheel Value="@(List.Color ?? DefaultColor)" ValueChanged="c => Tracker.SetListColorsAsync(List.Id, c, List.TextColor)"
+                            Label="Background color" TestId="todo-color" />
+                <span>Background</span>
+            </span>
+            <span class="todo-color">
+                <ColorWheel Value="@(List.TextColor ?? DefaultTextColor)" ValueChanged="c => Tracker.SetListColorsAsync(List.Id, List.Color, c)"
+                            Label="Text color" TestId="todo-text-color" />
+                <span>Text</span>
+            </span>
+            @if (List.Color is not null || List.TextColor is not null)
+            {
+                <button type="button" class="btn ghost" data-testid="todo-color-reset" @onclick="() => Tracker.SetListColorsAsync(List.Id, null, null)">Reset</button>
+            }
+        </div>
+    }
+
+    @if (Items.Count > 0)
+    {
+        <div class="todo-settings-row">
+            <button type="button" class="btn" data-testid="todo-check-all" disabled="@Items.All(t => t.IsDone)" @onclick="() => SetAllAsync(true)">Check all</button>
+            <button type="button" class="btn" data-testid="todo-uncheck-all" disabled="@Items.All(t => !t.IsDone)" @onclick="() => SetAllAsync(false)">Uncheck all</button>
+        </div>
+    }
+
+    @if (List.Id == TodoList.TodayId)
+    {
+        <div class="todo-midnight">
+            <span>At midnight, unchecked items</span>
+            <div class="segmented wide" role="group" aria-label="At midnight, unchecked items">
+                @foreach (var (choice, text) in MidnightChoices)
+                {
+                    var active = Tracker.TodoSettings.AtMidnight == choice;
+                    <button type="button" class="@(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                            data-testid="todo-midnight-@choice" @onclick="() => Tracker.SetTodayAtMidnightAsync(choice)">@text</button>
+                }
+            </div>
+        </div>
+    }
+
+    <Toggle Value="List.Locked" ValueChanged="v => Tracker.SetListLockedAsync(List.Id, v)" TestId="todo-lock">Lock</Toggle>
+
+    <div class="todo-settings-row">
+        <button type="button" class="btn" data-testid="todo-duplicate" @onclick="DuplicateAsync">Duplicate</button>
+        <button type="button" class="btn" data-testid="todo-export" @onclick="ExportAsync">Export CSV</button>
+        @if (!BuiltIn && !List.Locked)
+        {
+            <span class="spacer"></span>
+            <button type="button" class="btn ghost danger-text" data-testid="todo-delete" @onclick="DeleteAsync">Delete</button>
+        }
+    </div>
+</section>
+
+@code {
+    private const string DefaultColor = "#ffffff";
+    private const string DefaultTextColor = "#1f2937";
+
+    private static readonly (TodayAtMidnight Choice, string Text)[] MidnightChoices =
+    [
+        (TodayAtMidnight.Keep, "Stay in Today"),
+        (TodayAtMidnight.ToBacklog, "Go to Backlog"),
+    ];
+
+    [Parameter, EditorRequired] public TodoList List { get; set; } = default!;
+
+    /// <summary>The items the list shows.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<TaskItem> Items { get; set; } = [];
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool BuiltIn => TodoList.IsBuiltIn(List.Id);
+
+    /// <summary>Changes the key of the name input, so a rejected name shows the saved one again.</summary>
+    private int _reverts;
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task RenameAsync(ChangeEventArgs e)
+    {
+        if (e.Value is string name && !string.IsNullOrWhiteSpace(name))
+        {
+            await Tracker.RenameListAsync(List.Id, name);
+        }
+        else
+        {
+            _reverts++;
+        }
+    }
+
+    private async Task SetAllAsync(bool done)
+    {
+        var changed = await Tracker.SetTasksDoneAsync(Items.Select(t => t.Id), done);
+        if (changed.Count > 0)
+        {
+            Toasts.Show($"{changed.Count} {(changed.Count == 1 ? "item" : "items")} {(done ? "checked" : "unchecked")}", "Undo",
+                async () => { await Tracker.SetTasksDoneAsync(changed, !done); });
+        }
+    }
+
+    private async Task DuplicateAsync()
+    {
+        var copy = await Tracker.DuplicateListAsync(List.Id);
+        await CloseAsync();
+        Nav.NavigateTo(ActivityTracker.UI.Pages.TodoListPage.Href(copy.Id));
+    }
+
+    private Task ExportAsync() =>
+        Exporter.ExportAsync(TodoLists.CsvFileName(List.Name), "text/csv", TodoLists.Csv(Items, Tracker.GetActivity));
+
+    private async Task DeleteAsync()
+    {
+        var deleted = await Tracker.DeleteListAsync(List.Id);
+        await CloseAsync();
+        Nav.NavigateTo("todo");
+        Toasts.Show($"“{deleted.List.Name}” deleted", "Undo", () => Tracker.RestoreListAsync(deleted));
+    }
+}

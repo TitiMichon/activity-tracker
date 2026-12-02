@@ -1,0 +1,273 @@
+@page "/todo/{Key}"
+@inherits TrackerComponentBase
+@implements IAsyncDisposable
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IJSRuntime JS
+
+@* One to-do list (#129): ‹ name › switches to the other lists, ⚙️ opens its settings, + adds an item.
+   Today and Backlog: a side swipe sends an item to the other one. Lists you make: a long press opens the item menu
+   (select several, activity, show in Today or Backlog, date). *@
+
+<PageTitle>@(List?.Name ?? "List") · Activity Tracker</PageTitle>
+
+@if (List is not { } list)
+{
+    <p class="muted" data-testid="todo-view-missing">This list no longer exists.</p>
+    <a class="btn" href="todo">All lists</a>
+}
+else
+{
+    var items = Tracker.TodoItems(list.Id);
+    <div class="todo-view @(list.Color is null ? "" : "colored")" style="@Style(list)" data-testid="todo-view" data-list="@KeyOf(list.Id)">
+        <div class="todo-view-head">
+            <button type="button" class="icon-btn" aria-label="Previous list" data-testid="todo-view-prev" @onclick="() => Go(-1)"><NavIcon Name="prev" /></button>
+            <h1 data-testid="todo-view-name">
+                @list.Name
+                @if (list.Locked)
+                {
+                    <span class="todo-card-lock" title="Locked" aria-label="Locked">🔒</span>
+                }
+            </h1>
+            <button type="button" class="icon-btn" aria-label="Next list" data-testid="todo-view-next" @onclick="() => Go(1)"><NavIcon Name="next" /></button>
+            <button type="button" class="icon-btn todo-view-settings" aria-label="List settings" data-testid="todo-settings-open"
+                    @onclick="() => _settings = true"><NavIcon Name="settings" /></button>
+        </div>
+
+        @if (_selecting)
+        {
+            <div class="todo-select-bar" data-testid="todo-select-bar">
+                <span class="muted" data-testid="todo-selected-count">@_selected.Count</span>
+                <button type="button" class="btn ghost" data-testid="todo-select-all" @onclick="() => SelectAll(items)">All</button>
+                <span class="spacer"></span>
+                @{ var allDone = Selected(items).Count > 0 && Selected(items).All(t => t.IsDone); }
+                <button type="button" class="btn" data-testid="todo-select-check" disabled="@(_selected.Count == 0)"
+                        @onclick="() => SetDoneAsync(Selected(items), !allDone)">@(allDone ? "Uncheck" : "Check")</button>
+                <button type="button" class="btn" data-testid="todo-select-options" disabled="@(_selected.Count == 0 || list.Locked)"
+                        @onclick="() => _menu = Selected(items)">Options</button>
+                <button type="button" class="icon-btn" aria-label="Stop selecting" data-testid="todo-select-done" @onclick="StopSelecting"><NavIcon Name="close" /></button>
+            </div>
+        }
+
+        <ul class="todo-list" @ref="_listElement" data-testid="todo-items">
+            @foreach (var item in items)
+            {
+                <TaskRow @key="item.Id" Item="item" TestId="list-item" ShownIn="list.Id" Locked="IsLocked(item)"
+                         InBacklog="@(list.Id == TodoList.BacklogId)" Swipeable="TodoList.IsBuiltIn(list.Id)"
+                         Tags="[TodayTasks.Tag(item, Tracker.Today)]"
+                         OnLongPress="@(TodoList.IsBuiltIn(list.Id) ? default(EventCallback<TaskItem>) : EventCallback.Factory.Create<TaskItem>(this, OpenMenu))"
+                         Selecting="_selecting" Selected="_selected.Contains(item.Id)" OnSelect="Toggle" />
+            }
+        </ul>
+
+        @if (!list.Locked)
+        {
+            <form class="todo-add" @onsubmit="AddAsync">
+                <input class="input" placeholder="Add an item" aria-label="New item" maxlength="@TaskItem.MaxTitleLength"
+                       data-testid="todo-add-input" @bind="_draft" @bind:event="oninput" />
+                <button type="submit" class="btn primary round" aria-label="Add" data-testid="todo-add" disabled="@string.IsNullOrWhiteSpace(_draft)"><NavIcon Name="plus" /></button>
+            </form>
+        }
+    </div>
+
+    @if (_settings)
+    {
+        <TodoListSettings List="list" Items="items" OnClose="() => _settings = false" />
+    }
+
+    @if (_menu is { Count: > 0 } menuItems)
+    {
+        <TodoItemMenu Items="menuItems" Locked="list.Locked" OnClose="() => _menu = null"
+                      Selecting="_selecting" OnSelectSeveral="() => StartSelecting(menuItems[0])" />
+    }
+}
+
+@code {
+    [Parameter] public string Key { get; set; } = "";
+
+    private TodoList? List => ParseKey(Key) is { } id ? Tracker.GetList(id) : null;
+
+    private string _draft = "";
+    private bool _settings;
+    private IReadOnlyList<TaskItem>? _menu;
+    private bool _selecting;
+    private readonly HashSet<Guid> _selected = [];
+    private string? _shownKey;
+
+    private ElementReference _listElement;
+    private IJSObjectReference? _swipe;
+    private DotNetObjectReference<TodoListPage>? _self;
+
+    // ---- Links ----
+
+    /// <summary>"today", "backlog", or the id of a list you made.</summary>
+    public static string KeyOf(Guid listId) =>
+        listId == TodoList.TodayId ? "today" : listId == TodoList.BacklogId ? "backlog" : listId.ToString();
+
+    public static string Href(Guid listId) => $"todo/{KeyOf(listId)}";
+
+    public static Guid? ParseKey(string? key) => key switch
+    {
+        "today" => TodoList.TodayId,
+        "backlog" => TodoList.BacklogId,
+        _ => Guid.TryParse(key, out var id) ? id : null,
+    };
+
+    /// <summary>
+    /// The list's colors as CSS variables (--lc background, --lt text). A background without a text color gets dark or
+    /// light text, whichever reads.
+    /// </summary>
+    public static string? Style(TodoList list) => string.Join(";", new[]
+    {
+        list.Color is { } c ? $"--lc:{c}" : null,
+        list.TextColor is { } t ? $"--lt:{t}"
+            : list.Color is { } bg ? $"--lt:{(ColorMath.FromHex(bg).Lightness > .6 ? "#1f2937" : "#ffffff")}" : null,
+    }.Where(x => x is not null)) is { Length: > 0 } style ? style : null;
+
+    protected override void OnParametersSet()
+    {
+        if (_shownKey != Key)
+        {
+            _shownKey = Key;
+            _settings = false;
+            _menu = null;
+            _draft = "";
+            StopSelecting();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_swipe is null && _listElement.Context is not null)
+        {
+            _self ??= DotNetObjectReference.Create(this);
+            try
+            {
+                _swipe = await JS.InvokeAsync<IJSObjectReference>("tracker.trackItemSwipe", _listElement, _self);
+            }
+            catch (JSException)
+            {
+                // no swipe (e.g. in component tests)
+            }
+            catch (InvalidOperationException)
+            {
+                // prerendering
+            }
+        }
+    }
+
+    private bool IsLocked(TaskItem item) => Tracker.ListOf(item).Locked;
+
+    private void Go(int offset)
+    {
+        var lists = Tracker.TodoLists;
+        var index = lists.ToList().FindIndex(l => l.Id == List!.Id);
+        Nav.NavigateTo(Href(lists[((index + offset) % lists.Count + lists.Count) % lists.Count].Id));
+    }
+
+    private async Task AddAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_draft) || List is null)
+        {
+            return;
+        }
+
+        await Tracker.AddTaskAsync(_draft, List.Id);
+        _draft = "";
+    }
+
+    // ---- Swipe (Today ⇄ Backlog) ----
+
+    [JSInvokable]
+    public async Task SwipeItem(string id)
+    {
+        if (!Guid.TryParse(id, out var taskId) || Tracker.GetTask(taskId) is not { } task || List is null)
+        {
+            return;
+        }
+
+        var (listId, viewIn, date) = (task.ListId, task.ViewIn, task.DueDate);
+        if (List.Id == TodoList.TodayId)
+        {
+            await Tracker.SendToBacklogAsync(taskId);
+            Toasts.Show($"“{task.Title}” moved to Backlog", "Undo", () => Tracker.RestorePlaceAsync(taskId, listId, viewIn, date));
+        }
+        else if (List.Id == TodoList.BacklogId)
+        {
+            await Tracker.SendToTodayAsync(taskId);
+            Toasts.Show($"“{task.Title}” moved to Today", "Undo", () => Tracker.RestorePlaceAsync(taskId, listId, viewIn, date));
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // ---- Menu and selection ----
+
+    private void OpenMenu(TaskItem item) => _menu = _selecting && _selected.Contains(item.Id)
+        ? Tracker.TodoItems(List!.Id).Where(t => _selected.Contains(t.Id)).ToList()
+        : [item];
+
+    private void StartSelecting(TaskItem first)
+    {
+        _menu = null;
+        _selecting = true;
+        _selected.Clear();
+        _selected.Add(first.Id);
+    }
+
+    private void StopSelecting()
+    {
+        _selecting = false;
+        _selected.Clear();
+    }
+
+    private void Toggle(TaskItem item)
+    {
+        if (!_selected.Remove(item.Id))
+        {
+            _selected.Add(item.Id);
+        }
+    }
+
+    private void SelectAll(IReadOnlyList<TaskItem> items)
+    {
+        if (items.All(t => _selected.Contains(t.Id)))
+        {
+            _selected.Clear();
+        }
+        else
+        {
+            _selected.UnionWith(items.Select(t => t.Id));
+        }
+    }
+
+    private IReadOnlyList<TaskItem> Selected(IReadOnlyList<TaskItem> items) => items.Where(t => _selected.Contains(t.Id)).ToList();
+
+    private async Task SetDoneAsync(IReadOnlyList<TaskItem> items, bool done)
+    {
+        var changed = await Tracker.SetTasksDoneAsync(items.Select(t => t.Id), done);
+        if (changed.Count > 0)
+        {
+            Toasts.Show($"{changed.Count} {(changed.Count == 1 ? "item" : "items")} {(done ? "checked" : "unchecked")}", "Undo",
+                async () => { await Tracker.SetTasksDoneAsync(changed, !done); });
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_swipe is not null)
+        {
+            try
+            {
+                await _swipe.InvokeVoidAsync("dispose");
+                await _swipe.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+
+        _self?.Dispose();
+        Dispose();
+    }
+}

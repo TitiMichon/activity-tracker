@@ -26,7 +26,7 @@
         <ul class="todo-list">
             @foreach (var task in Tasks.Where(t => !t.IsDone))
             {
-                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" />
+                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" ShownIn="TodoList.TodayId" Locked="Tracker.ListOf(task).Locked" />
             }
             @foreach (var a in Scheduled.Where(a => !IsDone(a)))
             {
@@ -34,7 +34,7 @@
             }
             @foreach (var task in Tasks.Where(t => t.IsDone))
             {
-                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" />
+                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" ShownIn="TodoList.TodayId" Locked="Tracker.ListOf(task).Locked" />
             }
             @foreach (var a in Scheduled.Where(IsDone))
             {
@@ -205,7 +205,7 @@
             return;
         }
 
-        await Tracker.AddTaskAsync(_draft, plannedDay: Tracker.Today);
+        await Tracker.AddTaskAsync(_draft, TodoList.TodayId);
         _draft = "";
     }
 }

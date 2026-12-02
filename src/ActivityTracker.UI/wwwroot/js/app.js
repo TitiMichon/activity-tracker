@@ -145,6 +145,65 @@ window.tracker = {
         };
     },
 
+    // A side swipe on an item of Today or Backlog (#129): the row follows the finger, and released far enough it
+    // calls SwipeItem(id) (the page moves it to the other list); otherwise it slides back.
+    trackItemSwipe: (list, dotnet) => {
+        let drag = null;
+        const begin = (x, y, target) => {
+            const row = target.closest("li[data-swipe-id]");
+            drag = row && list.contains(row) && !target.closest("input, select, textarea, .todo-edit")
+                ? { row, x, y, dx: 0, sideways: false } : null;
+        };
+        const move = (x, y, e) => {
+            if (!drag) { return; }
+            const dx = x - drag.x, dy = y - drag.y;
+            if (!drag.sideways) {
+                if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+                if (Math.abs(dx) < 12) { return; }
+                drag.sideways = true;
+                drag.row.classList.add("swiping");
+            }
+            if (e.cancelable) { e.preventDefault(); }
+            drag.dx = dx;
+            drag.row.style.transform = `translateX(${dx}px)`;
+        };
+        const end = () => {
+            if (!drag) { return; }
+            const { row, dx, sideways } = drag;
+            drag = null;
+            if (!sideways) { return; }
+            row.classList.remove("swiping");
+            row.style.transform = "";
+            if (Math.abs(dx) >= Math.min(100, row.offsetWidth / 3)) {
+                dotnet.invokeMethodAsync("SwipeItem", row.dataset.swipeId).catch(() => { });
+            }
+        };
+        const touchStart = (e) => e.touches.length === 1 ? begin(e.touches[0].clientX, e.touches[0].clientY, e.target) : (drag = null);
+        const touchMove = (e) => e.touches.length === 1 && move(e.touches[0].clientX, e.touches[0].clientY, e);
+        const pointerDown = (e) => e.pointerType !== "touch" && e.button === 0 && begin(e.clientX, e.clientY, e.target);
+        const pointerMove = (e) => e.pointerType !== "touch" && move(e.clientX, e.clientY, e);
+        const pointerUp = (e) => e.pointerType !== "touch" && end();
+
+        list.addEventListener("touchstart", touchStart, { passive: true });
+        list.addEventListener("touchmove", touchMove, { passive: false });
+        list.addEventListener("touchend", end, { passive: true });
+        list.addEventListener("touchcancel", end, { passive: true });
+        list.addEventListener("pointerdown", pointerDown);
+        window.addEventListener("pointermove", pointerMove);
+        window.addEventListener("pointerup", pointerUp);
+        return {
+            dispose: () => {
+                list.removeEventListener("touchstart", touchStart);
+                list.removeEventListener("touchmove", touchMove);
+                list.removeEventListener("touchend", end);
+                list.removeEventListener("touchcancel", end);
+                list.removeEventListener("pointerdown", pointerDown);
+                window.removeEventListener("pointermove", pointerMove);
+                window.removeEventListener("pointerup", pointerUp);
+            },
+        };
+    },
+
     // ---- Reminders (local notifications, shown while the app is open) ----
     notificationPermission: () => ("Notification" in window) ? Notification.permission : "unsupported",
     requestNotifications: async () => {
