@@ -1,58 +1,73 @@
-@* The Track tab's blocks (#98): one per active tracker (icon, name, today's value, + and − or a check button, a small
-   check at the top right once its goal or objective is met) in a light tint of its color of the day, then "Add", then
-   the inactive trackers, faded. A long press (or right click / context menu key) opens the tracker's editor, like on
-   Today's tracker row. *@
+@* The Track tab's blocks (#98, #111): one full-width row per active tracker (icon, name, a small check once its goal or
+   objective is met, then its controls: ‹ level › for a scale, − value + for a quantity, a check button for a check) in a
+   light tint of its color of the day, then "Add", then the inactive trackers, faded. The grip at the left drags a block
+   to reorder the trackers (the arrow keys move it too); the order shows on Today as well. A long press (or right click /
+   context menu key) opens the tracker's editor, like on Today's tracker row. *@
 @inherits TrackerComponentBase
+@implements IAsyncDisposable
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
-<div class="tracker-blocks" data-testid="tracker-blocks">
-    @foreach (var t in Active)
+<div class="tracker-blocks" data-testid="tracker-blocks" @ref="_list">
+    @foreach (var (t, index) in Active.Select((t, i) => (t, i)))
     {
         var value = Tracker.TrackerValueOn(t, Tracker.Today);
         var met = TrackerDisplay.GoalMet(t, value, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek);
         <div class="tb @(value.IsOver ? "over" : "") @(value.IsEmpty ? "empty" : "")" style="--c:@TrackerDisplay.Color(t, value)" @key="t.Id"
              data-testid="tracker-block" @oncontextmenu="() => Open(t)" @oncontextmenu:preventDefault="true">
-            @if (met)
-            {
-                <span class="tb-met" aria-hidden="true" data-testid="tracker-block-met">✓</span>
-            }
+            @* Dragged with a finger or the mouse (tracker.trackSort in app.js). *@
+            <button type="button" class="tb-grip" aria-label="Move @t.Name" data-testid="tracker-block-grip"
+                    @onkeydown="e => KeyMoveAsync(e, t, index)"><NavIcon Name="grip" /></button>
             <span class="tb-head">
                 @if (!string.IsNullOrWhiteSpace(t.Icon))
                 {
                     <span class="tb-icon" aria-hidden="true">@t.Icon</span>
                 }
                 <span class="tb-name">@t.Name</span>
+                @if (met)
+                {
+                    <span class="tb-met" aria-hidden="true" data-testid="tracker-block-met">✓</span>
+                }
             </span>
             @* For keyboards and screen readers, which have no long press. *@
-            <a class="sr-only" href="@ActivityLinks.Editor(t)" data-testid="tracker-block-edit">Edit @t.Name</a>
-            <div class="tb-foot">
-                <span class="tb-value" aria-label="@Label(t, value, met)" role="status" data-testid="tracker-block-value">@Value(t, value)</span>
+            <a class="sr-only" href="@ActivityLinks.Editor(t, From)" data-testid="tracker-block-edit">Edit @t.Name</a>
+            <div class="tb-controls">
                 @if (TrackerDisplay.IsToggle(t, value))
                 {
+                    @* The button says it all. *@
+                    <span class="tb-value" aria-label="@Label(t, value, met)" role="status" data-testid="tracker-block-value"></span>
                     @* The same step as a tap on Today's circle: a check tracker toggles there (#97). *@
                     var done = !value.IsEmpty;
                     <button type="button" class="tb-btn tb-check @(done ? "done" : "")" aria-pressed="@(done ? "true" : "false")" aria-label="@t.Name done"
                             data-testid="tracker-block-check" @onclick="() => Tracker.StepTrackerAsync(t.Id, +1, wrap: true)">✓</button>
                 }
+                else if (t.Kind == ActivityKind.Scale)
+                {
+                    @* The levels in a line, from the first to the last; left of the first, nothing is logged. *@
+                    <button type="button" class="tb-btn" aria-label="Previous @t.Name level" data-testid="tracker-block-left"
+                            disabled="@value.IsEmpty" @onclick="() => Tracker.StepTrackerAsync(t.Id, -1)"><NavIcon Name="prev" /></button>
+                    <span class="tb-value" aria-label="@Label(t, value, met)" role="status" data-testid="tracker-block-value">@Value(t, value)</span>
+                    <button type="button" class="tb-btn" aria-label="Next @t.Name level" data-testid="tracker-block-right"
+                            disabled="@IsLastLevel(t, value)" @onclick="() => Tracker.StepTrackerAsync(t.Id, +1)"><NavIcon Name="next" /></button>
+                }
                 else
                 {
-                    <span class="tb-buttons">
-                        <button type="button" class="tb-btn" aria-label="Less @t.Name" data-testid="tracker-block-minus"
-                                disabled="@value.IsEmpty" @onclick="() => Tracker.StepTrackerAsync(t.Id, -1)"><span aria-hidden="true">−</span></button>
-                        <button type="button" class="tb-btn" aria-label="More @t.Name" data-testid="tracker-block-plus"
-                                @onclick="() => Tracker.StepTrackerAsync(t.Id, +1)"><NavIcon Name="plus" /></button>
-                    </span>
+                    <button type="button" class="tb-btn" aria-label="Less @t.Name" data-testid="tracker-block-minus"
+                            disabled="@value.IsEmpty" @onclick="() => Tracker.StepTrackerAsync(t.Id, -1)"><span aria-hidden="true">−</span></button>
+                    <span class="tb-value" aria-label="@Label(t, value, met)" role="status" data-testid="tracker-block-value">@Value(t, value)</span>
+                    <button type="button" class="tb-btn" aria-label="More @t.Name" data-testid="tracker-block-plus"
+                            @onclick="() => Tracker.StepTrackerAsync(t.Id, +1)"><NavIcon Name="plus" /></button>
                 }
             </div>
         </div>
     }
-    <a class="tb add" href="@ActivityLinks.NewTracker()" aria-label="Add a tracker" data-testid="tracker-block-add">
+    <a class="tb add" href="@ActivityLinks.NewTracker(From)" aria-label="Add a tracker" data-testid="tracker-block-add">
         <NavIcon Name="plus" />
     </a>
     @foreach (var t in Inactive)
     {
         @* Inactive: nothing to log, a tap opens the editor too. *@
-        <a class="tb inactive" style="--c:@t.Color" href="@ActivityLinks.Editor(t)" aria-label="@t.Name, inactive" @key="t.Id"
+        <a class="tb inactive" style="--c:@t.Color" href="@ActivityLinks.Editor(t, From)" aria-label="@t.Name, inactive" @key="t.Id"
            data-testid="tracker-block-inactive" @oncontextmenu="() => Open(t)" @oncontextmenu:preventDefault="true">
             <span class="tb-head">
                 @if (!string.IsNullOrWhiteSpace(t.Icon))
@@ -66,11 +81,69 @@
 </div>
 
 @code {
+    /// <summary>The editor comes back to the blocks (the Track tab opens on the week otherwise).</summary>
+    private const string From = "blocks";
+
+    private ElementReference _list;
+    private DotNetObjectReference<TrackerBlocks>? _self;
+    private IJSObjectReference? _sort;
+
     private List<Activity> Active => Tracker.AllTrackers().Where(a => !a.Archived).ToList();
 
     private List<Activity> Inactive => Tracker.AllTrackers().Where(a => a.Archived).ToList();
 
-    private void Open(Activity t) => Nav.NavigateTo(ActivityLinks.Editor(t));
+    private void Open(Activity t) => Nav.NavigateTo(ActivityLinks.Editor(t, From));
+
+    private static bool IsLastLevel(Activity t, TrackerValue value) =>
+        value.Level is { } level && t.Options.IndexOf(level) == t.Options.Count - 1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _sort = await JS.InvokeAsync<IJSObjectReference?>("tracker.trackSort", _list, _self);
+        }
+    }
+
+    /// <summary>A block dropped somewhere else (from app.js): <paramref name="from"/> and <paramref name="to"/> are positions among the active trackers.</summary>
+    [JSInvokable]
+    public async Task MoveTracker(int from, int to)
+    {
+        var active = Active;
+        if (from >= 0 && from < active.Count)
+        {
+            await Tracker.MoveTrackerAsync(active[from].Id, to);
+        }
+    }
+
+    private async Task KeyMoveAsync(KeyboardEventArgs e, Activity t, int index)
+    {
+        var step = e.Key switch { "ArrowUp" => -1, "ArrowDown" => 1, _ => 0 };
+        if (step != 0 && index + step >= 0)
+        {
+            await Tracker.MoveTrackerAsync(t.Id, index + step);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose(); // the renderer calls only this one
+        try
+        {
+            if (_sort is not null)
+            {
+                await _sort.InvokeVoidAsync("dispose");
+                await _sort.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone: nothing to clean up.
+        }
+
+        _self?.Dispose();
+    }
 
     private static RenderFragment Value(Activity t, TrackerValue value) => __builder =>
     {
@@ -92,7 +165,7 @@
                 <span class="tb-none" aria-hidden="true">–</span>
             }
         }
-        else if (!TrackerDisplay.IsToggle(t, value))
+        else
         {
             <span class="tb-total" aria-hidden="true">@Format(value.Total)</span>
             @if ((value.Goal ?? value.Limit) is { } target)
