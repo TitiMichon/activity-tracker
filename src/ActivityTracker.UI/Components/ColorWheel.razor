@@ -1,0 +1,115 @@
+@using System.Globalization
+@* A color wheel instead of the browser's color input, which follows the phone's language (#110). The round swatch opens
+   it: a disc for the hue (around) and the saturation (from the center), a bar for the lightness from white to black.
+   Tap or drag on either, with a finger or a mouse; tap outside to close. Plain pointer events, no JS: the disc and the
+   bar have a fixed size and their marks let the pointer through, so offsetX / offsetY are always theirs. *@
+<button type="button" class="cw-swatch @Class" style="--c:@Value" aria-label="@Label" title="@Label" aria-expanded="@(_open ? "true" : "false")"
+        data-testid="@TestId" @onclick="Open"></button>
+
+@if (_open)
+{
+    <button type="button" class="cw-backdrop" aria-label="Close" data-testid="color-wheel-close" @onclick="Close"></button>
+    <div class="cw-sheet" role="dialog" aria-label="@Label" data-testid="color-wheel">
+        <div class="cw-disc" style="width:@(Px(Size));height:@(Px(Size))" data-testid="color-wheel-disc"
+             @onpointerdown="PickOnDisc" @onpointermove="DragOnDisc" @onpointerup="Stop" @onpointercancel="Stop">
+            <span class="cw-shade" style="background:@(_hsl.Lightness < .5 ? "#000" : "#fff");opacity:@Num(Math.Abs(_hsl.Lightness - .5) * 2)"></span>
+            <span class="cw-mark" style="left:@Px(DiscX);top:@Px(DiscY);--c:@Value"></span>
+        </div>
+        <div class="cw-bar" style="height:@(Px(Size));--hue:@Hue" data-testid="color-wheel-bar"
+             @onpointerdown="PickOnBar" @onpointermove="DragOnBar" @onpointerup="Stop" @onpointercancel="Stop">
+            <span class="cw-mark" style="top:@Px((1 - _hsl.Lightness) * Size);--c:@Value"></span>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Width of the disc and height of the bar, in CSS pixels.</summary>
+    public const double Size = 176;
+
+    [Parameter] public string Value { get; set; } = "#4f46e5";
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Color";
+
+    [Parameter] public string? TestId { get; set; }
+
+    /// <summary>Extra classes for the swatch (its size).</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private bool _open;
+    private Hsl _hsl;
+    private bool _dragging;
+
+    private double Radius => Size / 2;
+
+    private double DiscX => Radius + (Math.Sin(_hsl.Hue * Math.PI / 180) * _hsl.Saturation * Radius);
+
+    private double DiscY => Radius - (Math.Cos(_hsl.Hue * Math.PI / 180) * _hsl.Saturation * Radius);
+
+    private string Hue => $"hsl({Num(_hsl.Hue)} {Num(_hsl.Saturation * 100)}% 50%)";
+
+    private void Open()
+    {
+        _hsl = ColorMath.FromHex(Value);
+        _open = true;
+    }
+
+    private void Close()
+    {
+        _open = false;
+        _dragging = false;
+    }
+
+    private void Stop() => _dragging = false;
+
+    private Task PickOnDisc(PointerEventArgs e)
+    {
+        _dragging = true;
+        return SetFromDisc(e.OffsetX, e.OffsetY);
+    }
+
+    private Task DragOnDisc(PointerEventArgs e) => Dragging(e) ? SetFromDisc(e.OffsetX, e.OffsetY) : Task.CompletedTask;
+
+    private Task PickOnBar(PointerEventArgs e)
+    {
+        _dragging = true;
+        return SetFromBar(e.OffsetY);
+    }
+
+    private Task DragOnBar(PointerEventArgs e) => Dragging(e) ? SetFromBar(e.OffsetY) : Task.CompletedTask;
+
+    /// <summary>A mouse let go outside: its next move, buttons up, ends the drag.</summary>
+    private bool Dragging(PointerEventArgs e)
+    {
+        if (e.PointerType == "mouse" && e.Buttons == 0)
+        {
+            _dragging = false;
+        }
+
+        return _dragging;
+    }
+
+    private Task SetFromDisc(double x, double y)
+    {
+        var (dx, dy) = (x - Radius, y - Radius);
+        var hue = Math.Round((Math.Atan2(dx, -dy) * 180 / Math.PI + 360) % 360, 1);
+        var saturation = Math.Min(1, Math.Sqrt((dx * dx) + (dy * dy)) / Radius);
+        // From black or white the disc would change nothing: it comes back to the pure colors.
+        var lightness = _hsl.Lightness is < .08 or > .92 ? .5 : _hsl.Lightness;
+        return SetAsync(new Hsl(hue, saturation, lightness));
+    }
+
+    private Task SetFromBar(double y) => SetAsync(_hsl with { Lightness = Math.Clamp(1 - (y / Size), 0, 1) });
+
+    private Task SetAsync(Hsl hsl)
+    {
+        _hsl = hsl;
+        Value = ColorMath.ToHex(hsl);
+        return ValueChanged.InvokeAsync(Value);
+    }
+
+    private static string Num(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Px(double value) => Num(value) + "px";
+}
