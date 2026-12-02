@@ -31,6 +31,18 @@ public sealed class FileKeyValueStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task Quick_saves_in_a_row_never_collide_and_the_last_one_wins()
+    {
+        var storage = new FileKeyValueStorage(_dir);
+
+        await Task.WhenAll(Enumerable.Range(1, 40).Select(i => Task.Run(() => storage.SetAsync("activity-tracker:data", $"{{\"v\":{i}}}"))));
+        await storage.SetAsync("activity-tracker:data", "{\"v\":\"last\"}");
+
+        Assert.Equal("{\"v\":\"last\"}", await storage.GetAsync("activity-tracker:data"));
+        Assert.Single(Directory.GetFiles(_dir)); // no temp file left (#138)
+    }
+
+    [Fact]
     public void Keys_map_to_safe_file_names()
     {
         var path = new FileKeyValueStorage(_dir).PathFor("activity-tracker:data/../x");
