@@ -2,37 +2,31 @@ using ActivityTracker.Core.Models;
 
 namespace ActivityTracker.Core.Services;
 
-/// <summary>How a tracker's day looks in the Track tab's week view (#99).</summary>
+/// <summary>How a tracker's day looks in the Track tab's week view (#99, #131).</summary>
 public enum TrackerDayState
 {
-    /// <summary>Nothing logged, not judged (a day to come, or before the tracker started): transparent.</summary>
+    /// <summary>Nothing logged (or a day to come, or before the tracker started): transparent.</summary>
     Empty,
 
-    /// <summary>Checked (or something logged, without a target): full color.</summary>
+    /// <summary>Checked, or something logged on a quantity without a daily goal or limit: full color.</summary>
     Done,
 
-    /// <summary>On the way to its goal or objective: the color, as strong as the progress (<see cref="TrackerDay.Progress"/>).</summary>
+    /// <summary>On the way to the daily goal or limit: the color, as strong as <see cref="TrackerDay.Progress"/>.</summary>
     Progress,
 
-    /// <summary>The goal or objective is reached: full color and a check.</summary>
+    /// <summary>The daily goal is reached: full color and a small check.</summary>
     Met,
 
-    /// <summary>Under the limit: green.</summary>
-    UnderLimit,
-
-    /// <summary>Right at the limit: orange.</summary>
-    AtLimit,
-
-    /// <summary>Over the limit: red.</summary>
-    OverLimit,
+    /// <summary>The daily limit is reached (or passed): full color and a small cross.</summary>
+    LimitReached,
 
     /// <summary>A scale's level: its color (<see cref="TrackerDay.Color"/>).</summary>
     Level,
 }
 
-/// <param name="Color">The color to show (the tracker's or the level's); null for the limit states, which use green, orange and red.</param>
-/// <param name="Progress">0 to 1: how far toward the goal or objective (1 when met or done).</param>
-public sealed record TrackerDay(DateOnly Date, TrackerDayState State, string? Color, double Progress, TrackerValue Value);
+/// <param name="Color">The color to show: the tracker's, or the level's for a scale.</param>
+/// <param name="Progress">0 to 1: the share of the daily goal or limit reached (1 when done, met or reached).</param>
+public sealed record TrackerDay(DateOnly Date, TrackerDayState State, string Color, double Progress, TrackerValue Value);
 
 public static class TrackerWeek
 {
@@ -44,80 +38,56 @@ public static class TrackerWeek
     }
 
     /// <summary>
-    /// Judges a tracker's day.
+    /// Judges a tracker's day (#131).
     /// <list type="bullet">
-    /// <item>Scale: the color of the level picked that day.</item>
-    /// <item>With a daily limit (or an "at most" objective): green under it, orange at it, red over it; for an objective over a
-    /// longer period, what was logged in the period up to that day counts.</item>
-    /// <item>With a daily goal (or an "at least" objective): the color grows with the progress, and a check once reached; for an
-    /// objective over a longer period, days with something logged show the period's progress up to that day.</item>
-    /// <item>Otherwise: full color when something is logged (a Check tracker with at least one entry is done).</item>
+    /// <item>Check: transparent, or full color once checked.</item>
+    /// <item>Scale: the color of the level picked that day, transparent when none (there is no default level).</item>
+    /// <item>Quantity: as strong as the share of its daily goal, with a check once reached; with a daily limit instead, as
+    /// strong as the share of the limit, with a cross once reached; with neither, full color when something is logged.</item>
     /// </list>
     /// Days to come stay empty, and so do days before the tracker started when nothing was logged.
     /// </summary>
     /// <param name="value">The tracker's value on <paramref name="date"/> (<c>TrackerService.TrackerValueOn</c>).</param>
-    /// <param name="entries">The tracker's entries, for objectives over a period longer than a day.</param>
-    public static TrackerDay Day(Activity tracker, TrackerValue value, IEnumerable<Entry> entries, DateOnly date, DateOnly today, DayOfWeek firstDay)
+    public static TrackerDay Day(Activity tracker, TrackerValue value, DateOnly date, DateOnly today)
     {
         TrackerDay Make(TrackerDayState state, double progress = 1, string? color = null) =>
-            new(date, state, color ?? (state is TrackerDayState.UnderLimit or TrackerDayState.AtLimit or TrackerDayState.OverLimit ? null : tracker.Color), progress, value);
+            new(date, state, color ?? tracker.Color, progress, value);
 
-        if (date > today || (date < tracker.StartDate && value.IsEmpty))
+        if (date > today || value.IsEmpty)
         {
             return Make(TrackerDayState.Empty, 0);
         }
 
-        if (tracker.Kind == ActivityKind.Scale)
+        switch (tracker.Kind)
         {
-            return value.Level is null ? Make(TrackerDayState.Empty, 0) : Make(TrackerDayState.Level, 1, TrackerDisplay.Color(tracker, value));
+            case ActivityKind.Scale:
+                return value.Level is null ? Make(TrackerDayState.Empty, 0) : Make(TrackerDayState.Level, 1, TrackerDisplay.Color(tracker, value));
+            case ActivityKind.Check:
+                return Make(TrackerDayState.Done);
         }
 
-        var objective = tracker.Goal is { Period: not GoalPeriod.Day } goal ? goal : null;
-        if (value.Limit is { } limit)
+        if (value.Goal is { } goal and > 0)
         {
-            return Limit(value.Total, limit);
+            return value.GoalReached ? Make(TrackerDayState.Met) : Make(TrackerDayState.Progress, Share(goal));
         }
 
-        if (objective is { IsLimit: true })
+        if (value.Limit is { } limit and > 0)
         {
-            return Limit(SoFar(objective), objective.Target);
+            return value.LimitReached ? Make(TrackerDayState.LimitReached) : Make(TrackerDayState.Progress, Share(limit));
         }
 
-        if (value.Goal is { } target && tracker.Kind != ActivityKind.Check)
-        {
-            return Toward(value.Total, target);
-        }
+        return Make(TrackerDayState.Done);
 
-        if (objective is not null)
-        {
-            return value.IsEmpty ? Make(TrackerDayState.Empty, 0) : Toward(SoFar(objective), objective.Target);
-        }
-
-        if (value.Goal is { } checks && checks > 1)
-        {
-            return Toward(value.Total, checks); // "3 times a day", from before trackers toggled
-        }
-
-        return value.IsEmpty ? Make(TrackerDayState.Empty, 0) : Make(TrackerDayState.Done);
-
-        TrackerDay Limit(double soFar, double max) =>
-            soFar < max ? Make(TrackerDayState.UnderLimit) : soFar == max ? Make(TrackerDayState.AtLimit) : Make(TrackerDayState.OverLimit);
-
-        TrackerDay Toward(double current, double max)
-        {
-            if (current <= 0)
-            {
-                return Make(TrackerDayState.Empty, 0);
-            }
-
-            var progress = max <= 0 ? 1 : Math.Min(1, current / max);
-            return progress >= 1 ? Make(TrackerDayState.Met) : Make(TrackerDayState.Progress, progress);
-        }
-
-        double SoFar(Goal goal)
-        {
-            var (start, _) = GoalCalculator.PeriodRange(tracker, goal.Period, date, firstDay);
-            return GoalCalculator.Measure(tracker, goal.Metric, entries.Where(e => e.ActivityId == tracker.Id && e.Date >= start && e.Date <= date));
-        }
+        double Share(double target) => Math.Clamp(value.Total / target, 0, 1);
     }
+
+    /// <summary>
+    /// The square's opacity, in percent: the progress from a fifth (so a first step shows) to full; 0 when empty.
+    /// </summary>
+    public static int Opacity(TrackerDay day) => day.State switch
+    {
+        TrackerDayState.Empty => 0,
+        TrackerDayState.Progress => (int)Math.Round(20 + (80 * day.Progress)),
+        _ => 100,
+    };
 }
