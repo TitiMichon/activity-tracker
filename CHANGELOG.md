@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-02
+
 ### Changed
 
 - **Settings behind an icon, a Todo tab**: the tabs are Today, Calendar, Todo, Track and Activities. Settings opens from the ⚙️ icon at the top right of Today (a dot on it when an update is available), with a back arrow. The **Todo** tab lists every task: today's, then the backlog (moved from Today, which keeps the day's tasks); the to-do lists come next (#128).
