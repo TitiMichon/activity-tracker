@@ -63,13 +63,19 @@ public class ActivityGroupJourneyTests(AppFixture app)
         await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Guitar" })).ToBeVisibleAsync();
         await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Run" })).ToHaveCountAsync(0);
 
-        await page.GotoAsync(app.BaseUrl + "calendar?view=day");
+        // Logged from today's day panel (#115), then filtered in the week.
+        await page.GotoAsync(app.BaseUrl + "calendar?view=week");
+        await page.Locator("[data-testid=week-day].today").ClickAsync();
+        await page.GetByTestId("day-panel-add").ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Log Run" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Log Guitar" }).ClickAsync();
-        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("Guitar");
+        await page.GetByTestId("day-panel-close").ClickAsync();
+        await Expect(page.GetByTestId("day-panel")).ToHaveCountAsync(0);
+        var today = page.Locator("[data-testid=week-day].today");
+        await Expect(today).ToContainTextAsync("Guitar");
         await page.GetByTestId("calendar-filter").SelectOptionAsync(new SelectOptionValue { Label = "🗂️ Health" });
-        await Expect(page.GetByTestId("entry-list")).Not.ToContainTextAsync("Guitar");
-        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("Run");
+        await Expect(today).Not.ToContainTextAsync("Guitar");
+        await Expect(today).ToContainTextAsync("Run");
         await AssertFitsAsync(page);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
