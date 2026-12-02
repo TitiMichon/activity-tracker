@@ -80,7 +80,7 @@
         var progress = Tracker.ProgressOn(a, Tracker.Today);
         var total = Tracker.TotalOn(a, Tracker.Today);
         var step = Amount(a, TrackerService.StepOf(a));
-        <li class="todo day-activity @(progress.IsDone ? "done" : "")" style="--c:@a.Color" data-testid="day-activity" @key="a.Id">
+        <li class="todo day-activity quantity @(progress.IsDone ? "done" : "")" style="--c:@a.Color" data-testid="day-activity" @key="a.Id">
             <div class="todo-row">
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>

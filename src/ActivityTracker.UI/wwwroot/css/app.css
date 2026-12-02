@@ -631,7 +631,8 @@ textarea.input { resize: vertical; }
 .day-log-panel { padding: 0 0 .75rem; }
 /* A quantity's "− 60 min +" (#132): + adds its step, − takes one off, the total opens the entry for an exact value. */
 .day-step { display: inline-flex; align-items: center; gap: .2rem; flex-shrink: 0; margin-left: auto; }
-.day-activity .todo-tag + .day-step, .day-activity .todo-tag ~ .day-step { margin-left: 0; }
+.day-activity.quantity .todo-row { flex-wrap: wrap; row-gap: 0; } /* a narrow phone puts the steps under the name */
+.day-activity.quantity .todo-tag { margin-left: 0; }
 .day-step-btn {
     width: 32px; height: 32px; padding: 0; border-radius: 50%; flex-shrink: 0; cursor: pointer;
     border: 2px solid var(--c); background: var(--surface); color: var(--c);
