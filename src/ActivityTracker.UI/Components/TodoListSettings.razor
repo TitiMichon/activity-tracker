@@ -22,18 +22,18 @@
     {
         <div class="todo-colors">
             <span class="todo-color">
-                <ColorWheel Value="@(List.Color ?? DefaultColor)" ValueChanged="c => Tracker.SetListColorsAsync(List.Id, c, List.TextColor)"
+                <ColorWheel Value="@(_color ?? List.Color ?? DefaultColor)" ValueChanged="c => _color = c" OnPicked="c => SaveColorsAsync(c, List.TextColor)"
                             Label="Background color" TestId="todo-color" />
                 <span>Background</span>
             </span>
             <span class="todo-color">
-                <ColorWheel Value="@(List.TextColor ?? DefaultTextColor)" ValueChanged="c => Tracker.SetListColorsAsync(List.Id, List.Color, c)"
+                <ColorWheel Value="@(_textColor ?? List.TextColor ?? DefaultTextColor)" ValueChanged="c => _textColor = c" OnPicked="c => SaveColorsAsync(List.Color, c)"
                             Label="Text color" TestId="todo-text-color" />
                 <span>Text</span>
             </span>
             @if (List.Color is not null || List.TextColor is not null)
             {
-                <button type="button" class="btn ghost" data-testid="todo-color-reset" @onclick="() => Tracker.SetListColorsAsync(List.Id, null, null)">Reset</button>
+                <button type="button" class="btn ghost" data-testid="todo-color-reset" @onclick="() => SaveColorsAsync(null, null)">Reset</button>
             }
         </div>
     }
@@ -95,6 +95,16 @@
 
     /// <summary>Changes the key of the name input, so a rejected name shows the saved one again.</summary>
     private int _reverts;
+
+    /// <summary>The colors while the wheel is dragged: saved once it closes (#138).</summary>
+    private string? _color;
+    private string? _textColor;
+
+    private async Task SaveColorsAsync(string? color, string? textColor)
+    {
+        _color = _textColor = null;
+        await Tracker.SetListColorsAsync(List.Id, color, textColor);
+    }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 

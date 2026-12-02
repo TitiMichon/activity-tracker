@@ -30,6 +30,12 @@
 
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
+    /// <summary>
+    /// The color picked, once the wheel closes (only when it changed): for callers that save it, so a drag is one save,
+    /// not one per move (#138).
+    /// </summary>
+    [Parameter] public EventCallback<string> OnPicked { get; set; }
+
     [Parameter] public string Label { get; set; } = "Color";
 
     [Parameter] public string? TestId { get; set; }
@@ -40,6 +46,7 @@
     private bool _open;
     private Hsl _hsl;
     private bool _dragging;
+    private string? _opened;
 
     private double Radius => Size / 2;
 
@@ -52,13 +59,19 @@
     private void Open()
     {
         _hsl = ColorMath.FromHex(Value);
+        _opened = Value;
         _open = true;
     }
 
-    private void Close()
+    private async Task Close()
     {
         _open = false;
         _dragging = false;
+        if (_opened is not null && !string.Equals(_opened, Value, StringComparison.OrdinalIgnoreCase))
+        {
+            _opened = null;
+            await OnPicked.InvokeAsync(Value);
+        }
     }
 
     private void Stop() => _dragging = false;
