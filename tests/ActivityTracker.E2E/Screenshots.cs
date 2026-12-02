@@ -14,6 +14,8 @@ public class Screenshots(AppFixture app)
 {
     public static string? OutputDir => Environment.GetEnvironmentVariable("SCREENSHOT_DIR");
 
+    private static readonly Guid HolidayId = new("7d1c0c4e-8a65-4c1a-9a43-3b0f3f0d2a11");
+
     [ScreenshotFact]
     public async Task Capture_all_pages()
     {
@@ -26,7 +28,7 @@ public class Screenshots(AppFixture app)
             await page.SetViewportSizeAsync(width, height);
             await page.EvaluateAsync("data => localStorage.setItem('activity-tracker:data', data)", json);
 
-            foreach (var path in new[] { "", "calendar", "calendar?view=week", "track", "activities", "activities?view=stats", "activities?view=stats&grid=hours", "activities?view=stats&show=stats", "activities?view=stats&show=objectives" })
+            foreach (var path in new[] { "", "calendar", "calendar?view=week", "track", "activities", "activities?view=stats", "activities?view=stats&grid=hours", "activities?view=stats&show=stats", "activities?view=stats&show=objectives", "todo", "todo/today", $"todo/{HolidayId}" })
             {
                 await page.GotoAsync(app.BaseUrl + path);
                 await page.Locator("main.content h1").First.WaitForAsync();
@@ -78,17 +80,23 @@ public class Screenshots(AppFixture app)
         var created = today.AddDays(-7).ToDateTime(new TimeOnly(20, 0));
         var tasks = new List<TaskItem>
         {
-            new() { Title = "Groceries", PlannedDay = today, CreatedAt = created },
-            new() { Title = "Get a present for Sam", PlannedDay = today, DueDate = today.AddDays(2), CreatedAt = created },
+            new() { Title = "Groceries", ListId = TodoList.TodayId, CreatedAt = created },
+            new() { Title = "Get a present for Sam", ListId = TodoList.TodayId, DueDate = today.AddDays(2), CreatedAt = created },
             new() { Title = "Pay the electricity bill", DueDate = today.AddDays(-1), CreatedAt = created },
-            new() { Title = "Change the window seal", PlannedDay = today.AddDays(-2), CreatedAt = created },
-            new() { Title = "Call the garage", PlannedDay = today, CreatedAt = created, DoneAt = today.ToDateTime(new TimeOnly(9, 15)) },
+            new() { Title = "Change the window seal", ListId = TodoList.TodayId, CreatedAt = created },
+            new() { Title = "Call the garage", ListId = TodoList.TodayId, CreatedAt = created, DoneAt = today.ToDateTime(new TimeOnly(9, 15)) },
             new() { Title = "Repair the car", CreatedAt = created },
             new() { Title = "Book the dentist", DueDate = today.AddDays(3), CreatedAt = created },
             new() { Title = "File the taxes", DueDate = today.AddDays(24), CreatedAt = created },
-            new() { Title = "Sort the photos", PlannedDay = today.AddDays(4), CreatedAt = created },
+            new() { Title = "Sort the photos", DueDate = today.AddDays(4), CreatedAt = created },
         };
-        return TrackerJson.Serialize(new TrackerData { Activities = activities, Entries = entries, Tasks = tasks });
+        tasks.AddRange(new[] { "Passport", "Sunscreen", "Beach towels", "Train tickets" }.Select((title, i) => new TaskItem
+        {
+            Title = title, ListId = HolidayId, CreatedAt = created, ViewIn = i == 3 ? TodoList.TodayId : null,
+            DoneAt = i == 0 ? today.ToDateTime(new TimeOnly(8, 0)) : null,
+        }));
+        var lists = new List<TodoList> { new() { Id = HolidayId, Name = "Holiday", Color = "#bae6fd", TextColor = "#0c4a6e" } };
+        return TrackerJson.Serialize(new TrackerData { Activities = activities, Entries = entries, Tasks = tasks, Lists = lists, Upgrades = [TrackerUpgrades.TodoLists] });
     }
 }
 

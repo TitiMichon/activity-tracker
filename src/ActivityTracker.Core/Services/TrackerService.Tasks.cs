@@ -9,20 +9,23 @@ public sealed partial class TrackerService
     public TaskItem? GetTask(Guid id) => _data.Tasks.FirstOrDefault(t => t.Id == id);
 
     /// <summary>Tasks on today's list (see <see cref="TodayTasks.For"/>).</summary>
-    public IReadOnlyList<TaskItem> TasksToday() => TodayTasks.For(_data.Tasks, Today);
+    public IReadOnlyList<TaskItem> TasksToday() => TodoItems(TodoList.TodayId);
 
     /// <summary>Open tasks not on today's list (see <see cref="Backlog.For"/>).</summary>
-    public IReadOnlyList<TaskItem> Backlog() => Services.Backlog.For(_data.Tasks, Today);
+    public IReadOnlyList<TaskItem> Backlog() => TodoItems(TodoList.BacklogId);
 
-    /// <summary>Adds a task. Without a planned day it goes to the backlog.</summary>
+    /// <summary>Adds an item at the end of a list (Backlog by default).</summary>
     /// <exception cref="ArgumentException">The title is empty or too long.</exception>
-    /// <exception cref="KeyNotFoundException">The activity does not exist.</exception>
-    public async Task<TaskItem> AddTaskAsync(string title, DateOnly? plannedDay = null, DateOnly? dueDate = null, Guid? activityId = null)
+    /// <exception cref="KeyNotFoundException">The activity or the list does not exist.</exception>
+    /// <exception cref="InvalidOperationException">The list is locked.</exception>
+    public async Task<TaskItem> AddTaskAsync(string title, Guid? listId = null, DateOnly? dueDate = null, Guid? activityId = null)
     {
+        var list = GetList(listId ?? TodoList.BacklogId) ?? throw new KeyNotFoundException($"List {listId} not found.");
+        RequireUnlocked(list);
         var task = new TaskItem
         {
             Title = TaskValidator.CleanTitle(title),
-            PlannedDay = plannedDay,
+            ListId = list.Id,
             DueDate = dueDate,
             ActivityId = activityId,
             CreatedAt = Now,
@@ -73,20 +76,15 @@ public sealed partial class TrackerService
     /// <exception cref="ArgumentException">The title is empty or too long.</exception>
     public async Task RenameTaskAsync(Guid id, string title)
     {
+        RequireUnlocked(RequireTask(id));
         RequireTask(id).Title = TaskValidator.CleanTitle(title);
         await PersistAsync();
     }
 
-    /// <summary>Plans the task for a day (it shows in Today then), or sends it back to the backlog with null.</summary>
-    public async Task PlanTaskAsync(Guid id, DateOnly? day)
-    {
-        RequireTask(id).PlannedDay = day;
-        await PersistAsync();
-    }
-
-    /// <summary>Sets or clears (null) the deadline.</summary>
+    /// <summary>Sets or clears (null) the date: the item shows in Today from that day until it is checked.</summary>
     public async Task SetTaskDueDateAsync(Guid id, DateOnly? dueDate)
     {
+        RequireUnlocked(RequireTask(id));
         RequireTask(id).DueDate = dueDate;
         await PersistAsync();
     }
@@ -98,6 +96,7 @@ public sealed partial class TrackerService
         var index = _data.Tasks.FindIndex(t => t.Id == id);
         if (index >= 0)
         {
+            RequireUnlocked(_data.Tasks[index]);
             _data.Tasks.RemoveAt(index);
             await PersistAsync();
         }
@@ -118,6 +117,11 @@ public sealed partial class TrackerService
             task.ActivityId = null; // the activity was deleted meanwhile
         }
 
+        if (GetList(task.ListId) is null)
+        {
+            task.ListId = TodoList.BacklogId; // its list was deleted meanwhile
+        }
+
         _data.Tasks.Insert(Math.Clamp(index, 0, _data.Tasks.Count), task);
         await PersistAsync();
     }
@@ -135,6 +139,7 @@ public sealed partial class TrackerService
     {
         var task = RequireTask(taskId);
         RequireActivityOrNone(activityId);
+        RequireUnlocked(task);
         if (task.ActivityId == activityId)
         {
             return;
@@ -164,6 +169,7 @@ public sealed partial class TrackerService
     public async Task<Subtask> AddSubtaskAsync(Guid taskId, string title)
     {
         var task = RequireTask(taskId);
+        RequireUnlocked(task);
         var subtask = new Subtask { Title = TaskValidator.CleanTitle(title, "A subtask") };
         if (task.Subtasks.Count >= TaskItem.MaxSubtasks)
         {
@@ -206,6 +212,7 @@ public sealed partial class TrackerService
     /// <exception cref="ArgumentException">The title is empty or too long.</exception>
     public async Task RenameSubtaskAsync(Guid taskId, Guid subtaskId, string title)
     {
+        RequireUnlocked(RequireTask(taskId));
         RequireSubtask(taskId, subtaskId).Subtask.Title = TaskValidator.CleanTitle(title, "A subtask");
         await PersistAsync();
     }
@@ -214,6 +221,7 @@ public sealed partial class TrackerService
     public async Task DeleteSubtaskAsync(Guid taskId, Guid subtaskId)
     {
         var (task, subtask) = RequireSubtask(taskId, subtaskId);
+        RequireUnlocked(task);
         task.Subtasks.Remove(subtask);
         if (SubtaskProgress.CompletesTask(task))
         {

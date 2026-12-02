@@ -21,13 +21,13 @@ public static class Roadmap
     }
 
     /// <summary>
-    /// When an open roadmap task is to be done: "today", "since Tue 10", "overdue, was due Fri 13", "due Fri 4 Dec",
-    /// "planned Mon 23 Nov"; null when done or not planned at all.
+    /// When an open roadmap task is to be done: "today" (in Today), "overdue, was due Fri 13", "due today", "due Fri 4 Dec";
+    /// null when done or neither in Today nor dated.
     /// </summary>
     public static string? Tag(TaskItem task, DateOnly today) =>
         task.IsDone ? null
-        : TodayTasks.TimingOf(task, today) == TaskTiming.Planned ? "today"
-        : TodayTasks.Tag(task, today) ?? Backlog.PlannedTag(task, today);
+        : TodayTasks.TimingOf(task, today) == TaskTiming.InToday && task.DueDate is null ? "today"
+        : TodayTasks.Tag(task, today);
 
     /// <summary>
     /// Moves <paramref name="task"/> by <paramref name="offset"/> places among the tasks of its roadmap, in

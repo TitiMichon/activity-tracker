@@ -85,6 +85,12 @@ public abstract class WebTestBase : BunitContext
 
     protected static T Sync<T>(Task<T> task) => task.GetAwaiter().GetResult();
 
+    /// <summary>A to-do list's page (#129): Today, Backlog or a list you made.</summary>
+    protected IRenderedComponent<ActivityTracker.UI.Pages.TodoListPage> RenderList(Guid listId) =>
+        Render<ActivityTracker.UI.Pages.TodoListPage>(p => p.Add(x => x.Key, ActivityTracker.UI.Pages.TodoListPage.KeyOf(listId)));
+
+    protected IRenderedComponent<ActivityTracker.UI.Pages.TodoListPage> RenderBacklog() => RenderList(TodoList.BacklogId);
+
     protected Activity AddTemplate(string key) => Add(ActivityTemplates.Create(key, Today.AddDays(-30)));
 
     protected static Activity Check(string name, Frequency frequency = Frequency.None) => new()

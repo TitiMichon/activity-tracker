@@ -34,9 +34,9 @@ public class RoadmapTests
     [Fact]
     public async Task The_roadmap_lists_the_linked_tasks_in_the_order_they_were_added()
     {
-        await _sut.AddTaskAsync("Learn to read notes", plannedDay: Monday, activityId: _music.Id);
+        await _sut.AddTaskAsync("Learn to read notes", TodoList.TodayId, activityId: _music.Id);
         await _sut.AddTaskAsync("Repair the car");
-        await _sut.AddTaskAsync("Learn a partition", plannedDay: Monday.AddDays(4), activityId: _music.Id);
+        await _sut.AddTaskAsync("Learn a partition", dueDate: Monday.AddDays(4), activityId: _music.Id);
 
         Assert.Equal(["Learn to read notes", "Learn a partition"], Titles());
         Assert.Equal(["Learn to read notes", "Learn a partition"], (await ReloadAsync()).Roadmap(_music.Id).Select(t => t.Title));
@@ -58,7 +58,7 @@ public class RoadmapTests
     [Fact]
     public async Task Ticking_a_roadmap_task_does_not_log_the_activity()
     {
-        var task = await _sut.AddTaskAsync("Learn a partition", plannedDay: Monday, activityId: _music.Id);
+        var task = await _sut.AddTaskAsync("Learn a partition", TodoList.TodayId, activityId: _music.Id);
 
         await _sut.SetTaskDoneAsync(task.Id, true);
 
@@ -153,7 +153,7 @@ public class RoadmapTests
     [Fact]
     public async Task Archiving_the_activity_keeps_its_roadmap()
     {
-        await _sut.AddTaskAsync("Read notes", plannedDay: Monday, activityId: _music.Id);
+        await _sut.AddTaskAsync("Read notes", TodoList.TodayId, activityId: _music.Id);
 
         await _sut.SetArchivedAsync(_music.Id, true);
 
@@ -164,16 +164,18 @@ public class RoadmapTests
     [Fact]
     public void Tags_say_when_each_open_step_is_to_be_done()
     {
-        TaskItem Task(DateOnly? planned = null, DateOnly? due = null, bool done = false) =>
-            new() { Title = "x", PlannedDay = planned, DueDate = due, DoneAt = done ? Monday.ToDateTime(TimeOnly.MinValue) : null };
+        TaskItem Task(bool inToday = false, DateOnly? due = null, bool done = false) => new()
+        {
+            Title = "x", ListId = inToday ? TodoList.TodayId : TodoList.BacklogId, DueDate = due,
+            DoneAt = done ? Monday.ToDateTime(TimeOnly.MinValue) : null,
+        };
 
-        Assert.Equal("today", Roadmap.Tag(Task(Monday), Monday));
-        Assert.Equal("planned Fri 20 Nov", Roadmap.Tag(Task(Monday.AddDays(4)), Monday));
-        Assert.Equal("since yesterday", Roadmap.Tag(Task(Monday.AddDays(-1)), Monday));
+        Assert.Equal("today", Roadmap.Tag(Task(inToday: true), Monday));
+        Assert.Equal("overdue, was due yesterday", Roadmap.Tag(Task(due: Monday.AddDays(-1)), Monday));
         Assert.Equal("due today", Roadmap.Tag(Task(due: Monday), Monday));
         Assert.Equal("due Fri 20 Nov", Roadmap.Tag(Task(due: Monday.AddDays(4)), Monday));
         Assert.Null(Roadmap.Tag(Task(), Monday));
-        Assert.Null(Roadmap.Tag(Task(Monday, done: true), Monday));
+        Assert.Null(Roadmap.Tag(Task(inToday: true, done: true), Monday));
     }
 
     [Fact]

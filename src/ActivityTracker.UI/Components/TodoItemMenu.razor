@@ -1,0 +1,106 @@
+@* The long-press menu of items in a list you made (#129), for one item or the selected ones: select several, link to an
+   activity (its icon shows next to the item), show in Today or Backlog too (the same item: checking it there checks it
+   here), and a date (the item shows in Today from that day). A locked list only offers to select several. *@
+@inherits TrackerComponentBase
+
+<div class="modal-backdrop" @onclick="CloseAsync"></div>
+<section class="modal card todo-menu" role="dialog" aria-modal="true" aria-labelledby="todo-menu-title" data-testid="todo-menu">
+    <div class="modal-head">
+        <h2 id="todo-menu-title">@(Items.Count == 1 ? Items[0].Title : $"{Items.Count} items")</h2>
+        <button type="button" class="icon-btn" aria-label="Close" data-testid="todo-menu-close" @onclick="CloseAsync"><NavIcon Name="close" /></button>
+    </div>
+
+    @if (!Selecting)
+    {
+        <button type="button" class="btn" data-testid="todo-menu-select" @onclick="OnSelectSeveral">Select several</button>
+    }
+
+    @if (!Locked)
+    {
+        <div class="todo-date">
+            <label for="todo-menu-activity">Activity</label>
+            <select id="todo-menu-activity" class="input" data-testid="todo-menu-activity" @onchange="OnActivityChangedAsync">
+                <option value="" selected="@(Same(t => t.ActivityId) is null)">None</option>
+                @foreach (var choice in Tracker.Activities.Where(a => (!a.Archived && !a.IsTracker) || Items.Any(t => t.ActivityId == a.Id)))
+                {
+                    <option value="@choice.Id" selected="@(Same(t => t.ActivityId) == choice.Id)">@choice.Icon @choice.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="todo-date">
+            <span class="label">Also in</span>
+            <div class="segmented" role="group" aria-label="Also in">
+                @foreach (var (view, text, key) in Views)
+                {
+                    var active = Items.All(t => t.ViewIn == view);
+                    <button type="button" class="@(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                            data-testid="todo-menu-view-@key" @onclick="() => Tracker.SetTasksViewAsync(Ids, view)">@text</button>
+                }
+            </div>
+        </div>
+
+        <div class="todo-date">
+            <label for="todo-menu-date">Date</label>
+            <input id="todo-menu-date" type="date" class="input" data-testid="todo-menu-date" value="@Same(t => t.DueDate)?.ToString("yyyy-MM-dd")"
+                   @onchange="OnDateInputAsync" />
+            <div class="chips">
+                @foreach (var (choice, text, slug) in QuickChoices)
+                {
+                    var day = TaskDates.Quick(choice, Tracker.Today, Tracker.FirstDayOfWeek);
+                    var active = Items.All(t => t.DueDate == day);
+                    <button type="button" class="chip @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")" data-testid="todo-menu-date-@slug"
+                            title="@day.ToString("dddd d MMMM")" @onclick="() => Tracker.SetTasksDueDateAsync(Ids, day)">@text</button>
+                }
+                @if (Items.Any(t => t.DueDate is not null))
+                {
+                    <button type="button" class="chip" data-testid="todo-menu-date-clear" @onclick="() => Tracker.SetTasksDueDateAsync(Ids, null)">None</button>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private static readonly (Guid? View, string Text, string Key)[] Views =
+    [
+        (null, "Only here", "none"),
+        (TodoList.TodayId, "Today", "today"),
+        (TodoList.BacklogId, "Backlog", "backlog"),
+    ];
+
+    private static readonly (QuickDay Choice, string Text, string Key)[] QuickChoices =
+    [
+        (QuickDay.Today, "Today", "today"),
+        (QuickDay.Tomorrow, "Tomorrow", "tomorrow"),
+        (QuickDay.NextWeek, "Next week", "next-week"),
+    ];
+
+    [Parameter, EditorRequired] public IReadOnlyList<TaskItem> Items { get; set; } = [];
+
+    /// <summary>The items' list is locked: only selecting is offered.</summary>
+    [Parameter] public bool Locked { get; set; }
+
+    /// <summary>Already selecting several items: "Select several" is not offered.</summary>
+    [Parameter] public bool Selecting { get; set; }
+
+    /// <summary>Starts selecting several items, from this one.</summary>
+    [Parameter] public EventCallback OnSelectSeveral { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private IEnumerable<Guid> Ids => Items.Select(t => t.Id).ToList();
+
+    /// <summary>The value every item has, or null when they differ.</summary>
+    private T? Same<T>(Func<TaskItem, T?> value) where T : struct =>
+        Items.Select(value).Distinct().Count() == 1 ? value(Items[0]) : null;
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task OnActivityChangedAsync(ChangeEventArgs e) =>
+        Tracker.LinkTasksAsync(Ids, Guid.TryParse(e.Value as string, out var id) ? id : null);
+
+    private Task OnDateInputAsync(ChangeEventArgs e) =>
+        Tracker.SetTasksDueDateAsync(Ids,
+            DateOnly.TryParseExact(e.Value as string, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null);
+}

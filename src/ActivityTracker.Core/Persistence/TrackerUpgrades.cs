@@ -19,6 +19,8 @@ public static class TrackerUpgrades
 
     public const string TrackerReminders = "tracker-reminders";
 
+    public const string TodoLists = "todo-lists";
+
     private static readonly (string Key, Action<TrackerData> Apply)[] All =
     [
         (MoodTracker, MoodTemplateToTracker),
@@ -26,6 +28,7 @@ public static class TrackerUpgrades
         (TodayIconAndName, IconAndNameOnToday),
         (TrackerTapAddsOne, TapAddsOne),
         (TrackerReminders, TrackerTimesToSettings),
+        (TodoLists, TasksToBacklog),
     ];
 
     public static IReadOnlyList<string> Keys { get; } = All.Select(u => u.Key).ToList();
@@ -174,4 +177,18 @@ public static class TrackerUpgrades
         && activity.Options.Count == OldMoodLevels.Count
         && activity.Options.All(o => o.Id is not null && OldMoodLevels.ContainsKey(o.Id))
         && activity.Options.Select(o => o.Id).Distinct().Count() == OldMoodLevels.Count;
+
+    /// <summary>
+    /// The to-do lists (#129): every task goes to Backlog (its default list), and the planned days go, since Today is
+    /// no longer a date. Due dates stay: they bring the task into Today on that day.
+    /// </summary>
+    private static void TasksToBacklog(TrackerData data)
+    {
+        foreach (var task in data.Tasks)
+        {
+            task.ListId = Models.TodoList.BacklogId;
+            task.ViewIn = null;
+            task.PlannedDay = null;
+        }
+    }
 }

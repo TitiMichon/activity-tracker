@@ -1002,3 +1002,54 @@ button.tw-sq:hover { box-shadow: inset 0 0 0 1.5px var(--text); }
 .restore-list li:first-child { border-top: none; }
 .restore-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
 .restore-text small { flex-basis: 100%; }
+
+/* ---------- To-do lists (#129) ---------- */
+.todo-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+.todo-card {
+    display: flex; flex-direction: column; gap: .45rem; min-height: 7.5rem; padding: .75rem; min-width: 0;
+    border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+    background: var(--lc, var(--surface)); color: var(--lt, var(--text)); text-decoration: none; font: inherit; text-align: left;
+}
+.todo-card.colored { border-color: transparent; }
+.todo-card-head { display: flex; align-items: baseline; gap: .35rem; min-width: 0; }
+.todo-card-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-card-count { font-size: .75rem; opacity: .7; font-variant-numeric: tabular-nums; }
+.todo-card-lock { font-size: .75rem; }
+.todo-card-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; }
+.todo-card-items li { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.todo-card-items li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-card-items li.done > span:last-child { text-decoration: line-through; opacity: .6; }
+.todo-dot { flex-shrink: 0; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .8; }
+.todo-card-items li.done .todo-dot { background: currentColor; opacity: .5; }
+.todo-card.new { align-items: center; justify-content: center; border-style: dashed; box-shadow: none; background: transparent; color: var(--muted); cursor: pointer; }
+.todo-card.new .nav-icon { width: 28px; height: 28px; }
+form.todo-card.new { align-items: stretch; cursor: default; }
+.todo-new-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; }
+.todo-new-actions .btn { min-height: 34px; padding: .3rem .75rem; }
+
+.todo-view { margin-top: .25rem; }
+.todo-view.colored { background: var(--lc); color: var(--lt); border-radius: var(--radius); padding: .5rem .75rem .75rem; }
+.todo-view.colored .todo-title, .todo-view.colored .icon-btn, .todo-view.colored .muted { color: var(--lt); }
+.todo-view.colored .todo { border-color: color-mix(in srgb, var(--lt) 20%, transparent); }
+.todo-view-head { display: flex; align-items: center; gap: .25rem; margin-bottom: .5rem; }
+.todo-view-head h1 { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: 1.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-view .todo-add { margin: .75rem 0 0; }
+.todo { transition: transform .2s; touch-action: pan-y; }
+.todo.swiping { transition: none; }
+.todo.from-list .todo-title > span:first-child { color: var(--lt, inherit); }
+.todo.from-list { box-shadow: inset 3px 0 0 var(--lc, transparent); padding-left: 3px; }
+.todo.selected { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: var(--radius-sm); }
+.todo-select-bar { display: flex; align-items: center; gap: .35rem; margin-bottom: .5rem; flex-wrap: wrap; }
+.todo-select-bar .btn { min-height: 34px; padding: .3rem .8rem; }
+
+.todo-settings, .todo-menu { display: flex; flex-direction: column; gap: .85rem; }
+.todo-settings .modal-head, .todo-menu .modal-head { margin-bottom: 0; }
+.todo-settings .modal-head h2, .todo-menu .modal-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-colors { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.todo-color { display: inline-flex; flex-direction: column; align-items: center; gap: .2rem; font-size: .8rem; color: var(--muted); }
+.todo-settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.todo-midnight { display: flex; flex-direction: column; gap: .4rem; font-size: .9rem; }
+.todo-midnight .segmented.wide { margin-bottom: 0; }
+.todo-date .label { font-size: .85rem; color: var(--muted); }
+.todo-menu .todo-date { grid-template-columns: 4.5rem minmax(0, 1fr); }
+.todo-menu .segmented button { padding-left: .6rem; padding-right: .6rem; }

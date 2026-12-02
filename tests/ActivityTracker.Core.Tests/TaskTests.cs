@@ -65,7 +65,7 @@ public class TaskServiceTests
         var music = Check("Music");
         await _sut.SaveActivityAsync(music);
 
-        var linked = await _sut.AddTaskAsync("Learn to read notes", plannedDay: Monday, activityId: music.Id);
+        var linked = await _sut.AddTaskAsync("Learn to read notes", TodoList.TodayId, activityId: music.Id);
 
         Assert.Equal(music.Id, linked.ActivityId);
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.AddTaskAsync("Orphan", activityId: Guid.NewGuid()));
@@ -101,23 +101,19 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public async Task Plan_due_date_and_rename()
+    public async Task Date_and_rename()
     {
         await _sut.EnsureLoadedAsync();
         var task = await _sut.AddTaskAsync("Groceries");
 
-        await _sut.PlanTaskAsync(task.Id, Monday);
         await _sut.SetTaskDueDateAsync(task.Id, Monday.AddDays(1));
         await _sut.RenameTaskAsync(task.Id, " Big groceries ");
 
         var saved = Assert.Single((await ReloadAsync()).Tasks);
-        Assert.Equal(Monday, saved.PlannedDay);
         Assert.Equal(Monday.AddDays(1), saved.DueDate);
         Assert.Equal("Big groceries", saved.Title);
 
-        await _sut.PlanTaskAsync(task.Id, null);
         await _sut.SetTaskDueDateAsync(task.Id, null);
-        Assert.Null(_sut.GetTask(task.Id)!.PlannedDay);
         Assert.Null(_sut.GetTask(task.Id)!.DueDate);
     }
 
@@ -126,7 +122,7 @@ public class TaskServiceTests
     {
         await _sut.EnsureLoadedAsync();
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.SetTaskDoneAsync(Guid.NewGuid(), true));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.PlanTaskAsync(Guid.NewGuid(), Monday));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.SetTaskDueDateAsync(Guid.NewGuid(), Monday));
     }
 
     [Fact]
@@ -246,23 +242,25 @@ public class TrackerMigrationTests
     }
 
     [Fact]
-    public void Tasks_round_trip_with_their_dates_and_subtasks()
+    public void Tasks_round_trip_with_their_list_date_and_subtasks()
     {
         var task = new TaskItem
         {
             Title = "Cleanup",
-            PlannedDay = Monday,
+            ListId = Guid.NewGuid(),
+            ViewIn = TodoList.TodayId,
             DueDate = Monday.AddDays(2),
             ActivityId = Guid.NewGuid(),
             CreatedAt = new DateTime(2026, 11, 15, 20, 0, 0),
             Subtasks = [new Subtask { Title = "Windows", Done = true }],
         };
 
-        var json = TrackerJson.Serialize(new TrackerData { Tasks = [task] });
+        var json = TrackerJson.Serialize(new TrackerData { Tasks = [task], Upgrades = [.. TrackerUpgrades.Keys] });
         var back = Assert.Single(TrackerJson.Deserialize(json).Tasks);
 
-        Assert.Contains("\"plannedDay\":\"2026-11-16\"", json);
-        Assert.Equal(task.PlannedDay, back.PlannedDay);
+        Assert.DoesNotContain("plannedDay", json);
+        Assert.Equal(task.ListId, back.ListId);
+        Assert.Equal(TodoList.TodayId, back.ViewIn);
         Assert.Equal(task.DueDate, back.DueDate);
         Assert.Equal(task.ActivityId, back.ActivityId);
         Assert.Equal(task.CreatedAt, back.CreatedAt);

@@ -8,7 +8,7 @@ public class SubtaskViewTests : WebTestBase
 {
     private TaskItem Cleanup(params string[] steps)
     {
-        var task = Sync(Tracker.AddTaskAsync("Cleanup", plannedDay: Today));
+        var task = Sync(Tracker.AddTaskAsync("Cleanup", TodoList.TodayId));
         foreach (var step in steps)
         {
             Sync(Tracker.AddSubtaskAsync(task.Id, step));
@@ -157,10 +157,10 @@ public class SubtaskViewTests : WebTestBase
         var task = Sync(Tracker.AddTaskAsync("Groceries"));
         Sync(Tracker.AddSubtaskAsync(task.Id, "Milk"));
 
-        var cut = Render<BacklogList>();
+        var cut = RenderBacklog();
 
-        Assert.Equal("0/1", cut.Find("[data-testid=backlog-task] [data-testid=subtask-progress]").TextContent);
-        cut.Find("[data-testid=backlog-task] .todo-title").Click();
+        Assert.Equal("0/1", cut.Find("[data-testid=list-item] [data-testid=subtask-progress]").TextContent);
+        cut.Find("[data-testid=list-item] .todo-title").Click();
         Assert.Single(cut.FindAll("[data-testid=subtask]"));
     }
 }

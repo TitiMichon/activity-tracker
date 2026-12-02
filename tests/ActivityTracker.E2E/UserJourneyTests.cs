@@ -303,40 +303,60 @@ public class UserJourneyTests(AppFixture app)
     }
 
     [E2EFact]
-public async Task Backlog_task_is_planned_sent_back_and_brought_back_by_its_due_date()
+    public async Task Todo_lists_backlog_swipe_and_a_list_item_shown_in_today()
     {
         var page = await app.NewPageAsync();
 
-        // The backlog is in the Todo tab (#128); Today only lists the day's tasks.
-        await Expect(page.GetByTestId("backlog")).ToHaveCountAsync(0);
+        // The Todo tab (#129): Today and Backlog first, as cards.
         await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
-        var input = page.GetByTestId("backlog-add-input");
+        await Expect(page.GetByTestId("todo-card")).ToHaveCountAsync(2);
+        await page.Locator("[data-testid=todo-card][data-list=backlog]").ClickAsync();
+        await Expect(page.GetByTestId("todo-view-name")).ToHaveTextAsync("Backlog");
+        var input = page.GetByTestId("todo-add-input");
         await input.FillAsync("Repair the car");
         await input.PressAsync("Enter");
-        await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(1);
-        await Expect(page.GetByTestId("todo-task")).ToHaveCountAsync(0);
+        await Expect(page.GetByTestId("list-item")).ToHaveCountAsync(1);
 
-        await page.GetByTestId("backlog-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
-        await page.GetByTestId("task-planned-today").ClickAsync();
-        await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(0);
-        await Expect(page.GetByTestId("todo-task")).ToContainTextAsync("Repair the car");
+        // A side swipe sends it to Today.
+        var row = page.GetByTestId("list-item").First;
+        var box = (await row.BoundingBoxAsync())!;
+        await page.Mouse.MoveAsync(box.X + 40, box.Y + box.Height / 2);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(box.X + 90, box.Y + box.Height / 2, new() { Steps = 4 });
+        await page.Mouse.MoveAsync(box.X + 220, box.Y + box.Height / 2, new() { Steps = 6 });
+        await page.Mouse.UpAsync();
+        await Expect(page.GetByTestId("list-item")).ToHaveCountAsync(0);
+        await page.GetByTestId("todo-view-prev").ClickAsync();
+        await Expect(page.GetByTestId("todo-view-name")).ToHaveTextAsync("Today");
+        await Expect(page.GetByTestId("list-item")).ToContainTextAsync("Repair the car");
+
+        // A list of my own, with an item also shown in Today: checking it there checks it in the list.
+        await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
+        await page.GetByTestId("todo-new").ClickAsync();
+        await page.GetByTestId("todo-new-name").FillAsync("Holiday");
+        await page.GetByTestId("todo-new-name").PressAsync("Enter");
+        await Expect(page.GetByTestId("todo-view-name")).ToHaveTextAsync("Holiday");
+        await page.GetByTestId("todo-add-input").FillAsync("Passport");
+        await page.GetByTestId("todo-add-input").PressAsync("Enter");
+        await page.GetByTestId("list-item").ClickAsync(new() { Button = MouseButton.Right }); // a long press on a phone
+        await page.GetByTestId("todo-menu-view-today").ClickAsync();
+        await page.GetByTestId("todo-menu-close").ClickAsync();
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
-        await Expect(page.GetByTestId("day-task")).ToContainTextAsync("Repair the car");
-        await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
-        await page.GetByTestId("task-planned-clear").ClickAsync();
-        await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(0);
-
-        // A deadline today brings it back to today's tasks without planning it, flagged "due today".
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Passport" }).CheckAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
-        await page.GetByTestId("backlog-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
-        await page.GetByTestId("task-due-today").ClickAsync();
-        await Expect(page.GetByTestId("todo-task")).ToHaveClassAsync(new Regex("due-today"));
-        await Expect(page.GetByTestId("todo-task").GetByTestId("task-tag")).ToHaveTextAsync("due today");
-        await page.GetByTestId("todo-task").GetByRole(AriaRole.Button, new() { Name = "Repair the car" }).ClickAsync();
-        await page.GetByTestId("task-due-clear").ClickAsync();
-        await Expect(page.GetByTestId("backlog-task")).ToHaveCountAsync(1);
+        await Expect(page.Locator("[data-testid=todo-card]", new() { HasText = "Holiday" }).GetByTestId("todo-card-count")).ToHaveTextAsync("1/1");
+
+        // Locked: still checkable, nothing to add.
+        await page.Locator("[data-testid=todo-card]", new() { HasText = "Holiday" }).ClickAsync();
+        await page.GetByTestId("todo-settings-open").ClickAsync();
+        await page.GetByTestId("todo-lock").CheckAsync();
+        await page.GetByTestId("todo-settings-close").ClickAsync();
+        await Expect(page.GetByTestId("todo-add-input")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Passport" }).UncheckAsync();
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Passport" })).Not.ToBeCheckedAsync();
     }
+
     [E2EFact]
     public async Task Tracker_is_added_from_today_tapped_and_corrected_with_the_menu()
     {
