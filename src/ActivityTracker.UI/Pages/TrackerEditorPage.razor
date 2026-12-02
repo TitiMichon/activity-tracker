@@ -214,7 +214,10 @@
 
     [Parameter] public Guid? Id { get; set; }
 
-    /// <summary>"?from=today" when opened from the tracker row: saving, cancelling or deleting goes back there.</summary>
+    /// <summary>
+    /// "?from=today" when opened from the tracker row, "?from=blocks" from the Track tab's blocks: saving, cancelling or
+    /// deleting goes back there (the Track tab opens on its week view otherwise).
+    /// </summary>
     [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
 
     /// <summary>The value of "+ New group…" in the group picker.</summary>
@@ -225,7 +228,7 @@
 
     private string GroupChoice => _creatingGroup ? NewGroupValue : _model?.GroupId is { } id && Tracker.GetGroup(id) is not null ? id.ToString() : "";
 
-    private string Back => From == "today" ? "" : "track";
+    private string Back => From switch { "today" => "", "blocks" => "track?view=blocks", _ => "track" };
 
     private bool IsNew => Id is null;
 

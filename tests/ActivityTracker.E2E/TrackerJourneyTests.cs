@@ -33,11 +33,11 @@ public class TrackerJourneyTests(AppFixture app)
     [E2EFact]
     public async Task An_inactive_tracker_leaves_today_and_is_faded_at_the_end_of_track()
     {
-        var page = await app.NewPageAsync("track");
+        var page = await app.NewPageAsync("track?view=blocks");
         await page.SetViewportSizeAsync(320, 780);
 
         await LongPressAsync(page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }));
-        await Expect(page).ToHaveURLAsync(new Regex("/track/[0-9a-f-]{36}$"));
+        await Expect(page).ToHaveURLAsync(new Regex(@"/track/[0-9a-f-]{36}\?from=blocks$"));
         var moodUrl = page.Url;
         await AssertFitsAsync(page);
         await page.GetByTestId("tracker-advanced").Locator("summary").ClickAsync();
@@ -45,7 +45,7 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-active").UncheckAsync();
         await page.GetByTestId("tracker-save").ClickAsync();
 
-        await Expect(page).ToHaveURLAsync(new Regex("/track$"));
+        await Expect(page).ToHaveURLAsync(new Regex(@"/track\?view=blocks$")); // back to the blocks
         await Expect(page.GetByTestId("tracker-block-inactive")).ToContainTextAsync("Mood");
         await Expect(page.GetByTestId("tracker-block-inactive")).ToHaveClassAsync(new Regex(@"\binactive\b"));
         await Expect(page.GetByTestId("tracker-block")).ToHaveCountAsync(0);
@@ -99,7 +99,7 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Replace the levels?" }).ClickAsync();
         await Expect(page.GetByTestId("tracker-level")).ToHaveCountAsync(5);
         await page.GetByTestId("tracker-save").ClickAsync();
-        await Expect(page.GetByTestId("tracker-blocks")).ToContainTextAsync("Energy");
+        await Expect(page.GetByTestId("tracker-week")).ToContainTextAsync("Energy");
     }
 
     [E2EFact]
@@ -115,6 +115,7 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-goal").FillAsync("2");
         await page.GetByTestId("tracker-save").ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/track$"));
+        await page.GetByTestId("track-view-blocks").ClickAsync();
         await UseWideFontAsync(page);
 
         var water = page.GetByTestId("tracker-block").Filter(new() { HasText = "Water" });
@@ -132,13 +133,13 @@ public class TrackerJourneyTests(AppFixture app)
     [E2EFact]
     public async Task The_week_view_shows_each_tracker_day_and_fits_a_small_phone()
     {
-        var page = await app.NewPageAsync("track");
+        var page = await app.NewPageAsync("track?view=blocks");
         await page.SetViewportSizeAsync(320, 780);
         await UseWideFontAsync(page);
-        await page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }).GetByTestId("tracker-block-plus").ClickAsync();
+        await page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }).GetByTestId("tracker-block-right").ClickAsync();
 
         await page.GetByTestId("track-view-week").ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex(@"/track\?view=week$"));
+        await Expect(page).ToHaveURLAsync(new Regex("/track$"));
 
         var mood = page.GetByTestId("tracker-week-row").Filter(new() { HasText = "Mood" });
         await Expect(mood.GetByTestId("tracker-week-day")).ToHaveCountAsync(7);
@@ -156,10 +157,10 @@ public class TrackerJourneyTests(AppFixture app)
     [E2EFact]
     public async Task The_stats_view_shows_a_heatmap_and_stats_and_fits_a_small_phone()
     {
-        var page = await app.NewPageAsync("track");
+        var page = await app.NewPageAsync("track?view=blocks");
         await page.SetViewportSizeAsync(320, 780);
         await UseWideFontAsync(page);
-        await page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }).GetByTestId("tracker-block-plus").ClickAsync();
+        await page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }).GetByTestId("tracker-block-right").ClickAsync();
 
         await page.GetByTestId("track-view-stats").ClickAsync();
         await Expect(page.GetByTestId("tracker-stats-month").Locator(".hm-cell.today")).ToHaveAttributeAsync("data-level", "4");
@@ -174,5 +175,121 @@ public class TrackerJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-stats-mode-year").ClickAsync();
         await Expect(page.GetByTestId("heatmap")).ToBeVisibleAsync();
         await AssertFitsAsync(page);
+    }
+
+    /// <summary>A real finger (Chromium's touch input), as in the Android WebView.</summary>
+    private static async Task<ICDPSession> TouchAsync(IPage page)
+    {
+        var cdp = await page.Context.NewCDPSessionAsync(page);
+        await cdp.SendAsync("Emulation.setTouchEmulationEnabled", new() { ["enabled"] = true, ["maxTouchPoints"] = 1 });
+        return cdp;
+    }
+
+    /// <summary>A finger pressed at (x1, y1), moved to (x2, y2) in a few steps, then lifted.</summary>
+    private static async Task FingerAsync(ICDPSession cdp, float x1, float y1, float x2, float y2, int steps = 8)
+    {
+        Task Touch(string type, float x, float y) => cdp.SendAsync("Input.dispatchTouchEvent", new()
+        {
+            ["type"] = type,
+            ["touchPoints"] = type == "touchEnd" ? Array.Empty<object>() : new object[] { new Dictionary<string, object> { ["x"] = x, ["y"] = y } },
+        });
+
+        await Touch("touchStart", x1, y1);
+        for (var i = 1; i <= steps; i++)
+        {
+            await Touch("touchMove", x1 + ((x2 - x1) * i / steps), y1 + ((y2 - y1) * i / steps));
+        }
+
+        await Touch("touchEnd", x2, y2);
+    }
+
+    /// <summary>Waits for the view to finish sliding in (it comes from the side for a moment).</summary>
+    private static Task SlidAsync(IPage page) => page.WaitForFunctionAsync("() => document.getAnimations().length === 0");
+
+    [E2EFact]
+    public async Task Track_opens_on_the_week_and_a_swipe_moves_to_the_list_or_the_stats()
+    {
+        var page = await app.NewPageAsync("track");
+        await page.SetViewportSizeAsync(320, 780);
+        await UseWideFontAsync(page);
+        await Expect(page.GetByTestId("tracker-week")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("track-view-week")).ToHaveAttributeAsync("aria-pressed", "true");
+        await AssertFitsAsync(page);
+
+        // A finger to the left: the stats; to the right twice: the week, then the list; nothing beyond.
+        var cdp = await TouchAsync(page);
+        await FingerAsync(cdp, 260, 400, 60, 410);
+        await Expect(page.GetByTestId("tracker-stats")).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(@"/track\?view=stats$"));
+        await SlidAsync(page);
+        await AssertFitsAsync(page);
+        await FingerAsync(cdp, 60, 400, 260, 400);
+        await Expect(page.GetByTestId("tracker-week")).ToBeVisibleAsync();
+        await FingerAsync(cdp, 60, 400, 260, 400);
+        await Expect(page.GetByTestId("tracker-blocks")).ToBeVisibleAsync();
+        await FingerAsync(cdp, 60, 400, 260, 400);
+        await Expect(page).ToHaveURLAsync(new Regex(@"/track\?view=blocks$"));
+        await SlidAsync(page);
+        await AssertFitsAsync(page);
+
+        // A mostly vertical move is a scroll, not a swipe.
+        await FingerAsync(cdp, 200, 500, 120, 300);
+        await Expect(page.GetByTestId("tracker-blocks")).ToBeVisibleAsync();
+
+        // A mouse drag swipes too.
+        await page.Mouse.MoveAsync(280, 600);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(40, 605, new() { Steps = 8 });
+        await page.Mouse.UpAsync();
+        await Expect(page.GetByTestId("tracker-week")).ToBeVisibleAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/track$"));
+    }
+
+    [E2EFact]
+    public async Task Trackers_are_reordered_by_dragging_their_grip_and_today_follows()
+    {
+        var page = await app.NewPageAsync("track?view=blocks");
+        await page.SetViewportSizeAsync(320, 780);
+        foreach (var name in new[] { "Water", "Vitamins" })
+        {
+            await page.GetByTestId("tracker-block-add").ClickAsync();
+            await page.GetByTestId("tracker-name").FillAsync(name);
+            await page.GetByTestId("tracker-save").ClickAsync();
+            await Expect(page.GetByTestId("tracker-blocks")).ToContainTextAsync(name);
+        }
+
+        await UseWideFontAsync(page);
+        var names = page.GetByTestId("tracker-block").Locator(".tb-name");
+        await Expect(names).ToHaveTextAsync(["Mood", "Water", "Vitamins"]);
+        await AssertFitsAsync(page);
+
+        // The mouse drags Vitamins by its grip above Mood.
+        var grips = page.GetByTestId("tracker-block-grip");
+        var from = (await grips.Nth(2).BoundingBoxAsync())!;
+        var to = (await grips.Nth(0).BoundingBoxAsync())!;
+        var x = from.X + (from.Width / 2);
+        await page.Mouse.MoveAsync(x, from.Y + (from.Height / 2));
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(x, to.Y + 2, new() { Steps = 10 });
+        await page.Mouse.UpAsync();
+        await Expect(names).ToHaveTextAsync(["Vitamins", "Mood", "Water"]);
+        await Expect(page.GetByTestId("tracker-block").First).Not.ToHaveAttributeAsync("style", new Regex("transform"));
+
+        // A finger drags it back to the bottom: no scroll, no editor, no swipe.
+        from = (await grips.Nth(0).BoundingBoxAsync())!;
+        to = (await grips.Nth(2).BoundingBoxAsync())!;
+        var cdp = await TouchAsync(page);
+        await FingerAsync(cdp, x, from.Y + (from.Height / 2), x, to.Y + to.Height - 2, steps: 12);
+        await Expect(names).ToHaveTextAsync(["Mood", "Water", "Vitamins"]);
+        await Expect(page).ToHaveURLAsync(new Regex(@"/track\?view=blocks$"));
+        await AssertFitsAsync(page);
+
+        // Saved, and the order of Today.
+        await page.ReloadAsync();
+        await Expect(names).ToHaveTextAsync(["Mood", "Water", "Vitamins"]);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await Expect(page.GetByTestId("tracker")).ToHaveCountAsync(3);
+        await Expect(page.GetByTestId("tracker").Nth(1)).ToContainTextAsync("Water");
+        await Expect(page.GetByTestId("tracker").Nth(2)).ToContainTextAsync("Vitamins");
     }
 }

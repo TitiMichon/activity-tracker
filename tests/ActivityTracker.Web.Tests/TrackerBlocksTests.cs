@@ -87,7 +87,7 @@ public class TrackerBlocksTests : WebTestBase
         var mood = AddTracker(ActivityTemplates.Create("mood", Today));
         var cut = Render<TrackerBlocks>();
 
-        cut.Find("[data-testid=tracker-block-plus]").Click();
+        cut.Find("[data-testid=tracker-block-right]").Click();
         Assert.Contains($"--c:{mood.Options[0].Color}", cut.Find("[data-testid=tracker-block]").GetAttribute("style"));
 
         mood.UseScaleColors = false;
@@ -115,7 +115,7 @@ public class TrackerBlocksTests : WebTestBase
 
         cut.Find("[data-testid=tracker-block]").ContextMenu();
 
-        Assert.Equal(Nav.BaseUri + $"track/{water.Id}", Nav.Uri);
+        Assert.Equal(Nav.BaseUri + $"track/{water.Id}?from=blocks", Nav.Uri);
     }
 
     [Fact]
@@ -128,7 +128,74 @@ public class TrackerBlocksTests : WebTestBase
 
         var blocks = cut.FindAll(".tracker-blocks > .tb").Select(b => b.GetAttribute("data-testid")).ToList();
         Assert.Equal(["tracker-block", "tracker-block-add", "tracker-block-inactive"], blocks);
-        Assert.Equal($"track/{old.Id}", cut.Find("[data-testid=tracker-block-inactive]").GetAttribute("href"));
+        Assert.Equal($"track/{old.Id}?from=blocks", cut.Find("[data-testid=tracker-block-inactive]").GetAttribute("href"));
         Assert.Empty(cut.Find("[data-testid=tracker-block-inactive]").QuerySelectorAll("button"));
+    }
+
+    [Fact]
+    public void A_scale_block_changes_its_level_with_the_left_and_right_arrows()
+    {
+        var mood = AddTracker(ActivityTemplates.Create("mood", Today));
+        var cut = Render<TrackerBlocks>();
+        Assert.Empty(cut.FindAll("[data-testid=tracker-block-plus]"));
+        Assert.True(cut.Find("[data-testid=tracker-block-left]").HasAttribute("disabled"));
+
+        cut.Find("[data-testid=tracker-block-right]").Click();
+        cut.Find("[data-testid=tracker-block-right]").Click();
+        Assert.Equal("Mood: level 2", cut.Find("[data-testid=tracker-block-value]").GetAttribute("aria-label"));
+        cut.Find("[data-testid=tracker-block-left]").Click();
+        Assert.Equal("Mood: level 1", cut.Find("[data-testid=tracker-block-value]").GetAttribute("aria-label"));
+
+        for (var i = 1; i < mood.Options.Count; i++)
+        {
+            cut.Find("[data-testid=tracker-block-right]").Click();
+        }
+
+        Assert.True(cut.Find("[data-testid=tracker-block-right]").HasAttribute("disabled")); // the last level
+        Assert.Single(Tracker.EntriesOn(Today)); // one level a day
+    }
+
+    [Fact]
+    public async Task Each_active_block_has_a_grip_to_reorder_it_and_the_order_shows_on_today()
+    {
+        Water();
+        AddTracker(Check("Vitamins"));
+        var old = AddTracker(Check("Old"));
+        Sync(Tracker.SetTrackerActiveAsync(old.Id, false));
+        var cut = Render<TrackerBlocks>();
+        Assert.Equal(2, cut.FindAll("[data-testid=tracker-block-grip]").Count);
+        Assert.Equal("Move Water", cut.Find("[data-testid=tracker-block-grip]").GetAttribute("aria-label"));
+        Assert.Empty(cut.Find("[data-testid=tracker-block-inactive]").QuerySelectorAll(".tb-grip"));
+
+        // A drop (from app.js) moves the first block to the second place.
+        await cut.InvokeAsync(() => cut.Instance.MoveTracker(0, 1));
+
+        cut.WaitForAssertion(() => Assert.Equal(["Vitamins", "Water"], cut.FindAll("[data-testid=tracker-block] .tb-name").Select(n => n.TextContent)));
+        Assert.Equal(["Vitamins", "Water"], Render<TrackerRow>().FindAll("[data-testid=tracker]").Select(t => t.TextContent.Contains("Water") ? "Water" : "Vitamins"));
+    }
+
+    [Fact]
+    public void The_arrow_keys_on_a_grip_move_its_block()
+    {
+        Water();
+        AddTracker(Check("Vitamins"));
+        var cut = Render<TrackerBlocks>();
+
+        cut.FindAll("[data-testid=tracker-block-grip]")[1].KeyDown("ArrowUp");
+        cut.WaitForAssertion(() => Assert.Equal(["Vitamins", "Water"], Tracker.Trackers().Select(t => t.Name)));
+
+        cut.FindAll("[data-testid=tracker-block-grip]")[0].KeyDown("ArrowUp"); // already first
+        cut.FindAll("[data-testid=tracker-block-grip]")[0].KeyDown("ArrowDown");
+        cut.WaitForAssertion(() => Assert.Equal(["Water", "Vitamins"], Tracker.Trackers().Select(t => t.Name)));
+    }
+
+    [Fact]
+    public void The_drag_and_drop_is_set_up_on_the_list()
+    {
+        Water();
+        var cut = Render<TrackerBlocks>();
+
+        var call = Assert.Single(JSInterop.Invocations, i => i.Identifier == "tracker.trackSort");
+        Assert.Equal(2, call.Arguments.Count);
     }
 }

@@ -47,6 +47,27 @@ public sealed partial class TrackerService
     public CalendarMark? CalendarTintOn(DateOnly date) =>
         CalendarBackgroundTracker() is { } tracker ? CalendarTrackers.Mark(tracker, TrackerValueOn(tracker, date)) : null;
 
+    /// <summary>
+    /// Moves an active tracker to the position <paramref name="to"/> among the active trackers (drag and drop in the Track
+    /// tab, #111). The new order shows on Today too.
+    /// </summary>
+    public async Task MoveTrackerAsync(Guid id, int to)
+    {
+        var ordered = Activities;
+        var reordered = TrackerOrder.Reorder(ordered, id, to);
+        if (reordered.SequenceEqual(ordered))
+        {
+            return; // dropped where it was
+        }
+
+        for (var i = 0; i < reordered.Count; i++)
+        {
+            reordered[i].SortOrder = i;
+        }
+
+        await PersistAsync();
+    }
+
     /// <summary>Turns a tracker on (back on Today) or off (inactive: off Today, faded at the end of the Track tab).</summary>
     public Task SetTrackerActiveAsync(Guid id, bool active) => SetArchivedAsync(id, !active);
 
