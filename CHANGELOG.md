@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-03
+
 ### Fixed
 
 - **Crash when picking a list color**: dragging the color wheel in a list's settings could close the app. The color is now saved once, when the wheel closes, so it also takes one place in the change history instead of filling it (#138).
