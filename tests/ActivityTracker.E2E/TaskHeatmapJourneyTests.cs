@@ -18,8 +18,8 @@ public class TaskHeatmapJourneyTests(AppFixture app)
         await page.GetByTestId("day-task").Filter(new() { HasText = "Repair the car" }).Locator(".todo-check").CheckAsync();
         await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
+        await page.GetByTestId("activities-view-stats").ClickAsync();
         await page.GetByTestId("tasks-chip").ClickAsync();
 
         var panel = page.GetByTestId("task-heatmap-panel");
@@ -30,6 +30,7 @@ public class TaskHeatmapJourneyTests(AppFixture app)
         Assert.False(overflows);
 
         await page.ReloadAsync();
+        await page.GetByTestId("heatmap-settings").ClickAsync();
         await page.GetByRole(AriaRole.Group, new() { Name = "Grid" }).GetByRole(AriaRole.Button, new() { Name = "Hours" }).ClickAsync();
         var hours = page.GetByTestId("task-week-hour-panel");
         await Expect(hours.GetByTestId("stat-timed-entries")).ToHaveTextAsync("1");

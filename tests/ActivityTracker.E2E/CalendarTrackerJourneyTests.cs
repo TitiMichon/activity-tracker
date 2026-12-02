@@ -44,10 +44,9 @@ public class CalendarTrackerJourneyTests(AppFixture app)
     [E2EFact]
     public async Task Month_tap_and_long_press_week_tap_and_the_day_panel()
     {
-        var page = await app.NewPageAsync("activities");
+        var page = await app.NewPageAsync();
         await page.SetViewportSizeAsync(320, 780);
-        await page.GetByTestId("template-sport").ClickAsync();
-        await Expect(page.GetByTestId("activity-name")).ToHaveValueAsync("Sport");
+        await ActivityPages.AddAsync(page, app.BaseUrl, "Sport");
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Day", Exact = true })).ToHaveCountAsync(0);

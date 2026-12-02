@@ -5,7 +5,7 @@ namespace ActivityTracker.E2E;
 
 /// <summary>
 /// Activity groups (#43) on a phone: a group created from the activity editor, the Activities list folded by group
-/// (kept after a reload), and the calendar filter and heatmap chip of the group.
+/// (kept after a reload), and the calendar filter and the Activities stats' chip of the group.
 /// </summary>
 [Collection(E2ECollection.Name)]
 public class ActivityGroupJourneyTests(AppFixture app)
@@ -30,7 +30,7 @@ public class ActivityGroupJourneyTests(AppFixture app)
         }
 
         await page.GetByTestId("activity-save").ClickAsync();
-        await Expect(page.Locator(".activity-info").Filter(new() { HasText = name })).ToBeVisibleAsync();
+        await Expect(ActivityPages.Row(page, name)).ToBeVisibleAsync();
     }
 
     private static async Task AssertFitsAsync(IPage page)
@@ -55,18 +55,21 @@ public class ActivityGroupJourneyTests(AppFixture app)
         await AddActivityAsync(page, "Swimming in the lake", group: "Health");
         await AddActivityAsync(page, "Guitar");
 
+        // The list (#119): a light header above each group's blocks.
+        await page.GetByTestId("activities-view-list").ClickAsync();
         var heads = page.GetByTestId("group-head");
         await Expect(heads.Locator(".group-name")).ToHaveTextAsync(["Health", "No group"]);
-        await Expect(heads.First.GetByTestId("group-summary")).ToContainTextAsync("2 activities");
+        await Expect(page.GetByTestId("activity-section").First.GetByTestId("activity-block")).ToHaveCountAsync(2);
         await Expect(page.GetByTestId("group-item")).ToContainTextAsync("Health");
         await AssertFitsAsync(page);
 
         await heads.First.ClickAsync();
-        await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Run" })).ToHaveCountAsync(0);
+        var blocks = page.GetByTestId("activity-block");
+        await Expect(blocks.Filter(new() { HasText = "Run" })).ToHaveCountAsync(0);
         await page.ReloadAsync();
         await Expect(page.GetByTestId("group-head").First).ToHaveAttributeAsync("aria-expanded", "false");
-        await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Guitar" })).ToBeVisibleAsync();
-        await Expect(page.Locator(".activity-info").Filter(new() { HasText = "Run" })).ToHaveCountAsync(0);
+        await Expect(blocks.Filter(new() { HasText = "Guitar" })).ToBeVisibleAsync();
+        await Expect(blocks.Filter(new() { HasText = "Run" })).ToHaveCountAsync(0);
 
         // Logged from today's day panel (#115), then filtered in the week.
         await page.GotoAsync(app.BaseUrl + "calendar?view=week");
@@ -83,7 +86,9 @@ public class ActivityGroupJourneyTests(AppFixture app)
         await Expect(today).ToContainTextAsync("Run");
         await AssertFitsAsync(page);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Heatmap" }).ClickAsync();
+        // The heatmap is in the Activities tab's stats (#119).
+        await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
+        await page.GetByTestId("activities-view-stats").ClickAsync();
         await page.GetByTestId("group-chip").ClickAsync();
         var panel = page.GetByTestId("heatmap-panel");
         await Expect(panel.Locator("h2")).ToHaveTextAsync("Health");
