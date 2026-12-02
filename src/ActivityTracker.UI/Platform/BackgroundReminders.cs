@@ -40,11 +40,17 @@ public sealed class BackgroundReminders(IKeyValueStorage storage, TimeProvider t
             .Select(a => new ReminderNotification(a.Id, "Reminder", ReminderCalculator.Message(a, data.Entries, today)))
             .ToList();
 
+        var trackers = ReminderCalculator.PendingTrackers(data.Activities, data.Entries, data.Settings.TrackerReminders, now);
+        if (trackers.Count > 0 && notified.Add(ReminderCalculator.TrackersId))
+        {
+            due.Add(new ReminderNotification(ReminderCalculator.TrackersId, "Reminder", ReminderCalculator.TrackerMessage(trackers)));
+        }
+
         if (due.Count > 0)
         {
             await storage.SetAsync(NotifiedKey, ReminderLog.Format(today, notified));
         }
 
-        return new(due, ReminderCalculator.Next(data.Activities, data.Entries, now));
+        return new(due, ReminderCalculator.Next(data.Activities, data.Entries, now, data.Settings.TrackerReminders));
     }
 }
