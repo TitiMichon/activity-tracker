@@ -21,6 +21,8 @@ public static class TrackerUpgrades
 
     public const string TodoLists = "todo-lists";
 
+    public const string ColorSlots = "color-slots";
+
     private static readonly (string Key, Action<TrackerData> Apply)[] All =
     [
         (MoodTracker, MoodTemplateToTracker),
@@ -29,6 +31,7 @@ public static class TrackerUpgrades
         (TrackerTapAddsOne, TapAddsOne),
         (TrackerReminders, TrackerTimesToSettings),
         (TodoLists, TasksToBacklog),
+        (ColorSlots, GiveColorSlots),
     ];
 
     public static IReadOnlyList<string> Keys { get; } = All.Select(u => u.Key).ToList();
@@ -189,6 +192,24 @@ public static class TrackerUpgrades
             task.ListId = Models.TodoList.BacklogId;
             task.ViewIn = null;
             task.PlannedDay = null;
+        }
+    }
+
+    /// <summary>
+    /// Color presets (#148): activities, trackers and the lists made so far take the six slots in turn (in their order),
+    /// so a preset paints them all; "My colors" gives them back their colors.
+    /// </summary>
+    private static void GiveColorSlots(TrackerData data)
+    {
+        var slot = 0;
+        foreach (var activity in data.Activities.OrderBy(a => a.SortOrder))
+        {
+            activity.ColorSlot = slot++ % ColorPresets.Slots;
+        }
+
+        foreach (var list in data.Lists.Where(l => !TodoList.IsBuiltIn(l.Id)))
+        {
+            list.ColorSlot = slot++ % ColorPresets.Slots;
         }
     }
 }

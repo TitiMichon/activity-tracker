@@ -33,6 +33,7 @@ public sealed partial class TrackerService
     public async Task<TodoList> CreateListAsync(string name)
     {
         var list = new TodoList { Name = CleanListName(name) };
+        PaintNewList(list);
         _data.Lists.Add(list);
         await PersistAsync();
         return list;
@@ -54,6 +55,13 @@ public sealed partial class TrackerService
     {
         var list = SavedList(id);
         RequireUnlocked(list);
+        if (color != list.Color)
+        {
+            // Picked by hand: the list keeps it under every preset (#148).
+            list.ColorSlot = null;
+            list.OwnColor = null;
+        }
+
         list.Color = color;
         list.TextColor = textColor;
         await PersistAsync();
@@ -88,7 +96,7 @@ public sealed partial class TrackerService
         var name = source.Name.Length + " (copy)".Length > TodoList.MaxNameLength
             ? source.Name[..(TodoList.MaxNameLength - " (copy)".Length)] + " (copy)"
             : source.Name + " (copy)";
-        var copy = new TodoList { Name = name, Color = source.Color, TextColor = source.TextColor };
+        var copy = new TodoList { Name = name, Color = source.Color, TextColor = source.TextColor, ColorSlot = source.ColorSlot, OwnColor = source.OwnColor };
         var index = _data.Lists.FindIndex(l => l.Id == id);
         _data.Lists.Insert(TodoList.IsBuiltIn(id) || index < 0 ? _data.Lists.Count : index + 1, copy);
         foreach (var item in Services.TodoLists.Items(_data.Tasks, id, Today).ToList())
