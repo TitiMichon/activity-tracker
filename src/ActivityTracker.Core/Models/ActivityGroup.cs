@@ -1,8 +1,8 @@
 namespace ActivityTracker.Core.Models;
 
 /// <summary>
-/// A group of activities (Health, Learning, Home...) to fold lists and filter the calendar and the heatmap.
-/// Activities point to it with <see cref="Activity.GroupId"/>; deleting it keeps them, without group.
+/// A group of activities (Health, Learning, Home...), no longer made in the app (#124): older data keeps them as a
+/// filter of the calendar. Activities point to it with <see cref="Activity.GroupId"/>.
 /// </summary>
 public sealed class ActivityGroup
 {
@@ -10,6 +10,6 @@ public sealed class ActivityGroup
 
     public string Name { get; set; } = "";
 
-    /// <summary>The group is folded in the Activities and Track lists.</summary>
+    /// <summary>Folded in the old grouped lists; kept so older data round-trips.</summary>
     public bool Folded { get; set; }
 }

@@ -34,43 +34,4 @@ public sealed partial class TrackerService
         return group;
     }
 
-    /// <exception cref="ArgumentException">The name is empty or taken by another group.</exception>
-    public async Task RenameGroupAsync(Guid id, string name)
-    {
-        var group = GetGroup(id) ?? throw new KeyNotFoundException($"Group {id} not found.");
-        if (ActivityGroups.Validate(name, _data.Groups, id) is { } error)
-        {
-            throw new ArgumentException(error, nameof(name));
-        }
-
-        group.Name = name.Trim();
-        await PersistAsync();
-    }
-
-    /// <summary>Deletes a group; its activities are kept, without group.</summary>
-    public async Task DeleteGroupAsync(Guid id)
-    {
-        if (_data.Groups.RemoveAll(g => g.Id == id) == 0)
-        {
-            return;
-        }
-
-        foreach (var activity in _data.Activities.Where(a => a.GroupId == id))
-        {
-            activity.GroupId = null;
-        }
-
-        await PersistAsync();
-    }
-
-    /// <summary>Folds or unfolds a group in the Activities and Track lists (kept across restarts).</summary>
-    public async Task SetGroupFoldedAsync(Guid id, bool folded)
-    {
-        var group = GetGroup(id) ?? throw new KeyNotFoundException($"Group {id} not found.");
-        if (group.Folded != folded)
-        {
-            group.Folded = folded;
-            await PersistAsync();
-        }
-    }
 }

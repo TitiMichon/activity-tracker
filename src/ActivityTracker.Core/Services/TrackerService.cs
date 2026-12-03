@@ -119,41 +119,6 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
         await PersistAsync();
     }
 
-    /// <summary>
-    /// Moves an activity one position up (-1) or down (+1) among the activities, or among the trackers, inside its group.
-    /// </summary>
-    public async Task MoveActivityAsync(Guid id, int direction)
-    {
-        var ordered = Activities.ToList();
-        var index = ordered.FindIndex(a => a.Id == id);
-        if (index < 0)
-        {
-            return;
-        }
-
-        // Trackers and activities are listed on separate pages, by group: move past the next one of the same list and group.
-        var moved = ordered[index];
-        var group = GroupOf(moved)?.Id;
-        var target = index + Math.Sign(direction);
-        while (target >= 0 && target < ordered.Count && (ordered[target].IsTracker != moved.IsTracker || GroupOf(ordered[target])?.Id != group))
-        {
-            target += Math.Sign(direction);
-        }
-
-        if (target < 0 || target >= ordered.Count)
-        {
-            return;
-        }
-
-        (ordered[index], ordered[target]) = (ordered[target], ordered[index]);
-        for (var i = 0; i < ordered.Count; i++)
-        {
-            ordered[i].SortOrder = i;
-        }
-
-        await PersistAsync();
-    }
-
     // ---------- Entries ----------
 
     /// <summary>

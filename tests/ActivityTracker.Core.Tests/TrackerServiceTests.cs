@@ -151,27 +151,9 @@ public class TrackerServiceTests
         await _sut.SaveActivityAsync(a);
         await _sut.SaveActivityAsync(b);
 
-        await _sut.MoveActivityAsync(b.Id, -1);
+        await _sut.MoveActivityToAsync(b.Id, 0);
 
         Assert.Equal(["B", "A"], _sut.Activities.Select(x => x.Name));
-    }
-
-    [Fact]
-    public async Task Moving_skips_the_other_group()
-    {
-        await _sut.EnsureLoadedAsync();
-        var a = Check("A");
-        var mood = Check("Mood");
-        mood.IsTracker = true;
-        var b = Check("B");
-        await _sut.SaveActivityAsync(a);
-        await _sut.SaveActivityAsync(mood);
-        await _sut.SaveActivityAsync(b);
-
-        await _sut.MoveActivityAsync(b.Id, -1);
-        await _sut.MoveActivityAsync(mood.Id, 1); // the only tracker: nowhere to go
-
-        Assert.Equal(["B", "Mood", "A"], _sut.Activities.Select(x => x.Name));
     }
 
     [Fact]
