@@ -38,7 +38,7 @@ public class TrackerRowTests
         await _sut.SaveActivityAsync(Check("Sport"));
         var old = await AddAsync(Check("Old"));
         await _sut.SetArchivedAsync(old.Id, true);
-        await _sut.MoveActivityAsync(mood.Id, -1);
+        await _sut.MoveTrackerAsync(mood.Id, 0);
 
         Assert.Equal(["Mood", "Water"], _sut.Trackers().Select(a => a.Name));
         var reloaded = new TrackerService(_store, _time);

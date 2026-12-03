@@ -8,10 +8,7 @@ public sealed partial class TrackerService
 
     public TaskItem? GetTask(Guid id) => _data.Tasks.FirstOrDefault(t => t.Id == id);
 
-    /// <summary>Tasks on today's list (see <see cref="TodayTasks.For"/>).</summary>
-    public IReadOnlyList<TaskItem> TasksToday() => TodoItems(TodoList.TodayId);
-
-    /// <summary>Open tasks not on today's list (see <see cref="Backlog.For"/>).</summary>
+    /// <summary>The Backlog list's items.</summary>
     public IReadOnlyList<TaskItem> Backlog() => TodoItems(TodoList.BacklogId);
 
     /// <summary>Adds an item at the end of a list (Backlog by default).</summary>

@@ -50,12 +50,10 @@ public class ActivityGroupViewTests : WebTestBase
     }
 
     [Fact]
-    public void A_deleted_group_in_the_url_shows_everything()
+    public void An_unknown_group_in_the_url_shows_everything()
     {
-        var health = Sync(Tracker.AddGroupAsync("Health"));
         Sync(Tracker.LogAsync(InGroup("Cook", null).Id));
-        Sync(Tracker.DeleteGroupAsync(health.Id));
-        Nav.NavigateTo($"calendar?view=week&activity=group-{health.Id}");
+        Nav.NavigateTo($"calendar?view=week&activity=group-{Guid.NewGuid()}");
 
         var cut = Render<CalendarPage>();
 

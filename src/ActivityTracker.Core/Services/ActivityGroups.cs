@@ -6,8 +6,8 @@ namespace ActivityTracker.Core.Services;
 public sealed record GroupSection(ActivityGroup? Group, IReadOnlyList<Activity> Activities);
 
 /// <summary>
-/// Groups of activities (Health, Learning, Home...): sections of the Activities and Track lists, and a filter of the
-/// calendar and the heatmap. An activity whose group no longer exists (e.g. an edited backup) counts as ungrouped.
+/// Groups of activities (Health, Learning, Home...), no longer made in the app (#124): older data keeps them as a
+/// filter of the calendar. An activity whose group no longer exists (e.g. an edited backup) counts as ungrouped.
 /// </summary>
 public static class ActivityGroups
 {
@@ -49,28 +49,6 @@ public static class ActivityGroups
         }
 
         return sections;
-    }
-
-    /// <summary>The activities of a group, in their order.</summary>
-    public static IReadOnlyList<Activity> Members(IEnumerable<Activity> activities, Guid groupId) =>
-        activities.Where(a => a.GroupId == groupId).ToList();
-
-    /// <summary>The entries of the activities of a group.</summary>
-    public static IEnumerable<Entry> EntriesOf(IEnumerable<Entry> entries, IEnumerable<Activity> activities, Guid groupId)
-    {
-        var ids = activities.Where(a => a.GroupId == groupId).Select(a => a.Id).ToHashSet();
-        return entries.Where(e => ids.Contains(e.ActivityId));
-    }
-
-    /// <summary>"3 activities · 5 this week": the size of a section and the entries logged in the week of <paramref name="today"/>.</summary>
-    public static string Summary(IReadOnlyCollection<Activity> activities, IEnumerable<Entry> entries, DateOnly today, DayOfWeek firstDay)
-    {
-        var from = CalendarMath.StartOfWeek(today, firstDay);
-        var to = from.AddDays(6);
-        var ids = activities.Select(a => a.Id).ToHashSet();
-        var week = entries.Count(e => ids.Contains(e.ActivityId) && e.Date >= from && e.Date <= to);
-        var count = activities.Count == 1 ? "1 activity" : $"{activities.Count} activities";
-        return $"{count} · {week} this week";
     }
 
     /// <summary>

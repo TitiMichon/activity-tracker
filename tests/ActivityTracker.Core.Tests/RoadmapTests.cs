@@ -158,7 +158,7 @@ public class RoadmapTests
         await _sut.SetArchivedAsync(_music.Id, true);
 
         Assert.Equal(["Read notes"], Titles());
-        Assert.Equal(_music.Id, Assert.Single(_sut.TasksToday()).ActivityId);
+        Assert.Equal(_music.Id, Assert.Single(_sut.TodoItems(TodoList.TodayId)).ActivityId);
     }
 
     [Fact]
