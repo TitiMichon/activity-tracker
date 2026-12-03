@@ -25,10 +25,7 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
 
     public bool IsSupported => updater.IsSupported;
 
-    /// <summary>Releases only (#128): the choice of dev builds is gone from Settings.</summary>
-    public UpdateChannel Channel => UpdateChannel.Stable;
-
-    /// <summary>A newer version on the chosen channel, found by the last check.</summary>
+    /// <summary>A newer release, found by the last check.</summary>
     public AppRelease? Available { get; private set; }
 
     /// <summary>True when <see cref="Available"/> was put off with "Later" (until a newer one comes).</summary>
@@ -122,10 +119,10 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
         try
         {
             var all = await releases.GetReleasesAsync();
-            Available = AppUpdates.Newest(all, Current, Channel);
+            Available = AppUpdates.Newest(all, Current);
             LastCheck = time.GetUtcNow();
             await storage.SetAsync(LastCheckKey, LastCheck.Value.ToString("O", CultureInfo.InvariantCulture));
-            log?.Info("update", $"Check v{CurrentVersion} ({Channel}): {(Available is { } a ? $"v{a.Version} available" : "up to date")}");
+            log?.Info("update", $"Check v{CurrentVersion}: {(Available is { } a ? $"v{a.Version} available" : "up to date")}");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
@@ -150,7 +147,7 @@ public sealed class UpdateService(IReleaseSource releases, IAppUpdater updater, 
                 Error = ex.Message;
             }
 
-            log?.Warn("update", $"Check v{CurrentVersion} ({Channel}) failed", ex);
+            log?.Warn("update", $"Check v{CurrentVersion} failed", ex);
         }
         finally
         {

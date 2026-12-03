@@ -112,8 +112,8 @@ public class DiagnosticsTests : WebTestBase
         await updates.InstallAsync();
 
         var entries = DiagnosticLogFormat.Entries(await LogTextAsync());
-        Assert.Contains(entries, e => e.Contains("WARN  [update] Check v1.3.2 (Stable) failed: HttpRequestException: Connection refused → IOException: socket"));
-        Assert.Contains(entries, e => e.Contains("INFO  [update] Check v1.3.2 (Stable): v1.3.3 available"));
+        Assert.Contains(entries, e => e.Contains("WARN  [update] Check v1.3.2 failed: HttpRequestException: Connection refused → IOException: socket"));
+        Assert.Contains(entries, e => e.Contains("INFO  [update] Check v1.3.2: v1.3.3 available"));
         Assert.Contains(entries, e => e.Contains("[update] Install v1.3.3: installer opened"));
         Assert.Contains(entries, e => e.Contains("ERROR [update] Install v1.3.3 failed: IOException: disk full"));
     }
@@ -194,21 +194,10 @@ public class DiagnosticsTests : WebTestBase
         Assert.Contains("Platform: Android 14 (API 34)\n", report);
         Assert.Contains("Device: Google Pixel 8\n", report);
         Assert.Contains("Time zone: UTC (UTC+00:00)\n", report);
-        Assert.Contains("Update channel: none (the web app updates itself)\n", report);
+        Assert.DoesNotContain("Update channel", report);
         Assert.Contains("Entries: 1", report);
         Assert.EndsWith("WARN  [update] api.github.com: HttpRequestException: Unable to resolve host\n", report);
         Assert.DoesNotContain("Secret activity", report);
-    }
-
-    [Fact]
-    public void Send_log_names_the_update_channel_where_the_app_updates_itself()
-    {
-        Updater.IsSupported = true;
-        var cut = Render<DiagnosticsCard>();
-
-        cut.Find("[data-testid=diagnostics-send]").Click();
-
-        Assert.Contains("Update channel: Stable\n", (string)JSInterop.VerifyInvoke("tracker.download").Arguments[1]!);
     }
 
     [Fact]

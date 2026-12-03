@@ -134,7 +134,7 @@ public class DiagnosticLogFormatTests
     [Fact]
     public void Report_starts_with_the_header_then_the_entries()
     {
-        var header = new DiagnosticHeader("1.3.3", "Android 14 (API 34)", "Google Pixel 8", "Europe/Paris (UTC+01:00)", "EveryChange", Monday);
+        var header = new DiagnosticHeader("1.3.3", "Android 14 (API 34)", "Google Pixel 8", "Europe/Paris (UTC+01:00)", Monday);
         var log = DiagnosticLogFormat.Append(DiagnosticLogFormat.Append(null, "first"), "second");
 
         var report = DiagnosticLogFormat.Report(header, log);
@@ -145,7 +145,6 @@ public class DiagnosticLogFormatTests
             "Platform: Android 14 (API 34)\n" +
             "Device: Google Pixel 8\n" +
             "Time zone: Europe/Paris (UTC+01:00)\n" +
-            "Update channel: EveryChange\n" +
             "Created: 2026-11-16T08:30:00Z\n" +
             "Entries: 2 (oldest first, times in UTC)\n" +
             "----\n" +
@@ -157,7 +156,7 @@ public class DiagnosticLogFormatTests
     [Fact]
     public void Report_without_a_device_or_entries()
     {
-        var header = new DiagnosticHeader("1.3.3", "Web: Mozilla/5.0", null, "UTC (UTC+00:00)", "none", Monday);
+        var header = new DiagnosticHeader("1.3.3", "Web: Mozilla/5.0", null, "UTC (UTC+00:00)", Monday);
 
         var report = DiagnosticLogFormat.Report(header, null);
 

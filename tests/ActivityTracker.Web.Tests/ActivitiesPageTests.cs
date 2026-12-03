@@ -123,12 +123,9 @@ public class ActivitiesPageTests : WebTestBase
     }
 
     [Fact]
-    public void Rows_are_dragged_or_moved_with_the_keys_whatever_their_group()
+    public void Rows_are_dragged_or_moved_with_the_keys()
     {
-        var health = Sync(Tracker.AddGroupAsync("Health"));
-        var a = Daily("A");
-        a.GroupId = health.Id;
-        Sync(Tracker.SaveActivityAsync(a));
+        Daily("A");
         Daily("B");
         var c = Daily("C");
         var cut = Render<ActivityList>();

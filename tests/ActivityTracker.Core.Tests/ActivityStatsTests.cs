@@ -36,25 +36,22 @@ public class ActivityStatsTests
         var store = EmptyStore();
         var sut = new TrackerService(store, time);
         await sut.EnsureLoadedAsync();
-        var health = await sut.AddGroupAsync("Health");
-        async Task<Activity> AddAsync(string name, Guid? group = null, bool tracker = false, bool archived = false)
+        async Task<Activity> AddAsync(string name, bool tracker = false, bool archived = false)
         {
             var a = Check(name);
-            a.GroupId = group;
             a.IsTracker = tracker;
             a.Archived = archived;
             await sut.SaveActivityAsync(a);
             return a;
         }
 
-        var run = await AddAsync("Run", health.Id);
+        var run = await AddAsync("Run");
         await AddAsync("Cook");
         await AddAsync("Water", tracker: true);
-        var swim = await AddAsync("Swim", health.Id);
+        var swim = await AddAsync("Swim");
         await AddAsync("Old", archived: true);
         var yoga = await AddAsync("Yoga");
 
-        // Groups are not shown any more (#124): one list, whatever the group.
         await sut.MoveActivityToAsync(yoga.Id, 1);
         Assert.Equal(["Run", "Yoga", "Water", "Cook", "Old", "Swim"], sut.Activities.Select(a => a.Name));
 

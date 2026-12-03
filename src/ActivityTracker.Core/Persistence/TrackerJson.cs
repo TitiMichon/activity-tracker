@@ -56,7 +56,6 @@ public static class TrackerJson
         data.Activities ??= [];
         data.Entries ??= [];
         data.Tasks ??= [];
-        data.Groups ??= [];
         data.Upgrades ??= [];
         data.Notes ??= new();
         foreach (var task in data.Tasks)

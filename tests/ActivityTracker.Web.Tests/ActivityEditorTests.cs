@@ -162,24 +162,4 @@ public class ActivityEditorTests : WebTestBase
         var cut = Render<ActivityEditorPage>(p => p.Add(x => x.Id, Guid.NewGuid()));
         Assert.Contains("Activity not found", cut.Markup);
     }
-
-    [Fact]
-    public void The_v1_6_editor_has_no_group_field_and_keeps_the_group()
-    {
-        var health = Sync(Tracker.AddGroupAsync("Health"));
-        var run = Check("Run");
-        run.GroupId = health.Id;
-        Add(run);
-        var cut = Render<ActivityEditorPage>(p => p.Add(x => x.Id, run.Id));
-
-        Assert.Equal("Edit activity", cut.Find("h1").TextContent);
-        Assert.Empty(cut.FindAll("[data-testid=activity-group]"));
-        Assert.DoesNotContain("Group", cut.Markup);
-
-        cut.Find("[data-testid=activity-name]").Input("Running");
-        cut.Find("[data-testid=activity-form]").Submit();
-
-        Assert.Equal(health.Id, Tracker.GetActivity(run.Id)!.GroupId); // nothing is lost
-        Assert.Equal(Nav.BaseUri + "activities", Nav.Uri);
-    }
 }

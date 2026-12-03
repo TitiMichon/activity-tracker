@@ -59,26 +59,18 @@ public class AppUpdatesTests
     ];
 
     [Fact]
-    public void Stable_channel_only_offers_releases()
+    public void Only_releases_are_offered()
     {
-        Assert.Null(AppUpdates.Newest(Published, SemVersion.Parse("1.1.0"), UpdateChannel.Stable));
-        Assert.Equal("v1.1.0", AppUpdates.Newest(Published, SemVersion.Parse("1.0.0"), UpdateChannel.Stable)!.Tag);
+        Assert.Null(AppUpdates.Newest(Published, SemVersion.Parse("1.1.0")));
+        Assert.Equal("v1.1.0", AppUpdates.Newest(Published, SemVersion.Parse("1.0.0"))!.Tag);
     }
 
     [Fact]
-    public void Every_change_offers_the_newest_dev_build()
-    {
-        Assert.Equal("v1.1.1-dev.44", AppUpdates.Newest(Published, SemVersion.Parse("1.1.0"), UpdateChannel.EveryChange)!.Tag);
-        Assert.Null(AppUpdates.Newest(Published, SemVersion.Parse("1.1.1-dev.44"), UpdateChannel.EveryChange));
-    }
-
-    [Fact]
-    public void A_release_replaces_its_dev_builds_on_both_channels()
+    public void A_release_replaces_an_installed_dev_build()
     {
         var withRelease = Published.Append(Release("v1.1.1")).ToList();
 
-        Assert.Equal("v1.1.1", AppUpdates.Newest(withRelease, SemVersion.Parse("1.1.1-dev.44"), UpdateChannel.EveryChange)!.Tag);
-        Assert.Equal("v1.1.1", AppUpdates.Newest(withRelease, SemVersion.Parse("1.1.1-dev.44"), UpdateChannel.Stable)!.Tag);
+        Assert.Equal("v1.1.1", AppUpdates.Newest(withRelease, SemVersion.Parse("1.1.1-dev.44"))!.Tag);
     }
 
     [Fact]
@@ -86,7 +78,7 @@ public class AppUpdatesTests
     {
         var releases = new[] { Release("v1.2.0", apk: false), Release("v1.1.1") };
 
-        Assert.Equal("v1.1.1", AppUpdates.Newest(releases, SemVersion.Parse("1.1.0"), UpdateChannel.Stable)!.Tag);
+        Assert.Equal("v1.1.1", AppUpdates.Newest(releases, SemVersion.Parse("1.1.0"))!.Tag);
     }
 
     [Fact]
@@ -94,6 +86,6 @@ public class AppUpdatesTests
     {
         var releases = new[] { Release("v1.2.0-dev.1") };
 
-        Assert.Null(AppUpdates.Newest(releases, SemVersion.Parse("1.1.0"), UpdateChannel.Stable));
+        Assert.Null(AppUpdates.Newest(releases, SemVersion.Parse("1.1.0")));
     }
 }

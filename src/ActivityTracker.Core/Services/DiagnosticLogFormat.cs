@@ -19,7 +19,6 @@ public sealed record DiagnosticHeader(
     string Platform,
     string? Device,
     string TimeZone,
-    string UpdateChannel,
     DateTimeOffset CreatedAt);
 
 /// <summary>
@@ -168,7 +167,6 @@ public static class DiagnosticLogFormat
         }
 
         text.Append("Time zone: ").Append(header.TimeZone).Append('\n')
-            .Append("Update channel: ").Append(header.UpdateChannel).Append('\n')
             .Append("Created: ").Append(header.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)).Append('\n')
             .Append("Entries: ").Append(entries.Count.ToString(CultureInfo.InvariantCulture)).Append(" (oldest first, times in UTC)\n")
             .Append("----\n");

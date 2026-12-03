@@ -24,30 +24,9 @@
         @* Activities only: trackers have their own place on each day. *@
         <select class="input filter" aria-label="Filter by activity" value="@FilterValue" @onchange="OnFilterChanged" data-testid="calendar-filter">
             <option value="">All activities</option>
-            @if (Tracker.Groups.Count > 0)
+            @foreach (var a in FilterActivities)
             {
-                <optgroup label="Groups">
-                    @foreach (var g in Tracker.Groups)
-                    {
-                        <option value="@ActivityGroups.Key(g.Id)">🗂️ @g.Name</option>
-                    }
-                </optgroup>
-                @foreach (var section in ActivityGroups.Sections(FilterActivities, Tracker.Groups).Where(s => s.Activities.Count > 0))
-                {
-                    <optgroup label="@(section.Group?.Name ?? "No group")">
-                        @foreach (var a in section.Activities)
-                        {
-                            <option value="@a.Id">@a.Icon @a.Name@(a.HideFromCalendar ? " (hidden)" : "")</option>
-                        }
-                    </optgroup>
-                }
-            }
-            else
-            {
-                @foreach (var a in FilterActivities)
-                {
-                    <option value="@a.Id">@a.Icon @a.Name@(a.HideFromCalendar ? " (hidden)" : "")</option>
-                }
+                <option value="@a.Id">@a.Icon @a.Name@(a.HideFromCalendar ? " (hidden)" : "")</option>
             }
         </select>
     </div>
@@ -225,10 +204,7 @@
 
     private Guid? Filter => Guid.TryParse(ActivityParam, out var id) ? id : null;
 
-    /// <summary>The group selected in the filter ("activity=group-&lt;id&gt;"), if it still exists.</summary>
-    private ActivityGroup? GroupFilter => ActivityGroups.ParseKey(ActivityParam) is { } id ? Tracker.GetGroup(id) : null;
-
-    private string FilterValue => GroupFilter is { } g ? ActivityGroups.Key(g.Id) : Filter?.ToString() ?? "";
+    private string FilterValue => Filter?.ToString() ?? "";
 
     /// <summary>The filter lists activities only (#115).</summary>
     private List<Activity> FilterActivities => Tracker.Activities.Where(a => !a.IsTracker).ToList();
@@ -253,7 +229,7 @@
 
     /// <summary>
     /// Entries shown on the calendar for a day. Activities marked "hide from calendar" are left out,
-    /// unless the filter explicitly selects one of them (selecting their group does not).
+    /// unless the filter explicitly selects one of them.
     /// </summary>
     private List<Entry> VisibleEntries(DateOnly day) =>
         Tracker.EntriesOn(day, Filter).Where(e => Filter is not null || IsShown(e.ActivityId)).ToList();
@@ -261,7 +237,7 @@
     private bool IsShown(Guid activityId) => Tracker.GetActivity(activityId) is { } a && IsShown(a);
 
     private bool IsShown(Activity activity) =>
-        !activity.HideFromCalendar && (GroupFilter is not { } group || activity.GroupId == group.Id);
+        !activity.HideFromCalendar;
 
     /// <summary>One badge per activity and look: repeated check-ins (e.g. water) show a count.</summary>
     private List<DayItem> DayItems(DateOnly day)
