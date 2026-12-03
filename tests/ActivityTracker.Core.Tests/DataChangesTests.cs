@@ -7,10 +7,16 @@ namespace ActivityTracker.Core.Tests;
 /// <summary>What each change of the history (#128) is called.</summary>
 public class DataChangesTests
 {
-    private readonly TrackerData _before = new();
+    private readonly TrackerData _before;
     private readonly Activity _sport = TestData.Check("Sport");
 
-    public DataChangesTests() => _before.Activities.Add(_sport);
+    public DataChangesTests()
+    {
+        // As saved: loading runs the one-time upgrades, so "before" must have had them too.
+        var data = new TrackerData();
+        data.Activities.Add(_sport);
+        _before = TrackerJson.Deserialize(TrackerJson.Serialize(data));
+    }
 
     private TrackerData After(Action<TrackerData> change)
     {
@@ -51,6 +57,12 @@ public class DataChangesTests
         Assert.Equal("Sport edited", Describe(d => d.Activities[0].Color = "#000000"));
         Assert.Equal("Day note", Describe(d => d.Notes[TestData.Monday] = "Rainy"));
         Assert.Equal("Settings", Describe(d => d.Settings.FirstDayOfWeek = DayOfWeek.Sunday));
+        Assert.Equal("Colors: Black & gold", Describe(d =>
+        {
+            d.Settings.Look = "mono-gold";
+            d.Activities[0].Color = "#D4AF37";
+        }));
+
         Assert.Equal("Many changes", Describe(d =>
         {
             for (var i = 0; i < 4; i++)

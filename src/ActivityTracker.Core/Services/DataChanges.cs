@@ -55,6 +55,11 @@ public static class DataChanges
             return $"Task deleted: {removedTasks[0].Title}";
         }
 
+        if (before.Settings.Look != after.Settings.Look)
+        {
+            return $"Colors: {ColorPresets.Find(after.Settings.Look)?.Name ?? "My colors"}";
+        }
+
         if (Changed(before.Entries, after.Entries, e => e.Id, SameEntry) is { } entry)
         {
             return $"{Name(entry.ActivityId)} entry edited";
