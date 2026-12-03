@@ -19,6 +19,18 @@ public class TrackerJsonTests
     }
 
     [Fact]
+    public void Data_from_before_groups_were_removed_still_loads()
+    {
+        var group = Guid.NewGuid();
+        var json = $$"""{"schemaVersion":2,"groups":[{"id":"{{group}}","name":"Health","folded":true}],"activities":[{"name":"Run","icon":"🏃","color":"#22c55e","groupId":"{{group}}"}]}""";
+
+        var data = TrackerJson.Deserialize(json);
+
+        Assert.Equal("Run", Assert.Single(data.Activities).Name);
+        Assert.DoesNotContain("Health", TrackerJson.Serialize(data)); // dropped on the next save (#147)
+    }
+
+    [Fact]
     public void Invalid_json_throws_format_exception()
     {
         Assert.Throws<FormatException>(() => TrackerJson.Deserialize("{not json"));

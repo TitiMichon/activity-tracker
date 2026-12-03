@@ -74,11 +74,6 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
         }
 
         activity.Name = activity.Name.Trim();
-        if (activity.GroupId is { } groupId && GetGroup(groupId) is null)
-        {
-            activity.GroupId = null; // its group was deleted meanwhile
-        }
-
         if (activity.CalendarBackground)
         {
             // One tracker at a time colors the calendar; an activity never does.

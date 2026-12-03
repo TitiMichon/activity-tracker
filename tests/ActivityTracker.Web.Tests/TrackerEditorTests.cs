@@ -148,19 +148,17 @@ public class TrackerEditorTests : WebTestBase
     }
 
     [Fact]
-    public void Saving_drops_the_group_the_objective_the_unit_and_the_step()
+    public void Saving_drops_the_objective_the_unit_and_the_step()
     {
-        var group = Sync2(Tracker.AddGroupAsync("Health"));
         var water = Quantity("Water", "ml");
         water.DefaultValue = 250;
-        water.GroupId = group.Id;
         water.Goal = new Goal { Period = GoalPeriod.Week, Metric = GoalMetric.Sum, Target = 10 };
         AddTracker(water);
 
         Edit(water).Find("form").Submit();
 
         var saved = Tracker.GetActivity(water.Id)!;
-        Assert.Equal(((Guid?)null, (Goal?)null, (string?)null, (double?)null), (saved.GroupId, saved.Goal, saved.Unit, saved.DefaultValue));
+        Assert.Equal(((Goal?)null, (string?)null, (double?)null), (saved.Goal, saved.Unit, saved.DefaultValue));
     }
 
     [Fact]
