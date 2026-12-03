@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- **French dates among English text (Android)**: on a phone set to French, dates showed as "lun. 16 nov." in English sentences; the app now writes them in English until it is translated (#142, #113).
+
 ## [1.10.2] - 2026-12-03
 
 ### Fixed
