@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<RestorePointService>();
         services.AddSingleton<TrackerService>();
         services.AddSingleton<ToastService>();
+        services.AddSingleton(ThemeCatalog.Default);
         services.AddSingleton<ReminderService>();
         services.AddSingleton<IReleaseSource>(sp =>
         {

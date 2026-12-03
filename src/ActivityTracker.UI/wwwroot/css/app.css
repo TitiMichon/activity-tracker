@@ -1058,3 +1058,8 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 }
 .look-name { font-weight: 600; font-size: .9rem; padding: 0 .2rem; }
 .look.active .look-name::after { content: " ✓"; color: var(--accent); }
+
+/* ---------- Themes (#150): pixel-art layers under the app, scaled by whole numbers without smoothing ---------- */
+.theme-layers { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.theme-layer { position: absolute; inset: 0; image-rendering: pixelated; }
+.look-theme { overflow: hidden; }

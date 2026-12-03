@@ -18,15 +18,15 @@ public class LooksPageTests : WebTestBase
     }
 
     [Fact]
-    public void My_colors_come_first_then_the_presets_by_family()
+    public void My_colors_come_first_among_the_colors_then_the_presets_by_family()
     {
         var cut = Render<LooksPage>();
 
-        var looks = cut.FindAll(".look");
+        var looks = cut.FindAll("[data-testid^=look-]");
         Assert.Equal(ColorPresets.All.Count + 1, looks.Count);
         Assert.Equal("look-mine", looks[0].GetAttribute("data-testid"));
         Assert.Equal("true", looks[0].GetAttribute("aria-pressed"));
-        Assert.Equal(["Pastel", "Neon", "Monochrome", "More"], cut.FindAll(".looks-family").Select(h => h.TextContent));
+        Assert.Equal(["Pastel", "Neon", "Monochrome", "More"], cut.FindAll(".looks-family").Select(h => h.TextContent).Skip(2));
     }
 
     [Fact]
@@ -60,5 +60,37 @@ public class LooksPageTests : WebTestBase
         Sync(Tracker.ApplyLookAsync(null));
 
         Assert.Null(JSInterop.Invocations.Last(i => i.Identifier == "tracker.applyLook").Arguments[0]);
+    }
+
+    [Fact]
+    public void Themes_come_first_and_a_tap_uses_one_with_its_colors()
+    {
+        var cut = Render<LooksPage>();
+
+        Assert.Equal(["Themes", "Colors", "Pastel", "Neon", "Monochrome", "More"], cut.FindAll(".looks-family").Select(h => h.TextContent));
+        cut.Find("[data-testid=theme-test-night]").Click();
+
+        Assert.Equal(("test-night", "starry-night"), (Tracker.ThemeId, Tracker.Look?.Id));
+        Assert.Equal("true", cut.Find("[data-testid=theme-test-night]").GetAttribute("aria-pressed"));
+        Assert.Equal("false", cut.Find("[data-testid=look-starry-night]").GetAttribute("aria-pressed")); // the theme, not the preset
+
+        cut.Find("[data-testid=look-starry-night]").Click();
+        Assert.Null(Tracker.ThemeId);
+    }
+
+    [Fact]
+    public void The_app_draws_the_theme_layers_and_boxes()
+    {
+        var cut = Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
+        Assert.Empty(cut.FindAll("[data-testid=theme-layers]"));
+
+        Sync(Tracker.ApplyThemeAsync(TestTheme));
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".theme-layers .theme-layer").Count));
+        Assert.Contains("themes/test-night/moon.png", cut.FindAll(".theme-layer")[1].GetAttribute("style"));
+        Assert.Contains(".app .card{", cut.Find("[data-testid=theme-boxes]").TextContent);
+
+        Sync(Tracker.ApplyLookAsync(null));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=theme-layers]")));
     }
 }
