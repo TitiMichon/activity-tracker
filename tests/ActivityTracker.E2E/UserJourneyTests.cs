@@ -8,37 +8,9 @@ namespace ActivityTracker.E2E;
 [Collection(E2ECollection.Name)]
 public class UserJourneyTests(AppFixture app)
 {
-    /// <summary>
-    /// Clicks "Log {name}" on Today: in the day list when the activity is planned today (depends on the real date), where a
-    /// quantity's + logs its step (#132), otherwise in the folded "More for today" section, where a quantity opens its panel
-    /// and, with <paramref name="add"/>, its step is added from there.
-    /// </summary>
-    internal static async Task LogOnTodayAsync(IPage page, string name, bool add = true)
-    {
-        // Role queries skip hidden elements, such as the content of a closed <details>.
-        await Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Log {name}", Exact = true, IncludeHidden = true }).First).ToBeAttachedAsync();
-        var visible = page.GetByRole(AriaRole.Button, new() { Name = $"Log {name}", Exact = true });
-        if (await visible.CountAsync() == 0)
-        {
-            await OpenMoreForTodayAsync(page);
-        }
-
-        await visible.First.ClickAsync();
-        var inDayList = await page.GetByTestId("day-list").GetByRole(AriaRole.Button, new() { Name = $"Log {name}", Exact = true }).CountAsync() > 0;
-        if (add && !inDayList)
-        {
-            await page.GetByTestId("more-today").GetByTestId("qa-add").ClickAsync();
-        }
-    }
-
-    private static async Task OpenMoreForTodayAsync(IPage page)
-    {
-        var more = page.GetByTestId("more-today");
-        if (await more.GetAttributeAsync("open") is null)
-        {
-            await more.Locator("summary").ClickAsync();
-        }
-    }
+    /// <summary>Logs one step of an activity from its row on Today (planned today, or pinned on Today, #143).</summary>
+    internal static async Task LogOnTodayAsync(IPage page, string name) =>
+        await page.GetByTestId("day-list").GetByRole(AriaRole.Button, new() { Name = $"Log {name}", Exact = true }).ClickAsync();
 
     [E2EFact]
     public async Task App_starts_on_today_with_the_mood_tracker_and_no_activities()
@@ -66,12 +38,12 @@ public class UserJourneyTests(AppFixture app)
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await LogOnTodayAsync(page, "Sport");
-        await Expect(page.Locator(".toast")).ToContainTextAsync("Sport");
-        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("Sport");
+        var sport = page.GetByTestId("day-activity").Filter(new() { HasText = "Sport" });
+        await Expect(sport.GetByTestId("step-total")).ToHaveTextAsync("30 min");
 
         // Data survives a reload (localStorage).
         await page.ReloadAsync();
-        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("Sport");
+        await Expect(sport.GetByTestId("step-total")).ToHaveTextAsync("30 min");
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
         await Expect(page.Locator(".month-day.today .badge:not(.faded)")).ToHaveCountAsync(1);
@@ -94,17 +66,20 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Icon 🎸" }).ClickAsync();
         await page.GetByTestId("activity-has-goal").CheckAsync();
         await page.GetByTestId("goal-target").FillAsync("120");
+        await page.GetByTestId("activity-pin-today").CheckAsync();
         await page.GetByTestId("activity-save").ClickAsync();
 
         await Expect(ActivityPages.Row(page, "Guitar")).ToBeVisibleAsync();
 
+        // Pinned on Today (#143): + logs a step, a tap on the total sets an exact value.
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
-        await LogOnTodayAsync(page, "Guitar", add: false);
-        await page.GetByLabel("Value").FillAsync("25");
-        await page.GetByTestId("qa-add").ClickAsync();
+        await LogOnTodayAsync(page, "Guitar");
+        var row = page.GetByTestId("day-activity").Filter(new() { HasText = "Guitar" });
+        await row.GetByTestId("step-total").ClickAsync();
+        await page.GetByTestId("entry-editor").GetByLabel("Value").FillAsync("25");
+        await page.GetByTestId("entry-save").ClickAsync();
 
-        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("25 min");
-        await Expect(page.GetByTestId("goal")).ToContainTextAsync("25 / 120");
+        await Expect(row.GetByTestId("step-total")).ToHaveTextAsync("25 min");
     }
 
     /// <summary>
@@ -219,7 +194,7 @@ public class UserJourneyTests(AppFixture app)
         await log.ClickAsync();
         await Expect(row).ToContainTextAsync("Done ✓");
         await Expect(row.GetByTestId("step-total")).ToHaveTextAsync("90 min");
-        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
+        await Expect(page.GetByTestId("activities-summary")).ToHaveTextAsync("1 / 1 done");
 
         // Nothing is left on today: Water is hidden, and the Mood tracker is not "planned" (#101).
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();
@@ -235,18 +210,20 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await LogOnTodayAsync(page, "Sport");
 
-        await OpenMoreForTodayAsync(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Edit Sport entry" }).ClickAsync();
+        var total = page.GetByTestId("day-activity").Filter(new() { HasText = "Sport" }).GetByTestId("step-total");
+        await total.ClickAsync();
         await page.GetByTestId("entry-editor").GetByLabel("Time").FillAsync("00:05");
         await page.GetByTestId("entry-save").ClickAsync();
 
-        await Expect(page.GetByTestId("entry-list")).ToContainTextAsync("00:05");
+        await total.ClickAsync();
+        await Expect(page.GetByTestId("entry-editor").GetByLabel("Time")).ToHaveValueAsync("00:05");
     }
 
     [E2EFact]
     public async Task Tasks_added_on_today_are_ticked_and_kept_after_a_reload()
     {
         var page = await app.NewPageAsync();
+        await page.GetByTestId("day-add").ClickAsync(); // the little + of the to-do card (#143)
         var input = page.GetByTestId("day-add-input");
 
         await input.FillAsync("Groceries");
@@ -257,7 +234,7 @@ public class UserJourneyTests(AppFixture app)
         await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(2);
         await Expect(input).ToHaveValueAsync("");
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Groceries" }).CheckAsync();
-        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 2 done");
+        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 2");
 
         await page.ReloadAsync();
         await Expect(page.GetByTestId("day-task").First).ToContainTextAsync("Get a present");
@@ -275,6 +252,7 @@ public class UserJourneyTests(AppFixture app)
     public async Task Grocery_list_is_ticked_step_by_step_and_reused()
     {
         var page = await app.NewPageAsync();
+        await page.GetByTestId("day-add").ClickAsync();
         var input = page.GetByTestId("day-add-input");
         await input.FillAsync("Groceries");
         await input.PressAsync("Enter");

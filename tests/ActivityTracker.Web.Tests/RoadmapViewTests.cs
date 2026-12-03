@@ -100,7 +100,7 @@ public class RoadmapViewTests : WebTestBase
         Sync(Tracker.AddTaskAsync("Learn a partition", activityId: music.Id));
         Sync(Tracker.AddTaskAsync("Repair the car"));
 
-        var today = Render<DayList>().Find("[data-testid=day-task]");
+        var today = RenderToday().Find("[data-testid=day-task]");
         Assert.Equal("🎵", today.QuerySelector("[data-testid=task-activity-badge]")!.TextContent.Trim());
         Assert.Contains("linked", today.ClassName);
         Assert.Contains("--c:#8b5cf6", today.GetAttribute("style"));

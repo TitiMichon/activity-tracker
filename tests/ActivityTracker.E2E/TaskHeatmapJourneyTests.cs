@@ -13,10 +13,11 @@ public class TaskHeatmapJourneyTests(AppFixture app)
         var page = await app.NewPageAsync();
         await page.SetViewportSizeAsync(360, 780);
 
+        await page.GetByTestId("day-add").ClickAsync();
         await page.GetByTestId("day-add-input").FillAsync("Repair the car");
         await page.GetByTestId("day-add-input").PressAsync("Enter");
         await page.GetByTestId("day-task").Filter(new() { HasText = "Repair the car" }).Locator(".todo-check").CheckAsync();
-        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
+        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1");
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();
         await page.GetByTestId("activities-view-stats").ClickAsync();

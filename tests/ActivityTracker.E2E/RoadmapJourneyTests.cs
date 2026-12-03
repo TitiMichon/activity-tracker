@@ -32,7 +32,7 @@ public class RoadmapJourneyTests(AppFixture app)
         var todayTask = page.GetByTestId("day-task").Filter(new() { HasText = "Learn to read notes" });
         await Expect(todayTask.GetByTestId("task-activity-badge")).ToBeVisibleAsync();
         await todayTask.Locator(".todo-check").CheckAsync();
-        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1 done");
+        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 1");
         await page.GotoAsync(app.BaseUrl + "todo/backlog");
         await Expect(page.GetByTestId("list-item").Filter(new() { HasText = "Learn a partition" }).GetByTestId("task-activity-badge")).ToBeVisibleAsync();
 

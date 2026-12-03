@@ -352,4 +352,36 @@ public class TodoListTests
     [InlineData("???", "list.csv")]
     public void Csv_file_name_comes_from_the_list_name(string name, string expected) =>
         Assert.Equal(expected, TodoLists.CsvFileName(name));
+
+    [Fact]
+    public async Task Lists_are_pinned_on_today_but_today_itself_cannot_be()
+    {
+        var holiday = await _sut.CreateListAsync("Holiday");
+        await _sut.CreateListAsync("Groceries");
+
+        await _sut.SetListPinnedAsync(holiday.Id, true);
+        await _sut.SetListPinnedAsync(TodoList.BacklogId, true);
+
+        Assert.Equal(["Backlog", "Holiday"], (await ReloadAsync()).PinnedLists.Select(l => l.Name));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SetListPinnedAsync(TodoList.TodayId, true));
+    }
+
+    [Fact]
+    public async Task Today_shows_the_planned_activities_then_the_pinned_ones()
+    {
+        var stretch = Check("Stretch", Frequency.Daily);
+        var guitar = Check("Guitar");
+        guitar.PinnedOnToday = true;
+        var both = Check("Run", Frequency.Daily);
+        both.PinnedOnToday = true;
+        var archived = Check("Old");
+        archived.PinnedOnToday = true;
+        archived.Archived = true;
+        foreach (var a in new[] { stretch, guitar, both, archived, Check("Unplanned") })
+        {
+            await _sut.SaveActivityAsync(a);
+        }
+
+        Assert.Equal(["Stretch", "Run", "Guitar"], _sut.TodayActivities().Select(a => a.Name));
+    }
 }

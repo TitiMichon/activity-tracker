@@ -89,6 +89,9 @@ public abstract class WebTestBase : BunitContext
     protected IRenderedComponent<ActivityTracker.UI.Pages.TodoListPage> RenderList(Guid listId) =>
         Render<ActivityTracker.UI.Pages.TodoListPage>(p => p.Add(x => x.Key, ActivityTracker.UI.Pages.TodoListPage.KeyOf(listId)));
 
+    /// <summary>The Today tab: tracker row, to-do card, activities card and pinned lists (#143).</summary>
+    protected IRenderedComponent<ActivityTracker.UI.Pages.Home> RenderToday() => Render<ActivityTracker.UI.Pages.Home>();
+
     protected IRenderedComponent<ActivityTracker.UI.Pages.TodoListPage> RenderBacklog() => RenderList(TodoList.BacklogId);
 
     protected Activity AddTemplate(string key) => Add(ActivityTemplates.Create(key, Today.AddDays(-30)));

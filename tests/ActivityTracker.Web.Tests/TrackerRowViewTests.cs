@@ -88,14 +88,13 @@ public class TrackerRowViewTests : WebTestBase
     }
 
     [Fact]
-    public void Trackers_stay_out_of_the_day_list_and_more_for_today()
+    public void Trackers_stay_out_of_the_day_list()
     {
         Mood();
         Add(Check("Stretch", Frequency.Daily));
         var cut = Render<Home>();
 
         Assert.Equal("Stretch", Assert.Single(cut.FindAll("[data-testid=day-activity]")).QuerySelector(".day-activity-name")!.TextContent);
-        Assert.DoesNotContain("Log Mood", cut.Find("[data-testid=more-today]").InnerHtml);
         Assert.Single(cut.FindAll("[data-testid=tracker]"));
     }
 

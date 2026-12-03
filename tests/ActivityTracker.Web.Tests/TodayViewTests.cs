@@ -19,8 +19,10 @@ public class TodayViewTests : WebTestBase
     [Fact]
     public void Typing_a_task_and_pressing_enter_puts_it_in_today()
     {
-        var cut = Render<DayList>();
+        var cut = RenderToday();
+        Assert.Empty(cut.FindAll("[data-testid=day-add-input]")); // behind the little +
 
+        cut.Find("[data-testid=day-add]").Click();
         cut.Find("[data-testid=day-add-input]").Input("  Groceries ");
         cut.Find("form.todo-add").Submit();
 
@@ -34,7 +36,8 @@ public class TodayViewTests : WebTestBase
     [Fact]
     public void Blank_tasks_cannot_be_added()
     {
-        var cut = Render<DayList>();
+        var cut = RenderToday();
+        cut.Find("[data-testid=day-add]").Click();
 
         cut.Find("[data-testid=day-add-input]").Input("   ");
 
@@ -44,7 +47,7 @@ public class TodayViewTests : WebTestBase
     }
 
     [Fact]
-    public void Shows_tasks_and_planned_activities_in_one_list_open_first()
+    public void To_dos_and_planned_activities_are_in_two_cards_open_first()
     {
         var stretch = Add(Check("Stretch", Frequency.Daily));
         Add(Check("Unplanned"));
@@ -53,14 +56,15 @@ public class TodayViewTests : WebTestBase
         Sync(Tracker.AddTaskAsync("Get a present", TodoList.TodayId));
         Sync(Tracker.AddTaskAsync("Repair the car")); // backlog
 
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
-        var rows = cut.FindAll(".todo-list > li").Select(li => li.TextContent).ToList();
-        Assert.Equal(3, rows.Count);
-        Assert.Contains("Get a present", rows[0]);
-        Assert.Contains(stretch.Name, rows[1]);
-        Assert.Contains("Call the bank", rows[2]);
-        Assert.Equal("1 / 3 done", cut.Find("[data-testid=day-summary]").TextContent);
+        var todos = cut.FindAll("[data-testid=day-todo] .todo-list > li").Select(li => li.TextContent).ToList();
+        Assert.Equal(2, todos.Count);
+        Assert.Contains("Get a present", todos[0]);
+        Assert.Contains("Call the bank", todos[1]);
+        Assert.Equal("1 / 2", cut.Find("[data-testid=day-summary]").TextContent);
+        Assert.Equal(stretch.Name, Assert.Single(cut.FindAll("[data-testid=day-list] .day-activity-name")).TextContent);
+        Assert.Equal("0 / 1 done", cut.Find("[data-testid=activities-summary]").TextContent);
     }
 
     [Fact]
@@ -69,7 +73,7 @@ public class TodayViewTests : WebTestBase
         Sync(Tracker.AddTaskAsync("Pay the rent", dueDate: Today.AddDays(-2)));
         Sync(Tracker.AddTaskAsync("Window", TodoList.TodayId, dueDate: Today.AddDays(5)));
 
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         var rows = cut.FindAll("[data-testid=day-task]");
         Assert.Contains("overdue", rows[0].ClassName);
@@ -82,7 +86,7 @@ public class TodayViewTests : WebTestBase
     {
         var first = Sync(Tracker.AddTaskAsync("First", TodoList.TodayId));
         Sync(Tracker.AddTaskAsync("Second", TodoList.TodayId));
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[aria-label='Done: First']").Change(true);
 
@@ -99,7 +103,7 @@ public class TodayViewTests : WebTestBase
     public void Tapping_a_task_renames_it()
     {
         var task = Sync(Tracker.AddTaskAsync("Grocries", TodoList.TodayId));
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[data-testid=day-task] .todo-title").Click();
         Assert.Equal("true", cut.Find("[data-testid=day-task] .todo-title").GetAttribute("aria-expanded"));
@@ -115,7 +119,7 @@ public class TodayViewTests : WebTestBase
     {
         var task = Sync(Tracker.AddTaskAsync("Get a present", TodoList.TodayId));
         var toast = Render<ToastHost>();
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[data-testid=day-task] .todo-title").Click();
         cut.Find("[data-testid=task-delete]").Click();
@@ -131,7 +135,7 @@ public class TodayViewTests : WebTestBase
     {
         var stretch = Add(Check("Stretch", Frequency.Daily));
         var toast = Render<ToastHost>();
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[aria-label='Log Stretch']").Click();
         var entry = Assert.Single(Tracker.Entries);
@@ -152,7 +156,7 @@ public class TodayViewTests : WebTestBase
         var water = Check("Water", Frequency.Daily);
         water.Schedule.TimesPerDay = 3;
         Add(water);
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[aria-label='Log Water']").Click();
         cut.Find("[aria-label='Log Water']").Click();
@@ -165,7 +169,7 @@ public class TodayViewTests : WebTestBase
     public void Plus_adds_the_step_and_minus_appears_with_the_total()
     {
         var music = AddTemplate("music"); // daily, 30 min a step
-        var cut = Render<DayList>();
+        var cut = RenderToday();
         var row = () => cut.Find("[data-testid=day-activity]");
 
         Assert.Empty(cut.FindAll("[data-testid=step-down]")); // nothing to remove yet
@@ -193,7 +197,7 @@ public class TodayViewTests : WebTestBase
     {
         AddTemplate("music");
         Time.Advance(TimeSpan.FromSeconds(15));
-        var cut = Render<DayList>();
+        var cut = RenderToday();
         cut.Find("[aria-label='Log Music practice']").Click();
 
         cut.Find("[data-testid=step-total]").Click();
@@ -213,7 +217,7 @@ public class TodayViewTests : WebTestBase
         var water = AddTemplate("music");
         water.Schedule.TimesPerDay = 3;
         Sync(Tracker.SaveActivityAsync(water));
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[aria-label='Log Music practice']").Click();
         cut.Find("[aria-label='Log Music practice']").Click();
@@ -231,7 +235,7 @@ public class TodayViewTests : WebTestBase
             Name = "Energy", Kind = ActivityKind.Scale, StartDate = Today, Schedule = new Schedule { Frequency = Frequency.Daily },
             Options = [new ActivityOption { Id = "high", Label = "High", Score = 1 }],
         });
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[aria-label='Log Energy']").Click();
         cut.Find("[data-testid=day-activity] [aria-label=High]").Click();
@@ -247,7 +251,7 @@ public class TodayViewTests : WebTestBase
         var stretch = Check("Stretch", Frequency.Daily);
         stretch.ReminderTime = new TimeOnly(18, 30);
         Add(stretch);
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         Assert.Contains("⏰ 18:30", cut.Find("[data-testid=day-activity]").TextContent);
         cut.Find("[aria-label='Log Stretch']").Click();
@@ -255,27 +259,51 @@ public class TodayViewTests : WebTestBase
     }
 
     [Fact]
-    public void Empty_day_invites_to_add_a_task()
+    public void An_empty_day_keeps_the_to_do_card_and_hides_the_activities_card()
     {
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
-        Assert.Contains("Nothing planned today", cut.Markup);
+        Assert.NotNull(cut.Find("[data-testid=day-todo] [data-testid=day-add]"));
         Assert.Empty(cut.FindAll("[data-testid=day-summary]"));
+        Assert.Empty(cut.FindAll("[data-testid=day-list]"));
     }
 
     [Fact]
-    public void Other_activities_and_the_log_are_folded_below_the_list()
+    public void Pinned_activities_show_every_day_after_the_planned_ones_and_more_for_today_is_gone()
     {
         Add(Check("Stretch", Frequency.Daily));
         Add(Check("Unplanned"));
+        var guitar = Check("Guitar");
+        guitar.PinnedOnToday = true;
+        Add(guitar);
 
         var cut = Render<Home>();
 
-        var more = cut.Find("[data-testid=more-today]");
-        Assert.False(more.HasAttribute("open"));
-        var tiles = more.QuerySelectorAll("[data-testid=qa-tile]").Select(t => t.GetAttribute("aria-label"));
-        Assert.Equal(["Log Unplanned"], tiles);
-        Assert.NotNull(more.QuerySelector("[data-testid=entry-list]") ?? more.QuerySelector(".muted"));
+        Assert.Equal(["Stretch", "Guitar"], cut.FindAll("[data-testid=day-activity] .day-activity-name").Select(n => n.TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=more-today]"));
+    }
+
+    [Fact]
+    public void Pinned_lists_show_on_today_in_their_colors_with_their_items()
+    {
+        var holiday = Sync(Tracker.CreateListAsync("Holiday"));
+        Sync(Tracker.AddTaskAsync("Passport", holiday.Id));
+        Sync(Tracker.SetListColorsAsync(holiday.Id, "#bae6fd", "#0c4a6e"));
+        Sync(Tracker.CreateListAsync("Not pinned"));
+        Sync(Tracker.SetListPinnedAsync(holiday.Id, true));
+
+        var cut = Render<Home>();
+
+        var card = Assert.Single(cut.FindAll("[data-testid=pinned-list]"));
+        Assert.Equal("Holiday", card.QuerySelector(".today-todo-name")!.TextContent);
+        Assert.Equal($"todo/{holiday.Id}", card.QuerySelector(".today-todo-name")!.GetAttribute("href"));
+        Assert.Contains("--lc:#bae6fd", card.GetAttribute("style"));
+        Assert.Equal("Passport", card.QuerySelector("[data-testid=pinned-task] .todo-title > span")!.TextContent);
+
+        cut.Find("[data-testid=pinned-list] [data-testid=pinned-add]").Click();
+        cut.Find("[data-testid=pinned-add-input]").Input("Sunscreen");
+        cut.Find("[data-testid=pinned-list] form.todo-add").Submit();
+        Assert.Equal(["Passport", "Sunscreen"], Tracker.TodoItems(holiday.Id).Select(t => t.Title));
     }
 
     [Fact]
@@ -284,6 +312,5 @@ public class TodayViewTests : WebTestBase
         var cut = Render<Home>();
 
         Assert.Contains("No activities yet", cut.Markup);
-        Assert.Empty(cut.FindAll("[data-testid=more-today]"));
     }
 }
