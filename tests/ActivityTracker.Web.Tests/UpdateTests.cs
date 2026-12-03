@@ -78,7 +78,6 @@ public class UpdateServiceTests : WebTestBase
         Releases.Add("v1.1.1-dev.4", prerelease: true);
 
         await _sut.StartAsync();
-        Assert.Equal(UpdateChannel.Stable, _sut.Channel);
         Assert.Null(_sut.Available);
 
         Releases.Add("v1.1.1");

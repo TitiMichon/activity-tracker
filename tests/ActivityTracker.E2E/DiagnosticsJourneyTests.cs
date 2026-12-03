@@ -30,7 +30,6 @@ public class DiagnosticsJourneyTests(AppFixture app)
         Assert.StartsWith("Activity Tracker diagnostic log\nApp version: ", text);
         Assert.Contains("\nPlatform: Web: Mozilla/5.0", text);
         Assert.Contains("\nTime zone: ", text);
-        Assert.Contains("\nUpdate channel: none (the web app updates itself)\n", text);
         Assert.Contains("[app] Started v", text);
         Assert.DoesNotContain("Mood", text);
 

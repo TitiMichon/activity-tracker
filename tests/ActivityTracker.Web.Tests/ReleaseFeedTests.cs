@@ -58,7 +58,7 @@ public class ReleaseFeedTests
         // v1.3.10 is a tag without an APK; v1.3.2 is the newest release, so v1.2.0 is not even checked.
         Assert.Equal(["v1.3.3-dev.75", "v1.3.2"], releases.Select(r => r.Tag));
         Assert.DoesNotContain(handler.Requests, r => r.Contains("v1.2.0"));
-        Assert.Equal("v1.3.2", AppUpdates.Newest(releases, SemVersion.Parse("1.2.0"), UpdateChannel.Stable)!.Tag);
+        Assert.Equal("v1.3.2", AppUpdates.Newest(releases, SemVersion.Parse("1.2.0"))!.Tag);
     }
 
     [Fact]
