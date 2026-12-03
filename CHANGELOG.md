@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-03
+
 ### Changed
 
 - **Today: to-dos and activities apart, pins instead of "More for today"**: Today's to-dos have their own card, with a little **+** to add one, and the activities theirs ("1 / 2 done"). **Pin on Today**, in an activity's editor or a list's ⚙️, shows it on Today every day: a pinned activity after the planned ones, a pinned list as a card in its colors with its items to check. The "More for today" panel is gone (log another activity, objectives, today's log); objectives are in Activities → Stats (#143).
