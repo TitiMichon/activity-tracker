@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-03
+
 ### Removed
 
 - **Groups**: the last trace of activity groups, the Calendar filter by group, is gone; older data still loads, without its groups (#147).
