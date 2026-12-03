@@ -49,7 +49,7 @@
         var progress = Tracker.ProgressOn(a, Tracker.Today);
         var total = Tracker.TotalOn(a, Tracker.Today);
         var step = Amount(a, TrackerService.StepOf(a));
-        <li class="todo day-activity quantity @(progress.IsDone ? "done" : "")" style="--c:@a.Color" data-testid="day-activity" @key="a.Id">
+        <li class="todo day-activity quantity @(progress.IsDone ? "done" : "")" style="--c:@a.Color;--c-ink:@EntryAppearance.ContrastText(a.Color)" data-testid="day-activity" @key="a.Id">
             <div class="todo-row">
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>
@@ -92,7 +92,7 @@
         var progress = Tracker.ProgressOn(a, Tracker.Today);
         var untick = a.Kind == ActivityKind.Check && progress.Required == 1 && progress.IsDone;
         var detail = Detail(a, progress);
-        <li class="todo day-activity @(progress.IsDone ? "done" : "")" style="--c:@a.Color" data-testid="day-activity" @key="a.Id">
+        <li class="todo day-activity @(progress.IsDone ? "done" : "")" style="--c:@a.Color;--c-ink:@EntryAppearance.ContrastText(a.Color)" data-testid="day-activity" @key="a.Id">
             <div class="todo-row">
                 <button type="button" class="day-log @(progress.IsDone ? "done" : progress.Count > 0 ? "partial" : "")"
                         aria-label="@(untick ? "Untick" : "Log") @a.Name" @onclick="() => OnLogAsync(a, untick)">

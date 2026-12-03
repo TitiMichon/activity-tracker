@@ -89,7 +89,7 @@
 
     private async Task AddTemplateAsync(string key)
     {
-        var activity = ActivityTemplates.Create(key, Tracker.Today);
+        var activity = Tracker.PaintNewActivity(ActivityTemplates.Create(key, Tracker.Today));
         await Tracker.SaveActivityAsync(activity);
         Nav.NavigateTo(ActivityLinks.Editor(activity));
     }

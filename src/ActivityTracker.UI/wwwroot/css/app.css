@@ -603,7 +603,7 @@ textarea.input { resize: vertical; }
 }
 .day-log .nav-icon { width: 16px; height: 16px; }
 .day-log.partial { background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
-.day-log.done { background: var(--c); color: #fff; }
+.day-log.done { background: var(--c); color: var(--c-ink, #fff); }
 .day-count { font-size: .62rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .day-activity-name { flex: 1; min-width: 0; padding: .6rem 0; overflow-wrap: anywhere; }
 .day-activity .todo-tag { margin-left: auto; }
@@ -619,7 +619,7 @@ textarea.input { resize: vertical; }
     display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 1.1rem; font-weight: 700; line-height: 1;
 }
 .day-step-btn .nav-icon { width: 16px; height: 16px; }
-.day-step-btn.add { background: var(--c); color: #fff; }
+.day-step-btn.add { background: var(--c); color: var(--c-ink, #fff); }
 .day-step-total {
     min-height: 32px; padding: 0 .3rem; border: none; border-radius: 8px; background: none; cursor: pointer;
     color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -828,7 +828,7 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .tb-btn .nav-icon { width: 16px; height: 16px; }
 .tb-btn:disabled { opacity: .4; cursor: default; }
 .tb-check { color: transparent; }
-.tb-check.done { background: var(--c); border-color: var(--c); color: #fff; }
+.tb-check.done { background: var(--c); border-color: var(--c); color: var(--c-ink, #fff); }
 
 /* Track tab: a swipe slides the next view in (#111). */
 /* Down to the tabs, so a swipe below a short view counts too. */
@@ -1033,3 +1033,28 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .today-todo-add .nav-icon { transition: transform .15s; }
 .today-todo-add.open .nav-icon { transform: rotate(45deg); }
 .today-todo .todo-add { margin: .25rem 0 .5rem; }
+
+/* ---------- Looks (#148): color presets as small previews of the app ---------- */
+.today-icons { display: flex; align-items: center; gap: .1rem; }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .75rem; }
+.looks-family { grid-column: 1 / -1; margin: .75rem 0 0; }
+.look {
+    display: flex; flex-direction: column; gap: .4rem; padding: .4rem; border: 2px solid transparent; border-radius: var(--radius);
+    background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.look.active { border-color: var(--accent); }
+.look:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.look-preview {
+    position: relative; display: flex; align-items: flex-start; height: 5.5rem; padding: .6rem; border-radius: var(--radius-sm);
+    background: var(--lb); box-shadow: inset 0 0 0 1px rgb(127 127 127 / 25%);
+}
+.look-card { flex: 1; display: flex; flex-direction: column; gap: .45rem; padding: .5rem; border-radius: 8px; background: var(--ls); }
+.look-line { display: block; width: 60%; height: .45rem; border-radius: 99px; background: var(--lt); opacity: .8; }
+.look-dots { display: flex; gap: .2rem; flex-wrap: wrap; }
+.look-dots i { width: .8rem; height: .8rem; border-radius: 50%; }
+.look-accent {
+    position: absolute; right: .55rem; bottom: .55rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--la);
+    box-shadow: 0 0 0 2px var(--lb);
+}
+.look-name { font-weight: 600; font-size: .9rem; padding: 0 .2rem; }
+.look.active .look-name::after { content: " ✓"; color: var(--accent); }

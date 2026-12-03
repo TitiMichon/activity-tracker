@@ -52,7 +52,7 @@
         </div>
         <div class="field">
             <span>Color</span>
-            <ColorPicker @bind-Value="_model.Color" />
+            <ColorPicker Value="@_model.Color" ValueChanged="c => TrackerService.PickColor(_model, c)" />
         </div>
         <label class="check">
             <input type="checkbox" checked="@(!_model.HideFromCalendar)" @onchange="@(e => _model.HideFromCalendar = !(bool)(e.Value ?? true))" data-testid="activity-show-calendar" />
@@ -296,11 +296,12 @@
             _model = new Activity
             {
                 StartDate = Tracker.Today,
-                Color = ColorPicker.Palette[Tracker.Activities.Count % ColorPicker.Palette.Length],
+                Color = Tracker.DefaultNewColor(),
                 Kind = ActivityKind.Quantity,
                 Unit = DefaultUnit,
                 DefaultValue = DefaultStep,
             };
+            Tracker.PaintNewActivity(_model);
         }
 
         _hasGoal = _model?.Goal is not null;

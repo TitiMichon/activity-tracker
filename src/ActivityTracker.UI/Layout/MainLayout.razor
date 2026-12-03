@@ -4,6 +4,8 @@
 @inject UpdateService Updates
 @inject BackupService Backups
 @inject IDiagnosticLog Log
+@inject IJSRuntime JS
+@implements IDisposable
 
 <div class="app">
     <nav class="nav" aria-label="Main">
@@ -53,6 +55,9 @@
     private string? _loadError;
     private ErrorBoundary? _errors;
 
+    /// <summary>The preset whose colors the page has; "" before the first time.</summary>
+    private string? _shownLook = "";
+
     // Going to another page leaves the error behind.
     protected override void OnParametersSet() => _errors?.Recover();
 
@@ -62,6 +67,8 @@
         {
             Log.Info("app", $"Started v{AppInfo.Version}");
             await Tracker.EnsureLoadedAsync();
+            Tracker.Changed += OnDataChanged;
+            await ShowLookAsync();
             Reminders.Start();
             _ = Updates.StartAsync(); // in the background: never delays the app
             _ = Backups.StartAsync(); // writes the automatic backup when one is due
@@ -72,4 +79,28 @@
             Log.Error("app", "The data could not be loaded", ex);
         }
     }
+
+    private void OnDataChanged() => _ = InvokeAsync(ShowLookAsync);
+
+    /// <summary>Gives the page the colors of the preset in use (#148), when it changed.</summary>
+    private async Task ShowLookAsync()
+    {
+        var look = Tracker.Look;
+        if (look?.Id == _shownLook)
+        {
+            return;
+        }
+
+        _shownLook = look?.Id;
+        try
+        {
+            await JS.InvokeVoidAsync("tracker.applyLook", look is null ? null : ColorPresets.CssVariables(look));
+        }
+        catch (JSException ex)
+        {
+            Log.Warn("look", "The colors could not be applied", ex);
+        }
+    }
+
+    public void Dispose() => Tracker.Changed -= OnDataChanged;
 }
