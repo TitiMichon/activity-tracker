@@ -1,48 +1,28 @@
-@* Today's list: tasks (planned, due, overdue, carried over) and activities planned today, open first, done last. *@
+@* Today's activities (#143): the ones planned today, then the pinned ones, open first, done last. The to-dos are in
+   their own card (TodoCard). *@
 @inherits TrackerComponentBase
 @inject ToastService Toasts
 
-<section class="card day-list" data-testid="day-list" aria-label="Today's list">
+@if (Activities.Count > 0)
+{
+<section class="card day-list" data-testid="day-list" aria-label="Today's activities">
     <div class="card-head">
-        <h2>To do today</h2>
-        @if (Total > 0)
-        {
-            <span class="muted" data-testid="day-summary">@DoneCount / @Total done</span>
-        }
+        <h2>Activities</h2>
+        <span class="muted" data-testid="activities-summary">@Activities.Count(IsDone) / @Activities.Count done</span>
     </div>
 
-    <form class="todo-add" @onsubmit="AddAsync">
-        <input class="input" placeholder="Add a task for today" aria-label="New task for today" maxlength="@TaskItem.MaxTitleLength"
-               data-testid="day-add-input" @bind="_draft" @bind:event="oninput" />
-        <button type="submit" class="btn primary round" aria-label="Add the task" disabled="@string.IsNullOrWhiteSpace(_draft)"><NavIcon Name="plus" /></button>
-    </form>
-
-    @if (Total == 0)
-    {
-        <p class="muted todo-empty">Nothing planned today. Add a task above, or plan activities from the Activities tab.</p>
-    }
-    else
-    {
-        <ul class="todo-list">
-            @foreach (var task in Tasks.Where(t => !t.IsDone))
-            {
-                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" ShownIn="TodoList.TodayId" Locked="Tracker.ListOf(task).Locked" />
-            }
-            @foreach (var a in Scheduled.Where(a => !IsDone(a)))
-            {
-                @ActivityRow(a)
-            }
-            @foreach (var task in Tasks.Where(t => t.IsDone))
-            {
-                <TaskRow @key="task.Id" Item="task" Tags="[TodayTasks.Tag(task, Tracker.Today)]" ShownIn="TodoList.TodayId" Locked="Tracker.ListOf(task).Locked" />
-            }
-            @foreach (var a in Scheduled.Where(IsDone))
-            {
-                @ActivityRow(a)
-            }
-        </ul>
-    }
+    <ul class="todo-list">
+        @foreach (var a in Activities.Where(a => !IsDone(a)))
+        {
+            @ActivityRow(a)
+        }
+        @foreach (var a in Activities.Where(IsDone))
+        {
+            @ActivityRow(a)
+        }
+    </ul>
 </section>
+}
 
 @if (_editing is not null)
 {
@@ -50,22 +30,11 @@
 }
 
 @code {
-    private string _draft = "";
     private Guid? _logging;
     private Entry? _editing;
 
-    private IReadOnlyList<TaskItem> Tasks => Tracker.TasksToday();
-
-    /// <summary>Activities (not trackers) planned today, by reminder time (those without one last).</summary>
-    private IReadOnlyList<Activity> Scheduled => Tracker.DueOn(Tracker.Today)
-        .Where(a => !a.IsTracker) // in the tracker row
-        .OrderBy(a => a.ReminderTime ?? TimeOnly.MaxValue)
-        .ThenBy(a => a.SortOrder)
-        .ToList();
-
-    private int Total => Tasks.Count + Scheduled.Count;
-
-    private int DoneCount => Tasks.Count(t => t.IsDone) + Scheduled.Count(IsDone);
+    /// <summary>Planned today, then pinned (see <see cref="TrackerService.TodayActivities"/>); trackers are in the tracker row.</summary>
+    private IReadOnlyList<Activity> Activities => Tracker.TodayActivities();
 
     private bool IsDone(Activity a) => Tracker.ProgressOn(a, Tracker.Today).IsDone;
 
@@ -196,16 +165,5 @@
         }
 
         _logging = _logging == a.Id ? null : a.Id;
-    }
-
-    private async Task AddAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_draft))
-        {
-            return;
-        }
-
-        await Tracker.AddTaskAsync(_draft, TodoList.TodayId);
-        _draft = "";
     }
 }

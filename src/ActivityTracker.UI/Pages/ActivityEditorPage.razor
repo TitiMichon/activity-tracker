@@ -58,6 +58,10 @@
             <input type="checkbox" checked="@(!_model.HideFromCalendar)" @onchange="@(e => _model.HideFromCalendar = !(bool)(e.Value ?? true))" data-testid="activity-show-calendar" />
             Show on the calendar
         </label>
+        <label class="check">
+            <input type="checkbox" checked="@_model.PinnedOnToday" @onchange="@(e => _model.PinnedOnToday = e.Value is true)" data-testid="activity-pin-today" />
+            Pin on Today
+        </label>
     </section>
 
     <section class="card">

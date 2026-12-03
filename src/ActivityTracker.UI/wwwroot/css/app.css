@@ -651,10 +651,6 @@ textarea.input { resize: vertical; }
 .activity-kind { margin: 0; color: var(--muted); font-weight: 600; }
 .day-log-panel .qa-panel { margin-top: 0; }
 
-.more-today summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .6rem; font-weight: 700; }
-.more-today[open] summary { margin-bottom: 1rem; }
-.more-today h2 { margin-top: 1.25rem; }
-.more-today summary + h2 { margin-top: 0; }
 
 /* ---------- Tracker row (top of Today, #97) ---------- */
 /* Circles wrap instead of scrolling sideways. A filled circle takes --fill (the tracker's or the level's color) and --ink,
@@ -1053,3 +1049,16 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .todo-date .label { font-size: .85rem; color: var(--muted); }
 .todo-menu .todo-date { grid-template-columns: 4.5rem minmax(0, 1fr); }
 .todo-menu .segmented button { padding-left: .6rem; padding-right: .6rem; }
+
+/* ---------- Today: to-do cards (#143) ---------- */
+.today-todo.colored { background: var(--lc); color: var(--lt); border-color: transparent; }
+.today-todo.colored .todo-title, .today-todo.colored .icon-btn, .today-todo.colored .muted { color: var(--lt); }
+.today-todo.colored .todo { border-color: color-mix(in srgb, var(--lt) 20%, transparent); }
+.today-todo .card-head { margin-bottom: .25rem; }
+.today-todo-name { color: inherit; text-decoration: none; }
+.today-todo .card-head > .muted { margin-left: auto; font-size: .85rem; }
+.today-todo .card-head > .today-todo-add { margin-left: 0; width: 32px; height: 32px; }
+.today-todo .card-head > h2 + .today-todo-add { margin-left: auto; }
+.today-todo-add .nav-icon { transition: transform .15s; }
+.today-todo-add.open .nav-icon { transform: rotate(45deg); }
+.today-todo .todo-add { margin: .25rem 0 .5rem; }
