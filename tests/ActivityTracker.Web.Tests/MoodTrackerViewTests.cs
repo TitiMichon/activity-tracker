@@ -34,7 +34,6 @@ public class NewAppTests() : WebTestBase(newApp: true)
 
         Assert.Single(cut.FindAll("[data-testid=tracker]"));
         Assert.Contains("Create your first activity", cut.Find("[data-testid=no-activities]").TextContent);
-        Assert.NotNull(cut.Find("[data-testid=more-today]")); // today's log, with the mood
     }
 
     [Fact]

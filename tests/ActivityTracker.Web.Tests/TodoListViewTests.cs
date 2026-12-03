@@ -139,7 +139,7 @@ public class TodoListViewTests : WebTestBase
         Sync(Tracker.SetListColorsAsync(list.Id, "#bfdbfe", "#1e3a8a"));
         Sync(Tracker.SetTasksViewAsync([Tracker.Tasks.Single().Id], TodoList.TodayId));
 
-        var row = Render<DayList>().Find("[data-testid=day-task]");
+        var row = RenderToday().Find("[data-testid=day-task]");
 
         Assert.Contains("from-list", row.ClassName);
         Assert.Contains("--lt:#1e3a8a", row.GetAttribute("style"));

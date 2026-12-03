@@ -10,7 +10,7 @@ public class TaskDatesViewTests : WebTestBase
     public void The_editor_shows_the_date_with_the_current_choice_pressed()
     {
         Sync(Tracker.AddTaskAsync("Taxes", TodoList.TodayId, dueDate: Today.AddDays(7)));
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         cut.Find("[data-testid=day-task] .todo-title").Click();
 
@@ -25,7 +25,7 @@ public class TaskDatesViewTests : WebTestBase
     {
         var task = Sync(Tracker.AddTaskAsync("Pay the rent", TodoList.TodayId));
         var toast = Render<ToastHost>();
-        var cut = Render<DayList>();
+        var cut = RenderToday();
         cut.Find("[data-testid=day-task] .todo-title").Click();
 
         cut.Find("[data-testid=task-due-tomorrow]").Click();
@@ -42,7 +42,7 @@ public class TaskDatesViewTests : WebTestBase
     public void A_due_date_is_picked_and_cleared()
     {
         var task = Sync(Tracker.AddTaskAsync("Taxes", TodoList.TodayId));
-        var cut = Render<DayList>();
+        var cut = RenderToday();
         cut.Find("[data-testid=day-task] .todo-title").Click();
 
         cut.Find("[data-testid=task-due-input]").Change("2026-12-04");
@@ -76,7 +76,7 @@ public class TaskDatesViewTests : WebTestBase
         backlog.Find("[data-testid=task-due-today]").Click();
 
         backlog.WaitForAssertion(() => Assert.Empty(backlog.FindAll("[data-testid=list-item]")));
-        var row = Render<DayList>().Find("[data-testid=day-task]");
+        var row = RenderToday().Find("[data-testid=day-task]");
         Assert.Contains("due-today", row.ClassName);
         Assert.Equal("due today", row.QuerySelector("[data-testid=task-tag]")!.TextContent);
         Assert.Equal(TodoList.BacklogId, Tracker.GetTask(task.Id)!.ListId);
@@ -86,7 +86,7 @@ public class TaskDatesViewTests : WebTestBase
     public void Overdue_tasks_are_styled_until_done()
     {
         var task = Sync(Tracker.AddTaskAsync("Pay the rent", dueDate: Today.AddDays(-1)));
-        var cut = Render<DayList>();
+        var cut = RenderToday();
 
         Assert.Contains("overdue", cut.Find("[data-testid=day-task]").ClassName);
 

@@ -7,10 +7,16 @@ namespace ActivityTracker.E2E;
 internal static class ActivityPages
 {
     /// <summary>Creates an activity in the editor (a quantity of 30 min a step since #132), back on the Activities tab (its list).</summary>
-    public static async Task AddAsync(IPage page, string baseUrl, string name)
+    /// <param name="pin">Pinned on Today (#143), so it can be logged there without being planned.</param>
+    public static async Task AddAsync(IPage page, string baseUrl, string name, bool pin = true)
     {
         await page.GotoAsync(baseUrl + "activities/new");
         await page.GetByTestId("activity-name").FillAsync(name);
+        if (pin)
+        {
+            await page.GetByTestId("activity-pin-today").CheckAsync();
+        }
+
         await page.GetByTestId("activity-save").ClickAsync();
         await Expect(Row(page, name)).ToBeVisibleAsync();
     }

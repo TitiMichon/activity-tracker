@@ -11,6 +11,7 @@ public class HistoryJourneyTests(AppFixture app)
     public async Task A_change_is_undone_in_one_tap_and_the_undo_too()
     {
         var page = await app.NewPageAsync();
+        await page.GetByTestId("day-add").ClickAsync();
         var input = page.GetByTestId("day-add-input");
         foreach (var task in new[] { "Buy milk", "Call mum" })
         {

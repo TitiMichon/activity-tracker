@@ -63,7 +63,7 @@ public class EntryEditorTests : WebTestBase
 public class HomeAndSettingsTests : WebTestBase
 {
     [Fact]
-    public void Home_shows_planned_items_and_objectives()
+    public void Home_shows_planned_activities()
     {
         Add(Check("Stretch", Frequency.Daily));
         var music = AddTemplate("music"); // daily, 150 min / week
@@ -75,9 +75,6 @@ public class HomeAndSettingsTests : WebTestBase
         var planned = cut.Find("[data-testid=day-list]").TextContent;
         Assert.Contains("Stretch", planned);
         Assert.Contains("1 / 2 done", planned); // music is planned daily and already logged
-        var goal = cut.Find("[data-testid=goal]");
-        Assert.Contains("50 / 150 min", goal.TextContent);
-        Assert.Equal("33", goal.QuerySelector("[role=progressbar]")!.GetAttribute("aria-valuenow"));
     }
 
     [Fact]

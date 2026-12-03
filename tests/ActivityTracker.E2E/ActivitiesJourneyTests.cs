@@ -21,7 +21,7 @@ public class ActivitiesJourneyTests(AppFixture app)
         await ActivityPages.AddAsync(page, app.BaseUrl, "Reading a long book in the evening");
         await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
         await UserJourneyTests.LogOnTodayAsync(page, "Run");
-        await Expect(page.Locator(".toast")).ToContainTextAsync("Run");
+        await Expect(page.GetByTestId("day-activity").Filter(new() { HasText = "Run" }).GetByTestId("step-total")).ToHaveTextAsync("30 min");
 
         // The list, the default: the rows, then the dotted block to add one, blank or from a template.
         await page.GetByRole(AriaRole.Link, new() { Name = "Activities" }).ClickAsync();

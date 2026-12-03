@@ -61,6 +61,10 @@
         </div>
     }
 
+    @if (List.Id != TodoList.TodayId)
+    {
+        <Toggle Value="List.PinnedOnToday" ValueChanged="v => Tracker.SetListPinnedAsync(List.Id, v)" TestId="todo-pin">Pin on Today</Toggle>
+    }
     <Toggle Value="List.Locked" ValueChanged="v => Tracker.SetListLockedAsync(List.Id, v)" TestId="todo-lock">Lock</Toggle>
 
     <div class="todo-settings-row">

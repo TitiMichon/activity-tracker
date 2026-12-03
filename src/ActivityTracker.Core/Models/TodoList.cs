@@ -27,6 +27,9 @@ public sealed class TodoList
     /// <summary>Items can still be checked, but nothing can be added, changed or deleted, and the list cannot be deleted.</summary>
     public bool Locked { get; set; }
 
+    /// <summary>Shown on Today as a card with its items (#143). Not for Today itself.</summary>
+    public bool PinnedOnToday { get; set; }
+
     public static bool IsBuiltIn(Guid id) => id == TodayId || id == BacklogId;
 }
 
