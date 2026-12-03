@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-03
+
 ### Added
 
 - **Color presets**: the 🛍 next to Settings on Today opens **Looks**: 13 presets (pastels, neons, black & white, black & gold, starry night, forest, sunset, ocean) that color the whole app (background, cards, text, accent) and give your activities, trackers and lists matching colors, new ones too. **My colors** brings back yours at any time, and a color you pick by hand stays under every preset. Buttons filled with an activity's color now get dark or light text, whichever reads (#148).
