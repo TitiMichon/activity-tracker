@@ -1,0 +1,85 @@
+using System.Buffers.Binary;
+using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Services;
+using Microsoft.Extensions.Time.Testing;
+using static ActivityTracker.Core.Tests.TestData;
+
+namespace ActivityTracker.Core.Tests;
+
+/// <summary>Themes (#150): pixel-art layers and boxes on top of a color preset.</summary>
+public class ThemeTests
+{
+    private static readonly Theme Night = new("night", "Night", "starry-night",
+        [
+            new(new("stars.png", 32, 32), Repeat: ThemeRepeat.Both),
+            new(new("moon.png", 24, 20), ThemeAnchor.TopRight, 12, 20),
+            new(new("hill.png", 64, 16), ThemeAnchor.Bottom, Repeat: ThemeRepeat.X),
+        ],
+        Card: new(new("card.png", 24, 24), 6));
+
+    [Fact]
+    public void Layers_are_scaled_by_whole_numbers_and_placed_from_their_anchor()
+    {
+        Assert.Equal(
+            "background-image:url('_content/ActivityTracker.UI/themes/night/stars.png');background-size:64px 64px;"
+            + "background-repeat:repeat;background-position:left 0px top 0px",
+            ThemeCss.Layer(Night, Night.Layers[0]));
+        Assert.EndsWith("background-size:48px 40px;background-repeat:no-repeat;background-position:right 24px top 40px",
+            ThemeCss.Layer(Night, Night.Layers[1]));
+        Assert.EndsWith("background-repeat:repeat-x;background-position:center bottom 0px", ThemeCss.Layer(Night, Night.Layers[2]));
+        Assert.Contains("background-size:192px 48px", ThemeCss.Layer(Night with { Scale = 3 }, Night.Layers[2]));
+    }
+
+    [Fact]
+    public void Cards_are_9_slices_and_buttons_only_when_drawn()
+    {
+        var css = ThemeCss.Boxes(Night);
+
+        Assert.StartsWith(".app .card{border-style:solid;border-width:12px;"
+            + "border-image:url('_content/ActivityTracker.UI/themes/night/card.png') 6 fill / 12px repeat;", css);
+        Assert.DoesNotContain(".btn", css);
+        Assert.Equal("", ThemeCss.Boxes(Night with { Card = null }));
+    }
+
+    [Fact]
+    public async Task A_theme_brings_its_colors_and_a_preset_leaves_the_theme()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 16, 9, 30, 0, TimeSpan.Zero));
+        var sut = new TrackerService(EmptyStore(), time);
+        await sut.EnsureLoadedAsync();
+
+        await sut.ApplyThemeAsync(Night);
+        Assert.Equal(("night", "starry-night"), (sut.ThemeId, sut.Look?.Id));
+
+        await sut.ApplyLookAsync("forest");
+        Assert.Equal(((string?)null, "forest"), (sut.ThemeId, sut.Look?.Id));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => sut.ApplyThemeAsync(Night with { PresetId = "nope" }));
+    }
+
+    /// <summary>Every theme the app ships has its images, at the sizes it says (a wrong size would blur or crop them).</summary>
+    [Fact]
+    public void The_shipped_themes_have_their_images_at_their_sizes()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "ActivityTracker.sln")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        foreach (var theme in ThemeCatalog.Default.All)
+        {
+            Assert.NotNull(ColorPresets.Find(theme.PresetId));
+            var images = theme.Layers.Select(l => l.Image).Concat(new[] { theme.Card?.Image, theme.Button?.Image }.OfType<ThemeImage>());
+            foreach (var image in images)
+            {
+                var path = Path.Combine(root!.FullName, "src", "ActivityTracker.UI", "wwwroot", "themes", theme.Id, image.File);
+                Assert.True(File.Exists(path), path);
+                var header = File.ReadAllBytes(path).AsSpan(0, 24);
+                Assert.Equal((image.Width, image.Height),
+                    ((int)BinaryPrimitives.ReadUInt32BigEndian(header[16..]), (int)BinaryPrimitives.ReadUInt32BigEndian(header[20..])));
+            }
+        }
+    }
+}

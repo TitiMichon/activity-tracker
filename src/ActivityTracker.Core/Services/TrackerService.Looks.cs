@@ -43,9 +43,21 @@ public sealed partial class TrackerService
         activity.OwnColor = null;
     }
 
-    /// <summary>Uses <paramref name="presetId"/>, or "My colors" when null, and repaints the items that have a slot.</summary>
+    /// <summary>The id of the theme in use (#150), null for none.</summary>
+    public string? ThemeId => _data.Settings.Theme;
+
+    /// <summary>
+    /// Uses <paramref name="presetId"/>, or "My colors" when null, and repaints the items that have a slot. Leaves the
+    /// theme, if one was in use.
+    /// </summary>
     /// <exception cref="ArgumentException">There is no such preset.</exception>
-    public async Task ApplyLookAsync(string? presetId)
+    public Task ApplyLookAsync(string? presetId) => ApplyAsync(presetId, null);
+
+    /// <summary>Uses a theme (#150): its background and boxes, and the colors of its preset.</summary>
+    /// <exception cref="ArgumentException">Its preset does not exist.</exception>
+    public Task ApplyThemeAsync(Theme theme) => ApplyAsync(theme.PresetId, theme.Id);
+
+    private async Task ApplyAsync(string? presetId, string? themeId)
     {
         var preset = ColorPresets.Find(presetId);
         if (presetId is not null && preset is null)
@@ -54,6 +66,7 @@ public sealed partial class TrackerService
         }
 
         _data.Settings.Look = preset?.Id;
+        _data.Settings.Theme = themeId;
         foreach (var activity in _data.Activities.Where(a => a.ColorSlot is not null))
         {
             if (preset is not null)

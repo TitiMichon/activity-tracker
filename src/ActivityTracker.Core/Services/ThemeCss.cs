@@ -1,0 +1,80 @@
+using System.Globalization;
+using System.Text;
+using ActivityTracker.Core.Models;
+
+namespace ActivityTracker.Core.Services;
+
+/// <summary>
+/// The CSS of a theme (#150): its layers as backgrounds, scaled by whole numbers without smoothing, and its cards and
+/// buttons as border images (9-slices).
+/// </summary>
+public static class ThemeCss
+{
+    /// <summary>The folder of a theme's images, as the app serves them.</summary>
+    public static string Folder(Theme theme) => $"_content/ActivityTracker.UI/themes/{theme.Id}/";
+
+    public static string Url(Theme theme, ThemeImage image) => $"url('{Folder(theme)}{image.File}')";
+
+    /// <summary>The inline style of one layer.</summary>
+    public static string Layer(Theme theme, ThemeLayer layer)
+    {
+        var s = theme.Scale;
+        return string.Join(";",
+            $"background-image:{Url(theme, layer.Image)}",
+            $"background-size:{Px(layer.Image.Width * s)} {Px(layer.Image.Height * s)}",
+            $"background-repeat:{Repeat(layer.Repeat)}",
+            $"background-position:{Position(layer.Anchor, layer.X * s, layer.Y * s)}");
+    }
+
+    /// <summary>The rules for the cards and buttons; empty when the theme draws neither.</summary>
+    public static string Boxes(Theme theme)
+    {
+        var css = new StringBuilder();
+        if (theme.Card is { } card)
+        {
+            css.Append(".app .card{").Append(Box(theme, card)).Append('}');
+        }
+
+        if (theme.Button is { } button)
+        {
+            css.Append(".app .btn{").Append(Box(theme, button)).Append('}');
+        }
+
+        return css.ToString();
+    }
+
+    private static string Box(Theme theme, ThemeBox box)
+    {
+        var edge = Px(box.Slice * theme.Scale);
+        return $"border-style:solid;border-width:{edge};border-image:{Url(theme, box.Image)} {box.Slice} fill / {edge} repeat;"
+            + "background:transparent;box-shadow:none;border-radius:0;image-rendering:pixelated";
+    }
+
+    private static string Repeat(ThemeRepeat repeat) => repeat switch
+    {
+        ThemeRepeat.Both => "repeat",
+        ThemeRepeat.X => "repeat-x",
+        ThemeRepeat.Y => "repeat-y",
+        _ => "no-repeat",
+    };
+
+    /// <summary>A CSS position counted from the anchor's edges, e.g. "right 24px top 40px".</summary>
+    private static string Position(ThemeAnchor anchor, int x, int y)
+    {
+        var horizontal = anchor switch
+        {
+            ThemeAnchor.TopLeft or ThemeAnchor.Left or ThemeAnchor.BottomLeft => $"left {Px(x)}",
+            ThemeAnchor.TopRight or ThemeAnchor.Right or ThemeAnchor.BottomRight => $"right {Px(x)}",
+            _ => $"center",
+        };
+        var vertical = anchor switch
+        {
+            ThemeAnchor.TopLeft or ThemeAnchor.Top or ThemeAnchor.TopRight => $"top {Px(y)}",
+            ThemeAnchor.BottomLeft or ThemeAnchor.Bottom or ThemeAnchor.BottomRight => $"bottom {Px(y)}",
+            _ => "center",
+        };
+        return $"{horizontal} {vertical}";
+    }
+
+    private static string Px(int value) => value.ToString(CultureInfo.InvariantCulture) + "px";
+}

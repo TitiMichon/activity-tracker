@@ -55,6 +55,11 @@ public static class DataChanges
             return $"Task deleted: {removedTasks[0].Title}";
         }
 
+        if (before.Settings.Theme != after.Settings.Theme)
+        {
+            return after.Settings.Theme is null ? "Theme removed" : "Theme";
+        }
+
         if (before.Settings.Look != after.Settings.Look)
         {
             return $"Colors: {ColorPresets.Find(after.Settings.Look)?.Name ?? "My colors"}";

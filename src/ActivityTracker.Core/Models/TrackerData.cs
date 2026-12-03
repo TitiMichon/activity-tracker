@@ -50,6 +50,9 @@ public sealed class TrackerSettings
 
     /// <summary>The color preset in use (#148, see <c>ColorPresets</c>); null for "My colors". An optional field.</summary>
     public string? Look { get; set; }
+
+    /// <summary>The theme in use (#150, see <c>ThemeCatalog</c>), drawn with the colors of <see cref="Look"/>; null for none.</summary>
+    public string? Theme { get; set; }
 }
 
 /// <summary>When the daily tracker reminder (#103) comes.</summary>
