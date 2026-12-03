@@ -10,6 +10,7 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
+        AppCulture.UseEnglish(); // English dates until the translations (#142, #113)
         builder.UseMauiApp<App>();
 
         builder.Services.AddMauiBlazorWebView();
