@@ -78,6 +78,9 @@ public sealed class Activity
     /// <summary>Keeps the activity (entries and planned markers) off the calendar views.</summary>
     public bool HideFromCalendar { get; set; }
 
+    /// <summary>Shown on Today every day, even when not planned that day (#143).</summary>
+    public bool PinnedOnToday { get; set; }
+
     /// <summary>
     /// Measured every day without a "done" state (mood, water, cigarettes...): shown in the tracker row at the top of
     /// Today instead of the day's list. Trackers are listed and edited in the Track tab (<c>track/{id}</c>), not in Activities.

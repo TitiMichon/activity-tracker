@@ -65,6 +65,22 @@ public sealed partial class TrackerService
         await PersistAsync();
     }
 
+    /// <summary>Shows the list on Today as a card (#143); Today's own list is always there.</summary>
+    /// <exception cref="InvalidOperationException">Today's own list.</exception>
+    public async Task SetListPinnedAsync(Guid id, bool pinned)
+    {
+        if (id == TodoList.TodayId)
+        {
+            throw new InvalidOperationException("Today is always on Today.");
+        }
+
+        SavedList(id).PinnedOnToday = pinned;
+        await PersistAsync();
+    }
+
+    /// <summary>The lists pinned on Today, in their order (#143).</summary>
+    public IReadOnlyList<TodoList> PinnedLists => TodoLists.Where(l => l.PinnedOnToday && l.Id != TodoList.TodayId).ToList();
+
     /// <summary>A copy of the list after it, named "… (copy)", with copies of its items (without their views).</summary>
     public async Task<TodoList> DuplicateListAsync(Guid id)
     {

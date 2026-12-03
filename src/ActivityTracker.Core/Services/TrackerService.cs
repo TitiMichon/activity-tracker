@@ -245,6 +245,19 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
             .ToList();
     }
 
+    /// <summary>
+    /// Today's activities (not trackers, #143): the ones planned today by reminder time (without one last), then the pinned
+    /// ones not planned today.
+    /// </summary>
+    public IReadOnlyList<Activity> TodayActivities()
+    {
+        var planned = DueOn(Today).Where(a => !a.IsTracker)
+            .OrderBy(a => a.ReminderTime ?? TimeOnly.MaxValue)
+            .ThenBy(a => a.SortOrder);
+        var pinned = ActiveActivities.Where(a => a is { IsTracker: false, PinnedOnToday: true } && !ScheduleCalculator.IsDue(a, Today));
+        return [.. planned, .. pinned];
+    }
+
     public IReadOnlyList<Activity> DueOn(DateOnly date) =>
         ActiveActivities.Where(a => ScheduleCalculator.IsDue(a, date)).ToList();
 
