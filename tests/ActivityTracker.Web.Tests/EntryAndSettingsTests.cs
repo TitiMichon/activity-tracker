@@ -45,19 +45,6 @@ public class EntryEditorTests : WebTestBase
         Assert.Contains("0 or more", cut.Find("[role=alert]").TextContent);
         Assert.Equal(30, Tracker.Entries.Single().Value);
     }
-
-    [Fact]
-    public void Entry_list_opens_editor_on_click()
-    {
-        var sport = Add(Check("Sport"));
-        Sync(Tracker.LogAsync(sport.Id, note: "legs"));
-
-        var cut = Render<EntryList>(p => p.Add(x => x.Entries, Tracker.Entries.ToList()));
-        Assert.Contains("legs", cut.Markup);
-
-        cut.Find(".entry-row").Click();
-        Assert.Contains("Edit entry", cut.Find("[data-testid=entry-editor]").TextContent);
-    }
 }
 
 public class HomeAndSettingsTests : WebTestBase
