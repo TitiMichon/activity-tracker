@@ -13,7 +13,7 @@
     {
         var value = Tracker.TrackerValueOn(t, Tracker.Today);
         var met = TrackerDisplay.GoalMet(t, value, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek);
-        <div class="tb @(value.IsOver ? "over" : "") @(value.IsEmpty ? "empty" : "")" style="--c:@TrackerDisplay.Color(t, value)" @key="t.Id"
+        <div class="tb @(value.IsOver ? "over" : "") @(value.IsEmpty ? "empty" : "")" style="--c:@TrackerDisplay.Color(t, value);--c-ink:@EntryAppearance.ContrastText(TrackerDisplay.Color(t, value))" @key="t.Id"
              data-testid="tracker-block" data-sort-id="@t.Id" @oncontextmenu="() => Open(t)" @oncontextmenu:preventDefault="true">
             @* Dragged with a finger or the mouse (tracker.trackSort in app.js). *@
             <button type="button" class="tb-grip" aria-label="Move @t.Name" data-testid="tracker-block-grip"

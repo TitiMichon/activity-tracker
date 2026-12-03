@@ -33,7 +33,7 @@
                    aria-label="Icon" autocomplete="off" data-testid="tracker-icon" />
             <input class="te-plain te-name" @bind="_model.Name" @bind:event="oninput" placeholder="Name" required
                    aria-label="Name" autocomplete="off" data-testid="tracker-name" />
-            <ColorWheel @bind-Value="_model.Color" Label="Color" Class="te-color" TestId="tracker-color" />
+            <ColorWheel Value="@_model.Color" ValueChanged="c => TrackerService.PickColor(_model, c)" Label="Color" Class="te-color" TestId="tracker-color" />
         </div>
         <div class="segmented wide te-kind" role="group" aria-label="Type">
             @foreach (var (kind, text) in Kinds)
@@ -207,9 +207,10 @@
             {
                 StartDate = Tracker.Today,
                 Icon = "",
-                Color = ColorPicker.Palette[Tracker.Activities.Count % ColorPicker.Palette.Length],
+                Color = Tracker.DefaultNewColor(),
                 IsTracker = true,
             };
+            Tracker.PaintNewActivity(_model);
         }
 
         // An older tracker with both a goal and a limit shows its goal; saving keeps only what is shown.

@@ -204,6 +204,19 @@ window.tracker = {
         };
     },
 
+    // ---- Color presets (#148) ----
+    // The preset's CSS variables on <html>, or none for "My colors". Kept in localStorage so the next start shows them
+    // at once, before the data is loaded.
+    applyLook: (vars) => {
+        const root = document.documentElement;
+        const previous = JSON.parse(localStorage.getItem("tracker-look") || "{}");
+        Object.keys(previous).forEach(name => root.style.removeProperty(name));
+        Object.entries(vars || {}).forEach(([name, value]) => root.style.setProperty(name, value));
+        if (vars) { localStorage.setItem("tracker-look", JSON.stringify(vars)); } else { localStorage.removeItem("tracker-look"); }
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) { meta.content = (vars && vars["--bg"]) || "#4f46e5"; }
+    },
+
     // ---- Reminders (local notifications, shown while the app is open) ----
     notificationPermission: () => ("Notification" in window) ? Notification.permission : "unsupported",
     requestNotifications: async () => {
@@ -223,6 +236,12 @@ window.tracker = {
         }
     },
 };
+
+// The last color preset, at once (see applyLook).
+try {
+    const look = JSON.parse(localStorage.getItem("tracker-look") || "null");
+    if (look) { Object.entries(look).forEach(([name, value]) => document.documentElement.style.setProperty(name, value)); }
+} catch { }
 
 // Ask the browser not to evict our local data under storage pressure.
 if (navigator.storage && navigator.storage.persist) {

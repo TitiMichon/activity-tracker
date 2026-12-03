@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ActivityTracker.Core.Models;
 
 /// <summary>
@@ -23,6 +25,19 @@ public sealed class TodoList
 
     /// <summary>Text of the list, also used by its items shown in Today and Backlog; null keeps the theme's.</summary>
     public string? TextColor { get; set; }
+
+    /// <summary>
+    /// Its place in the color presets (#148), 0 to 5: under a preset it takes that slot's color. Null once its color was
+    /// picked by hand, which then stays whatever the preset. An optional field: older apps ignore it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ColorSlot { get; set; }
+
+    /// <summary>
+    /// While a preset paints it: the color it had before ("" for none), brought back by "My colors". Null otherwise.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OwnColor { get; set; }
 
     /// <summary>Items can still be checked, but nothing can be added, changed or deleted, and the list cannot be deleted.</summary>
     public bool Locked { get; set; }

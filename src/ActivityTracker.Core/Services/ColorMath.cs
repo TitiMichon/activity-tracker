@@ -64,5 +64,23 @@ public static class ColorMath
         return new((h + 360) % 360, Math.Min(s, 1), l);
     }
 
+    /// <summary>
+    /// <paramref name="from"/> moved toward <paramref name="to"/> by <paramref name="amount"/> (0: from, 1: to), in RGB,
+    /// as <c>#rrggbb</c>. A color that is not one counts as gray.
+    /// </summary>
+    public static string Mix(string from, string to, double amount)
+    {
+        var (a, b) = (Rgb(from), Rgb(to));
+        var t = Math.Clamp(amount, 0, 1);
+        double Channel(int i) => (a[i] + ((b[i] - a[i]) * t)) / 255d;
+        return $"#{Byte(Channel(0)):x2}{Byte(Channel(1)):x2}{Byte(Channel(2)):x2}";
+    }
+
+    private static int[] Rgb(string hex)
+    {
+        var full = ToHex(FromHex(hex)); // normalizes #rgb and invalid values
+        return [.. Enumerable.Range(0, 3).Select(i => int.Parse(full.AsSpan(1 + (2 * i), 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture))];
+    }
+
     private static int Byte(double channel) => (int)Math.Round(Math.Clamp(channel, 0, 1) * 255);
 }

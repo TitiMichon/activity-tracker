@@ -47,6 +47,9 @@ public sealed class TrackerSettings
 
     /// <summary>The Todo tab's settings (#129). An optional field: older data reads as the defaults.</summary>
     public TodoSettings Todo { get; set; } = new();
+
+    /// <summary>The color preset in use (#148, see <c>ColorPresets</c>); null for "My colors". An optional field.</summary>
+    public string? Look { get; set; }
 }
 
 /// <summary>When the daily tracker reminder (#103) comes.</summary>

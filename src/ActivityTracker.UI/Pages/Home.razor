@@ -8,13 +8,16 @@
     <div>
         <h1 data-testid="today-title" title="@Tracker.Today.ToString("dddd d MMMM yyyy")">@Tracker.Today.ToString("d MMM")</h1>
     </div>
-    <a class="icon-btn settings-link" href="settings" aria-label="@(Updates.Available is null ? "Settings" : "Settings, update available")" data-testid="settings-link">
-        <NavIcon Name="settings" />
-        @if (Updates.Available is not null)
-        {
-            <span class="dot" data-testid="update-dot"></span>
-        }
-    </a>
+    <div class="today-icons">
+        <a class="icon-btn settings-link" href="looks" aria-label="Looks" data-testid="looks-link"><NavIcon Name="shop" /></a>
+        <a class="icon-btn settings-link" href="settings" aria-label="@(Updates.Available is null ? "Settings" : "Settings, update available")" data-testid="settings-link">
+            <NavIcon Name="settings" />
+            @if (Updates.Available is not null)
+            {
+                <span class="dot" data-testid="update-dot"></span>
+            }
+        </a>
+    </div>
 </div>
 
 <TrackerRow />

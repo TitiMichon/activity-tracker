@@ -30,6 +30,19 @@ public sealed class Activity
     /// <summary>Hex color, e.g. <c>#4f46e5</c>.</summary>
     public string Color { get; set; } = "#4f46e5";
 
+    /// <summary>
+    /// Its place in the color presets (#148), 0 to 5: under a preset it takes that slot's color. Null once its color was
+    /// picked by hand, which then stays whatever the preset. An optional field: older apps ignore it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ColorSlot { get; set; }
+
+    /// <summary>
+    /// While a preset paints it: the color it had before, brought back by "My colors". Null otherwise.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OwnColor { get; set; }
+
     public ActivityKind Kind { get; set; } = ActivityKind.Check;
 
     /// <summary>
