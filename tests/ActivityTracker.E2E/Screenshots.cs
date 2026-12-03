@@ -95,7 +95,7 @@ public class Screenshots(AppFixture app)
             Title = title, ListId = HolidayId, CreatedAt = created, ViewIn = i == 3 ? TodoList.TodayId : null,
             DoneAt = i == 0 ? today.ToDateTime(new TimeOnly(8, 0)) : null,
         }));
-        var lists = new List<TodoList> { new() { Id = HolidayId, Name = "Holiday", Color = "#bae6fd", TextColor = "#0c4a6e" } };
+        var lists = new List<TodoList> { new() { Id = HolidayId, Name = "Holiday", Color = "#bae6fd", TextColor = "#0c4a6e", PinnedOnToday = true } };
         return TrackerJson.Serialize(new TrackerData { Activities = activities, Entries = entries, Tasks = tasks, Lists = lists, Upgrades = [TrackerUpgrades.TodoLists] });
     }
 }
