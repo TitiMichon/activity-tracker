@@ -10,7 +10,6 @@ What comes next is in the [roadmap](ROADMAP.md).
 | | |
 |---|---|
 | **Activities** | Name, emoji logo, color. New activities are *Quantities* (value + unit) with a **step** (e.g. 30 min) that + adds on Today. Older activities can also be *Check* (done/not done) or *Scale* (named options with their own color and optional emoji; a higher score is better): they keep working, their kind shown but no longer offered (#132). Created and edited on their own page, with sections: General, What do you log?, Periodicity and Objective. |
-| **Groups** | Hidden for now (#124): no longer shown in the Activities list or the editor. Activities keep their group in the data; the Calendar filter still offers the existing groups. |
 | **Periodicity** | Anytime, every day, chosen weekdays, every N days, monthly. Start date and optional deadline. Times per day (e.g. water 8×) with "3 / 8" progress. |
 | **Reminders** | A time per planned activity: if not done by then, a notification. For trackers, one daily reminder in Settings (off by default), some hours before the end of the day or at a set hour, for the active trackers with nothing logged that day. On Android it arrives even when the app is closed; on the web, while the app is open (tab or installed). |
 | **Objectives** | "3× per week", "150 min per week", "500 pages until the deadline"… with progress bars. Limits too: "at most 5 cigarettes a day", where staying under is the success (progress, streaks and heatmap). |
@@ -22,7 +21,7 @@ What comes next is in the [roadmap](ROADMAP.md).
 | **Updates (Android)** | The app offers new releases and installs them in one tap. Settings shows the installed version and the last check, with Check and Update; a dot on Today's settings icon tells when an update is available. |
 | **Custom look per entry** | Any entry can override its icon and color (e.g. a special 🎉 day). |
 | **Activities tab** | **List**, the default: one card per activity (icon, name, kind, schedule, objective, deadline, roadmap), dragged by its grip to reorder them (the order is used everywhere); under them a block with a dotted border for a new activity, blank or from a template; then the archived activities, faded. **Heatmap · Stats · Objectives**, the second panel, picked with a large switch at its top: the heatmaps (below), a compact stats card per activity (times this week, this month and in total, hours for a quantity in time, current and best streaks), and the objectives' progress. A small switch of icons, or a swipe, picks the panel, as in the Track tab. |
-| **Calendar** | Week / month views, filter by activity or group (activities only), planned-but-missed markers. In the week, each tracker is a placeholder under the day's activities (its icon or name, and the day's value); in the month, a dot at the bottom of the days it was logged. One tracker can tint each day's background with its value (e.g. the mood's color). In the month a tap selects a day for a summary below, a long press opens the **day panel**; in the week a tap opens it. The panel shows the day's activities, its trackers as rows to change, and a **note for the day** (days with a note show a small icon; notes are in backups). Activities and trackers can be hidden from the calendar. |
+| **Calendar** | Week / month views, filter by activity (activities only), planned-but-missed markers. In the week, each tracker is a placeholder under the day's activities (its icon or name, and the day's value); in the month, a dot at the bottom of the days it was logged. One tracker can tint each day's background with its value (e.g. the mood's color). In the month a tap selects a day for a summary below, a long press opens the **day panel**; in the week a tap opens it. The panel shows the day's activities, its trackers as rows to change, and a **note for the day** (days with a note show a small icon; notes are in backups). Activities and trackers can be hidden from the calendar. |
 | **Heatmap** | In the Activities tab's second panel, for activities (trackers have theirs in the Track tab): one heatmap per active activity, in its color, under its icon and name, then the tasks done. **Day / Hour** and the period (last 30 days, 3, 6 or 12 months, or a year with data) are right above them. Each day takes the color chosen that day (mood option, or the entry's custom color); a quantity counts in steps of its set amount (default value, else daily goal: 1×, 2×, 3×, 4× and more), a check is done or not. No legend. **Hour** switches to a weekday × hour grid of when entries happen, with the busiest hour and day (entries at exactly 00:00 count as having no time and are left out). A tap on a day opens it in the Calendar. |
 | **Data** | Stored in the browser (localStorage) or in the Android app's folder. Backup now / Restore backup in Settings for backups and moving between devices. |
 | **History** | Settings → History: the last 3 changes ("Mood logged", "Task added: …"), each undone in one tap (back to the data as it was before it); the undo is a change too. Compressed, on this device only. |
@@ -65,13 +64,11 @@ release key. Published APKs are all **release-signed**, so each one installs ove
 | Build | When | Version | Where |
 |---|---|---|---|
 | Release | version tag `vX.Y.Z` | `1.2.0` | [GitHub release](https://github.com/TitiMichon/activity-tracker/releases/latest) |
-| Dev build | every merge to `main` | `1.1.1-dev.42`: the next patch, so newer than the last release and older than the next one | GitHub **pre-release**; only the last 5 are kept |
 | Check | every pull request | `1.1.0-ci.42`, debug key | workflow artifact (not installable over the others) |
 
 #### Install on your phone
 
-1. Open the [latest release](https://github.com/TitiMichon/activity-tracker/releases/latest) on the phone and download `activity-tracker-vX.Y.Z.apk`
-   (or the newest **Pre-release** on the [releases page](https://github.com/TitiMichon/activity-tracker/releases) for the latest changes).
+1. Open the [latest release](https://github.com/TitiMichon/activity-tracker/releases/latest) on the phone and download `activity-tracker-vX.Y.Z.apk`.
 2. Open it and allow "Install unknown apps" for your browser / file manager when Android asks.
 
 Updates install over the previous version and keep your data, as long as both are signed with the release key.
@@ -85,8 +82,7 @@ downloads the APK and opens Android's installer; your data is kept. The first ti
 Tracker to install apps: allow it, go back and tap **Update** again. Play Protect may also offer to scan the app, which is
 normal for apps that don't come from the Play Store.
 
-**Settings → Updates**: installed version, **Check now**, and what to get: *Releases only* or *Every change* (the dev
-build of every merged change). Dev builds follow every change by default, releases stay on releases.
+**Settings → Update**: installed version, the last check, **Check** and **Update**. The app only offers releases.
 Android only installs a download signed with the same release key as the installed app.
 
 #### Get notified of new versions (Obtainium)
@@ -98,7 +94,7 @@ Optional now that the app updates itself.
 
 1. Install Obtainium from its [releases](https://github.com/ImranR98/Obtainium/releases) or from F-Droid.
 2. **Add app** → `https://github.com/TitiMichon/activity-tracker` → Add (no token needed, the repository is public).
-   To get every dev build too, turn on **Include prereleases**. If Activity Tracker is already installed from a
+   If Activity Tracker is already installed from a
    release APK, Obtainium recognizes it; otherwise tap **Install**.
 
 Obtainium checks for updates in the background; tap **Update** when a new version shows up. Your data is kept.
@@ -125,8 +121,7 @@ scripts/
   build-android.ps1            Builds the Android APK (release key when the signing secrets are set)
   prepare-pages.ps1            Adapts the published site for GitHub Pages
 .github/workflows/
-  ci.yml                       On every push / PR: validate.ps1 + Android APK build; on main, publishes the
-                               release-signed APK as a dev pre-release (keeps the last 5)
+  ci.yml                       On every push / PR: validate.ps1 + a check that the Android APK builds
   changelog.yml                On PRs: requires a CHANGELOG entry for src/ changes (label skip-changelog to bypass)
   release.yml                  On tag vX.Y.Z (or run by hand): validate, GitHub release with web zip + signed APK,
                                optional GitHub Pages deploy
@@ -164,7 +159,7 @@ git push origin main --follow-tags
 
 If a release run failed or a tag was pushed before the workflow existed: **Actions → Release → Run workflow** with the tag.
 
-The release pipeline refuses to publish if the tag does not match `Directory.Build.props`, if the changelog has no section for that version, or if any test fails. Pull request builds get a `-ci.N` suffix; builds of `main` are published as `<next patch>-dev.N` pre-releases (see [Android app](#android-app)).
+The release pipeline refuses to publish if the tag does not match `Directory.Build.props`, if the changelog has no section for that version, or if any test fails. CI builds get a `-ci.N` suffix and are never published.
 
 ## One-time GitHub setup
 

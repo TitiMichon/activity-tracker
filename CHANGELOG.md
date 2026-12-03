@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Removed
+
+- **Groups**: the last trace of activity groups, the Calendar filter by group, is gone; older data still loads, without its groups (#147).
+- **Dev builds**: a push to `main` no longer publishes a "dev" pre-release APK, and the diagnostic log no longer has an "Update channel" line. The app already offered releases only (#147).
+
 ## [1.11.0] - 2026-12-03
 
 ### Changed
