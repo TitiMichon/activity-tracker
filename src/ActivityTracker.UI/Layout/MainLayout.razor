@@ -5,9 +5,24 @@
 @inject BackupService Backups
 @inject IDiagnosticLog Log
 @inject IJSRuntime JS
+@inject ThemeCatalog Themes
 @implements IDisposable
 
 <div class="app">
+    @if (Tracker.IsLoaded && Themes.Find(Tracker.ThemeId) is { } theme)
+    {
+        @* The theme (#150): its layers under everything, bottom to top, and its cards and buttons. *@
+        <div class="theme-layers" aria-hidden="true" data-testid="theme-layers" data-theme="@theme.Id">
+            @foreach (var layer in theme.Layers)
+            {
+                <div class="theme-layer" style="@ThemeCss.Layer(theme, layer)"></div>
+            }
+        </div>
+        @if (ThemeCss.Boxes(theme) is { Length: > 0 } boxes)
+        {
+            <style data-testid="theme-boxes">@boxes</style>
+        }
+    }
     <nav class="nav" aria-label="Main">
         <NavLink class="nav-link" href="" Match="NavLinkMatch.All"><NavIcon Name="today" /><span>Today</span></NavLink>
         <NavLink class="nav-link" href="calendar"><NavIcon Name="calendar" /><span>Calendar</span></NavLink>
@@ -80,7 +95,11 @@
         }
     }
 
-    private void OnDataChanged() => _ = InvokeAsync(ShowLookAsync);
+    private void OnDataChanged() => _ = InvokeAsync(async () =>
+    {
+        await ShowLookAsync();
+        StateHasChanged(); // the theme's layers
+    });
 
     /// <summary>Gives the page the colors of the preset in use (#148), when it changed.</summary>
     private async Task ShowLookAsync()

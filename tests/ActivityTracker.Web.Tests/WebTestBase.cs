@@ -30,6 +30,7 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<ITrackerStore>(Store);
         Services.AddSingleton(Tracker);
         Services.AddSingleton<ToastService>();
+        Services.AddSingleton(Themes);
         Services.AddSingleton<TimeProvider>(Time);
         Services.AddSingleton<ReminderService>();
         Services.AddSingleton(PlatformInfo.Browser);
@@ -73,6 +74,16 @@ public abstract class WebTestBase : BunitContext
     protected FakeDeviceDetails Device { get; } = new();
 
     protected TrackerService Tracker { get; }
+
+    /// <summary>A theme for the tests (#150): a starry tile, a moon at the top right, cards drawn as 9-slices.</summary>
+    protected static readonly Theme TestTheme = new("test-night", "Test night", "starry-night",
+        [
+            new(new("stars.png", 32, 32), Repeat: ThemeRepeat.Both),
+            new(new("moon.png", 24, 24), ThemeAnchor.TopRight, 12, 20),
+        ],
+        Card: new(new("card.png", 24, 24), 6));
+
+    protected ThemeCatalog Themes { get; } = new([TestTheme]);
 
     protected Activity Add(Activity activity)
     {

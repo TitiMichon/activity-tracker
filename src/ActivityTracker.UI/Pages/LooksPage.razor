@@ -1,5 +1,6 @@
 @page "/looks"
 @inherits TrackerComponentBase
+@inject ThemeCatalog Themes
 
 @* The 🛍 of Today (#148): color presets for the whole app. A tap uses one at once; "My colors" goes back to yours. *@
 
@@ -11,6 +12,26 @@
 </div>
 
 <div class="looks" data-testid="looks">
+    @if (Themes.All.Count > 0)
+    {
+        <h2 class="looks-family">Themes</h2>
+        @foreach (var theme in Themes.All)
+        {
+            var active = Tracker.ThemeId == theme.Id;
+            var colors = ColorPresets.Find(theme.PresetId);
+            <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                    data-testid="theme-@theme.Id" @onclick="() => Tracker.ApplyThemeAsync(theme)">
+                <span class="look-preview look-theme" style="--lb:@colors?.Background">
+                    @foreach (var layer in theme.Layers)
+                    {
+                        <span class="theme-layer" style="@ThemeCss.Layer(theme, layer)"></span>
+                    }
+                </span>
+                <span class="look-name">@theme.Name</span>
+            </button>
+        }
+        <h2 class="looks-family">Colors</h2>
+    }
     @Swatch(null, "My colors", MyColors)
     @foreach (var family in ColorPresets.All.GroupBy(p => p.Family))
     {
@@ -29,7 +50,7 @@
 
     private RenderFragment Swatch(string? id, string name, ColorPreset colors) => __builder =>
     {
-        var active = Tracker.Look?.Id == id;
+        var active = Tracker.ThemeId is null && Tracker.Look?.Id == id;
         <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
                 data-testid="look-@(id ?? "mine")" @onclick="() => Tracker.ApplyLookAsync(id)">
             <span class="look-preview" style="--lb:@colors.Background;--ls:@colors.Surface;--lt:@colors.Text;--la:@colors.Accent">
