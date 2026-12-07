@@ -24,14 +24,8 @@
 
 <div class="today-layout">
     <div class="today-main">
-        <TodoCard List="Tracker.GetList(TodoList.TodayId)!" Title="To do" TestId="day-todo" Prefix="day" />
-
+        @* The activities right under the trackers, then the to-dos, which change more (#167). *@
         <DayList />
-
-        @foreach (var list in Tracker.PinnedLists)
-        {
-            <TodoCard @key="list.Id" List="list" />
-        }
 
         @if (!Tracker.ActiveActivities.Any(a => !a.IsTracker))
         {
@@ -40,6 +34,13 @@
                 <p>No activities yet.</p>
                 <a class="btn primary" href="activities">Create your first activity</a>
             </div>
+        }
+
+        <TodoCard List="Tracker.GetList(TodoList.TodayId)!" Title="To do" TestId="day-todo" Prefix="day" />
+
+        @foreach (var list in Tracker.PinnedLists)
+        {
+            <TodoCard @key="list.Id" List="list" />
         }
     </div>
 </div>
