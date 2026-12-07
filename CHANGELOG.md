@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-07
+
 ### Changed
 
 - **Today: activities first**: the activities come right under the trackers, then the to-dos (#167).
