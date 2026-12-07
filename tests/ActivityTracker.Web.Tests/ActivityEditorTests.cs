@@ -22,6 +22,7 @@ public class ActivityEditorTests : WebTestBase
         Assert.Equal(["Periodicity", "Objective"], cut.FindAll("h2").Select(h => h.TextContent));
         Assert.Empty(cut.FindAll("small")); // no examples nor "(optional)"
         Assert.DoesNotContain("Roadmap", cut.Markup);
+        Assert.DoesNotContain("Description", cut.Markup); // #159
         Assert.False(cut.Find("[data-testid=activity-has-goal]").HasAttribute("checked")); // no objective to start
         cut.Find("[data-testid=activity-has-goal]").Change(true);
         Assert.Empty(cut.FindAll("[data-testid=goal-direction]"));
