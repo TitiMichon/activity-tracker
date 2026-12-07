@@ -40,6 +40,7 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<IReminderScheduler, NoReminderScheduler>();
         Services.AddSingleton<IAppUpdater>(Updater);
         Services.AddSingleton<IAppIconSwitcher>(AppIcon);
+        Services.AddSingleton<ISplashLook>(Splash);
         Services.AddSingleton<IReleaseSource>(Releases);
         Services.AddSingleton<UpdateService>();
         Services.AddSingleton<IBackupFolder>(BackupFolder);
@@ -62,6 +63,8 @@ public abstract class WebTestBase : BunitContext
 
     /// <summary>The launcher icon (#165): off by default, like the web app.</summary>
     protected FakeAppIconSwitcher AppIcon { get; } = new();
+
+    protected FakeSplashLook Splash { get; } = new();
 
     /// <summary>Not supported by default, like the web app; tests of Android backups turn it on.</summary>
     protected FakeBackupFolder BackupFolder { get; } = new();

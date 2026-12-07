@@ -5,6 +5,7 @@
 @inject BackupService Backups
 @inject IDiagnosticLog Log
 @inject IJSRuntime JS
+@inject ISplashLook Splash
 @inject ThemeCatalog Themes
 @implements IDisposable
 
@@ -111,6 +112,15 @@
         }
 
         _shownLook = look?.Id;
+        try
+        {
+            Splash.Use(look?.Id); // the next splash in these colors (#178)
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("look", "The splash could not follow the colors", ex);
+        }
+
         try
         {
             await JS.InvokeVoidAsync("tracker.applyLook", look is null ? null : ColorPresets.CssVariables(look));

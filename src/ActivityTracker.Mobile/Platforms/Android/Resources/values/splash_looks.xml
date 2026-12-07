@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The splash of each color preset (#178), made from ColorPresets.cs: its background behind the logo. The app picks
+     one for the next start (AndroidSplashLook); Android 13+ only. -->
+<resources>
+    <style name="splash_look_pastel_lavender" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#FBF7F4</item>
+    </style>
+    <style name="splash_look_pastel_mint" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#F5FBF7</item>
+    </style>
+    <style name="splash_look_pastel_sky" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#F6F9FD</item>
+    </style>
+    <style name="splash_look_neon_green" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#0A0A0A</item>
+    </style>
+    <style name="splash_look_neon_blue" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#05060F</item>
+    </style>
+    <style name="splash_look_neon_red" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+    </style>
+    <style name="splash_look_neon_pink" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#12001F</item>
+    </style>
+    <style name="splash_look_mono_bw" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+    </style>
+    <style name="splash_look_mono_gold" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#0D0D0D</item>
+    </style>
+    <style name="splash_look_starry_night" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#0B1A3A</item>
+    </style>
+    <style name="splash_look_forest" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#DCE5CF</item>
+    </style>
+    <style name="splash_look_sunset" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#FBDFCB</item>
+    </style>
+    <style name="splash_look_ocean" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#D2EBE9</item>
+    </style>
+</resources>
