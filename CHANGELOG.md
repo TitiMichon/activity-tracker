@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-07
+
 ### Added
 
 - **App icon** (Android): Settings → App icon puts the logo on another background: 8 colors, or a pride flag (rainbow, trans, bi, pan, ace, aro, lesbian, non-binary). The home screen can take a few seconds to show it. After this update, the app's shortcut may leave your home screen once: add it back from the app list (#165).
