@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon's background "pan" (#165), made from AppIcons.cs: its stripes, top to bottom.
+     A vector, so it follows the scaling of the adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF218C" android:pathData="M0,0.000 H108 V36.000 H0 Z" />
+    <path android:fillColor="#FFD800" android:pathData="M0,36.000 H108 V72.000 H0 Z" />
+    <path android:fillColor="#21B1FF" android:pathData="M0,72.000 H108 V108.000 H0 Z" />
+</vector>
