@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app icon's background "ace" (#165), made from AppIcons.cs: its stripes, top to bottom.
+<!-- The app icon's background "ace" (#165), made from AppIcons.cs: its stripes, top to bottom,
+     in the middle 72dp that the launcher shows (#173): the first and last run to the edges.
      A vector, so it follows the scaling of the adaptive icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#000000" android:pathData="M0,0.000 H108 V27.000 H0 Z" />
-    <path android:fillColor="#A3A3A3" android:pathData="M0,27.000 H108 V54.000 H0 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M0,54.000 H108 V81.000 H0 Z" />
-    <path android:fillColor="#800080" android:pathData="M0,81.000 H108 V108.000 H0 Z" />
+    <path android:fillColor="#000000" android:pathData="M0,0.000 H108 V36.000 H0 Z" />
+    <path android:fillColor="#A3A3A3" android:pathData="M0,36.000 H108 V54.000 H0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,54.000 H108 V72.000 H0 Z" />
+    <path android:fillColor="#800080" android:pathData="M0,72.000 H108 V108.000 H0 Z" />
 </vector>
