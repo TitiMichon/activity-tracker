@@ -10,9 +10,9 @@ public class TaskDatesViewTests : WebTestBase
     public void The_editor_shows_the_date_with_the_current_choice_pressed()
     {
         Sync(Tracker.AddTaskAsync("Taxes", TodoList.TodayId, dueDate: Today.AddDays(7)));
-        var cut = RenderToday();
+        var cut = RenderList(TodoList.TodayId);
 
-        cut.Find("[data-testid=day-task] .todo-title").Click();
+        cut.Find("[data-testid=list-item] .todo-title").Click();
 
         Assert.Empty(cut.FindAll("[data-testid=task-planned-input]"));
         Assert.Equal("2026-11-23", cut.Find("[data-testid=task-due-input]").GetAttribute("value"));
@@ -25,8 +25,8 @@ public class TaskDatesViewTests : WebTestBase
     {
         var task = Sync(Tracker.AddTaskAsync("Pay the rent", TodoList.TodayId));
         var toast = Render<ToastHost>();
-        var cut = RenderToday();
-        cut.Find("[data-testid=day-task] .todo-title").Click();
+        var cut = RenderList(TodoList.TodayId);
+        cut.Find("[data-testid=list-item] .todo-title").Click();
 
         cut.Find("[data-testid=task-due-tomorrow]").Click();
 
@@ -42,8 +42,8 @@ public class TaskDatesViewTests : WebTestBase
     public void A_due_date_is_picked_and_cleared()
     {
         var task = Sync(Tracker.AddTaskAsync("Taxes", TodoList.TodayId));
-        var cut = RenderToday();
-        cut.Find("[data-testid=day-task] .todo-title").Click();
+        var cut = RenderList(TodoList.TodayId);
+        cut.Find("[data-testid=list-item] .todo-title").Click();
 
         cut.Find("[data-testid=task-due-input]").Change("2026-12-04");
         Assert.Equal(new DateOnly(2026, 12, 4), Tracker.GetTask(task.Id)!.DueDate);

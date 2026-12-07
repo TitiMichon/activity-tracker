@@ -58,10 +58,9 @@ public class TodayViewTests : WebTestBase
 
         var cut = RenderToday();
 
-        var todos = cut.FindAll("[data-testid=day-todo] .todo-list > li").Select(li => li.TextContent).ToList();
-        Assert.Equal(2, todos.Count);
-        Assert.Contains("Get a present", todos[0]);
-        Assert.Contains("Call the bank", todos[1]);
+        // the item checked before Today opened is not shown, but still counted (#177)
+        var todo = Assert.Single(cut.FindAll("[data-testid=day-todo] .todo-list > li")).TextContent;
+        Assert.Contains("Get a present", todo);
         Assert.Equal("1 / 2", cut.Find("[data-testid=day-summary]").TextContent);
         Assert.Equal(stretch.Name, Assert.Single(cut.FindAll("[data-testid=day-list] .day-activity-name")).TextContent);
         Assert.Equal("0 / 1 done", cut.Find("[data-testid=activities-summary]").TextContent);
@@ -100,13 +99,27 @@ public class TodayViewTests : WebTestBase
     }
 
     [Fact]
-    public void Tapping_a_task_renames_it()
+    public void On_Today_an_item_opens_no_editor_and_a_checked_one_goes_next_time()
     {
-        var task = Sync(Tracker.AddTaskAsync("Grocries", TodoList.TodayId));
+        Sync(Tracker.AddTaskAsync("Groceries", TodoList.TodayId));
         var cut = RenderToday();
 
-        cut.Find("[data-testid=day-task] .todo-title").Click();
-        Assert.Equal("true", cut.Find("[data-testid=day-task] .todo-title").GetAttribute("aria-expanded"));
+        Assert.Equal("SPAN", cut.Find("[data-testid=day-task] .todo-title").TagName); // not a button: no editor here (#177)
+        cut.Find("[aria-label='Done: Groceries']").Change(true);
+        cut.WaitForAssertion(() => Assert.Contains("done", cut.Find("[data-testid=day-task]").ClassName)); // can still be unchecked
+
+        Assert.Empty(RenderToday().FindAll("[data-testid=day-task]")); // gone when Today opens again
+        Assert.Single(RenderList(TodoList.TodayId).FindAll("[data-testid=list-item]")); // the Todo tab still has it
+    }
+
+    [Fact]
+    public void Tapping_an_item_in_its_list_renames_it()
+    {
+        var task = Sync(Tracker.AddTaskAsync("Grocries", TodoList.TodayId));
+        var cut = RenderList(TodoList.TodayId);
+
+        cut.Find("[data-testid=list-item] .todo-title").Click();
+        Assert.Equal("true", cut.Find("[data-testid=list-item] .todo-title").GetAttribute("aria-expanded"));
         cut.Find("[data-testid=task-edit] input").Input("Groceries");
         cut.Find("[data-testid=task-edit]").Submit();
 
@@ -119,9 +132,9 @@ public class TodayViewTests : WebTestBase
     {
         var task = Sync(Tracker.AddTaskAsync("Get a present", TodoList.TodayId));
         var toast = Render<ToastHost>();
-        var cut = RenderToday();
+        var cut = RenderList(TodoList.TodayId);
 
-        cut.Find("[data-testid=day-task] .todo-title").Click();
+        cut.Find("[data-testid=list-item] .todo-title").Click();
         cut.Find("[data-testid=task-delete]").Click();
         Assert.Empty(Tracker.Tasks);
 
