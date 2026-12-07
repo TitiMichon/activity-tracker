@@ -15,6 +15,7 @@ public static class ColorPresets
     /// <summary>Items take the slots 0 to 5 in turn.</summary>
     public const int Slots = 6;
 
+    /// <remarks>Forest, Sunset and Ocean have a tinted background, not a near-white one (#175).</remarks>
     public static readonly IReadOnlyList<ColorPreset> All =
     [
         new("pastel-lavender", "Lavender & peach", "Pastel", "#FBF7F4", "#FFFFFF", "#3D3550", "#9C82D1", "#FFFFFF", false,
@@ -37,11 +38,11 @@ public static class ColorPresets
             ["#D4AF37", "#E6C76A", "#B8860B", "#F0D78C", "#C9A227", "#A67C00"], 0.3),
         new("starry-night", "Starry night", "More", "#0B1A3A", "#15274F", "#FFF6D5", "#FFD66B", "#0B1A3A", true,
             ["#FFD66B", "#8FB3FF", "#F2E8C9", "#6C8CD5", "#FFB347", "#B8C7FF"], 0.3),
-        new("forest", "Forest", "More", "#F4F1EA", "#FFFDF8", "#2E3B2C", "#6B8F47", "#FFFFFF", false,
+        new("forest", "Forest", "More", "#DCE5CF", "#F4F2E6", "#2E3B2C", "#6B8F47", "#FFFFFF", false,
             ["#6B8F47", "#C9A66B", "#8A9A5B", "#B5651D", "#A3B18A", "#DDA15E"], 0.35),
-        new("sunset", "Sunset", "More", "#FFF8F0", "#FFFFFF", "#3A2A2A", "#F2643A", "#FFFFFF", false,
+        new("sunset", "Sunset", "More", "#FBDFCB", "#FFF5EC", "#3A2A2A", "#F2643A", "#FFFFFF", false,
             ["#FF7B54", "#FFB26B", "#FFD56F", "#E85D75", "#C8406A", "#939B62"], 0.35),
-        new("ocean", "Ocean", "More", "#F1F8F8", "#FFFFFF", "#173B45", "#1F8A8A", "#FFFFFF", false,
+        new("ocean", "Ocean", "More", "#D2EBE9", "#F2FAF9", "#173B45", "#1F8A8A", "#FFFFFF", false,
             ["#1F8A8A", "#64C4C0", "#F2D7A7", "#2D6E7E", "#9ED9D4", "#E8B17A"], 0.35),
     ];
 
