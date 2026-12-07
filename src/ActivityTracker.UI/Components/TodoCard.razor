@@ -1,15 +1,21 @@
 @* A to-do list as a card on Today (#143): Today's own to-dos, and each list pinned on Today, in its colors. The name opens
-   the list; the little + shows the field to add items (again to hide it). A locked list has no +. *@
+   the list; the little + shows the field to add items (again to hide it). A locked list has no +. Kept simple (#177):
+   items don't open their editor here, and the ones already checked when Today opens are not shown (an item checked
+   now stays until Today is left, so a mistake can be unchecked); the Todo tab shows them all. *@
 @inherits TrackerComponentBase
 
 <section class="card today-todo @(List.Color is null ? "" : "colored")" style="@ActivityTracker.UI.Pages.TodoListPage.Style(List)"
          data-testid="@TestId" data-list="@ActivityTracker.UI.Pages.TodoListPage.KeyOf(List.Id)" aria-label="@(Title ?? List.Name)">
-    @{ var items = Tracker.TodoItems(List.Id); }
+    @{
+        var all = Tracker.TodoItems(List.Id);
+        _doneBefore ??= all.Where(t => t.IsDone).Select(t => t.Id).ToHashSet();
+        var items = all.Where(t => !(t.IsDone && _doneBefore.Contains(t.Id))).ToList();
+    }
     <div class="card-head">
         <h2><a class="today-todo-name" href="@ActivityTracker.UI.Pages.TodoListPage.Href(List.Id)">@(Title ?? List.Name)</a></h2>
-        @if (items.Count > 0)
+        @if (all.Count > 0)
         {
-            <span class="muted" data-testid="@Prefix-summary">@items.Count(t => t.IsDone) / @items.Count</span>
+            <span class="muted" data-testid="@Prefix-summary">@all.Count(t => t.IsDone) / @all.Count</span>
         }
         @if (!List.Locked)
         {
@@ -33,7 +39,7 @@
             @foreach (var item in items)
             {
                 <TaskRow @key="item.Id" Item="item" TestId="@($"{Prefix}-task")" ShownIn="List.Id" Locked="Tracker.ListOf(item).Locked"
-                         InBacklog="@(List.Id == TodoList.BacklogId)" Tags="[TodayTasks.Tag(item, Tracker.Today)]" />
+                         InBacklog="@(List.Id == TodoList.BacklogId)" Tags="[TodayTasks.Tag(item, Tracker.Today)]" Simple="true" />
             }
         </ul>
     }
@@ -49,6 +55,9 @@
 
     /// <summary>Start of the test ids inside: "day" gives day-task, day-add-input, day-summary.</summary>
     [Parameter] public string Prefix { get; set; } = "pinned";
+
+    /// <summary>The items already checked when the card first showed: hidden while it lives.</summary>
+    private HashSet<Guid>? _doneBefore;
 
     private bool _adding;
     private string _draft = "";

@@ -236,16 +236,20 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Groceries" }).CheckAsync();
         await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 2");
 
+        // Today keeps only what is left to do (#177); the list in the Todo tab has both.
         await page.ReloadAsync();
-        await Expect(page.GetByTestId("day-task").First).ToContainTextAsync("Get a present");
+        await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(1);
+        await Expect(page.GetByTestId("day-task")).ToContainTextAsync("Get a present");
+        await Expect(page.GetByTestId("day-summary")).ToHaveTextAsync("1 / 2");
+        await page.Locator(".today-todo-name").First.ClickAsync();
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Groceries" })).ToBeCheckedAsync();
 
         // Delete, then undo.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Get a present" }).ClickAsync();
+        await page.GetByTestId("list-item").GetByRole(AriaRole.Button, new() { Name = "Get a present" }).ClickAsync();
         await page.GetByTestId("task-delete").ClickAsync();
-        await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(1);
+        await Expect(page.GetByTestId("list-item")).ToHaveCountAsync(1);
         await page.Locator(".toast").GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
-        await Expect(page.GetByTestId("day-task")).ToHaveCountAsync(2);
+        await Expect(page.GetByTestId("list-item")).ToHaveCountAsync(2);
     }
 
     [E2EFact]
@@ -257,7 +261,9 @@ public class UserJourneyTests(AppFixture app)
         await input.FillAsync("Groceries");
         await input.PressAsync("Enter");
 
-        await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Groceries" }).ClickAsync();
+        // The steps are edited in the list, in the Todo tab (Today opens no editor, #177).
+        await page.Locator(".today-todo-name").First.ClickAsync();
+        await page.GetByTestId("list-item").GetByRole(AriaRole.Button, new() { Name = "Groceries" }).ClickAsync();
         var step = page.GetByTestId("subtask-add-input");
         foreach (var item in new[] { "Milk", "Bread" })
         {
@@ -274,7 +280,7 @@ public class UserJourneyTests(AppFixture app)
         // Next week: the same list again.
         await page.ReloadAsync();
         await Expect(page.GetByTestId("subtask-progress")).ToHaveTextAsync("2/2");
-        await page.GetByTestId("day-task").GetByRole(AriaRole.Button, new() { Name = "Groceries" }).ClickAsync();
+        await page.GetByTestId("list-item").GetByRole(AriaRole.Button, new() { Name = "Groceries" }).ClickAsync();
         await page.GetByTestId("subtask-untick-all").ClickAsync();
         await Expect(page.GetByTestId("subtask-progress")).ToHaveTextAsync("0/2");
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Groceries" })).Not.ToBeCheckedAsync();
