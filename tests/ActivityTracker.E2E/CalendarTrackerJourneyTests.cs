@@ -31,7 +31,7 @@ public class CalendarTrackerJourneyTests(AppFixture app)
         await page.GetByTestId("tracker-calendar-background").CheckAsync();
         await page.GetByTestId("tracker-save").ClickAsync();
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await page.GetByTestId("tracker").Filter(new() { HasText = "Energy" }).Locator(".tracker-circle").ClickAsync();
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Calendar" }).ClickAsync();

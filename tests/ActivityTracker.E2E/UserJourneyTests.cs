@@ -36,7 +36,7 @@ public class UserJourneyTests(AppFixture app)
         var page = await app.NewPageAsync();
         await ActivityPages.AddAsync(page, app.BaseUrl, "Sport");
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await LogOnTodayAsync(page, "Sport");
         var sport = page.GetByTestId("day-activity").Filter(new() { HasText = "Sport" });
         await Expect(sport.GetByTestId("step-total")).ToHaveTextAsync("30 min");
@@ -72,7 +72,7 @@ public class UserJourneyTests(AppFixture app)
         await Expect(ActivityPages.Row(page, "Guitar")).ToBeVisibleAsync();
 
         // Pinned on Today (#143): + logs a step, a tap on the total sets an exact value.
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await LogOnTodayAsync(page, "Guitar");
         var row = page.GetByTestId("day-activity").Filter(new() { HasText = "Guitar" });
         await row.GetByTestId("step-total").ClickAsync();
@@ -99,7 +99,7 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByTestId("activity-save").ClickAsync();
         await Expect(ActivityPages.Row(page, "Guitar practice")).ToBeVisibleAsync();
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await TrackerJourneyTests.UseWideFontAsync(page);
         var row = page.GetByTestId("day-activity").Filter(new() { HasText = "Guitar practice" });
         var plus = row.GetByRole(AriaRole.Button, new() { Name = "Log Guitar practice in the evening" });
@@ -185,7 +185,7 @@ public class UserJourneyTests(AppFixture app)
         await Expect(page.Locator(".toast")).ToContainTextAsync("Water: 0 / 3 today");
 
         // Planned daily: it is a row of today's list, each + counts (a step of 30 min, the default).
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         var row = page.GetByTestId("day-activity").Filter(new() { HasText = "Water" });
         var log = row.GetByRole(AriaRole.Button, new() { Name = "Log Water" });
         await log.ClickAsync();
@@ -207,7 +207,7 @@ public class UserJourneyTests(AppFixture app)
         // Regression for #9: in the browser, time fields snapped back to their previous value.
         var page = await app.NewPageAsync();
         await ActivityPages.AddAsync(page, app.BaseUrl, "Sport");
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await LogOnTodayAsync(page, "Sport");
 
         var total = page.GetByTestId("day-activity").Filter(new() { HasText = "Sport" }).GetByTestId("step-total");
@@ -320,7 +320,7 @@ public class UserJourneyTests(AppFixture app)
         await page.GetByTestId("todo-menu-view-today").ClickAsync();
         await page.GetByTestId("todo-menu-close").ClickAsync();
 
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Done: Passport" }).CheckAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
         await Expect(page.Locator("[data-testid=todo-card]", new() { HasText = "Holiday" }).GetByTestId("todo-card-count")).ToHaveTextAsync("1/1");
