@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-07
+
 ### Added
 
 - **Starry night theme**: in Looks → Themes, a sky made from Titi's pixel-art tiles, mixed and turned, with stars that twinkle (still when the phone asks for less motion) (#174).
