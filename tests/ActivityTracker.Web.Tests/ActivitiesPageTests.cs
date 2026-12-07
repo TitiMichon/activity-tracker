@@ -60,7 +60,29 @@ public class ActivitiesPageTests : WebTestBase
     }
 
     [Fact]
-    public void The_list_has_the_v1_6_rows_then_the_add_block_then_the_archived_ones()
+    public void Each_row_says_when_the_next_session_is_and_how_far_the_objective_is()
+    {
+        var piano = Check("Piano", Frequency.Weekly);
+        piano.Schedule.DaysOfWeek = [DayOfWeek.Thursday]; // today is a Monday
+        piano.Goal = new Goal { Target = 4, Period = GoalPeriod.Week };
+        Add(piano);
+        Sync(Tracker.LogAsync(piano.Id));
+        var cigarettes = Check("Cigarettes", Frequency.Daily);
+        cigarettes.Goal = new Goal { Target = 0, Period = GoalPeriod.Day, Direction = GoalDirection.AtMost };
+        Add(cigarettes);
+        Sync(Tracker.LogAsync(cigarettes.Id));
+
+        var rows = Render<ActivitiesPage>().FindAll("[data-testid=activity-row]");
+
+        Assert.Equal("Thursday", rows[0].QuerySelector("[data-testid=activity-next]")!.TextContent);
+        Assert.Equal("25", rows[0].QuerySelector("[role=progressbar]")!.GetAttribute("aria-valuenow"));
+        Assert.Equal("1 / 4", rows[0].QuerySelector(".activity-goal-numbers")!.TextContent);
+        Assert.Equal("Tomorrow", rows[1].QuerySelector("[data-testid=activity-next]")!.TextContent); // done today
+        Assert.Contains("over", rows[1].QuerySelector("[data-testid=activity-goal]")!.ClassName);
+    }
+
+    [Fact]
+    public void The_list_has_its_rows_then_the_add_block_then_the_archived_ones()
     {
         var run = Daily("Run");
         run.Goal = new Goal { Target = 3, Period = GoalPeriod.Week };
@@ -77,7 +99,9 @@ public class ActivitiesPageTests : WebTestBase
 
         var rows = cut.FindAll("[data-testid=activity-row]");
         Assert.Equal(["Run", "Read"], rows.Select(r => r.QuerySelector("strong")!.TextContent));
-        Assert.Contains("Check · Every day · 🎯", rows[0].QuerySelector(".muted")!.TextContent);
+        Assert.Equal("Today", rows[0].QuerySelector("[data-testid=activity-next]")!.TextContent); // #157
+        Assert.Equal("0 / 3", rows[0].QuerySelector(".activity-goal-numbers")!.TextContent);
+        Assert.Null(rows[1].QuerySelector("[data-testid=activity-goal]")); // no objective, no bar
         Assert.Equal($"activities/{run.Id}", rows[0].QuerySelector("a")!.GetAttribute("href"));
         Assert.NotNull(rows[0].QuerySelector("[data-testid=activity-grip]"));
 

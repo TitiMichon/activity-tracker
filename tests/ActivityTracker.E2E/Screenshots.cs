@@ -16,6 +16,8 @@ public class Screenshots(AppFixture app)
 
     private static readonly Guid HolidayId = new("7d1c0c4e-8a65-4c1a-9a43-3b0f3f0d2a11");
 
+    private static readonly Guid LitterId = new("2b6f0a8e-5d3c-4f1e-9b7a-6c2d1e0f3a44");
+
     [ScreenshotFact]
     public async Task Capture_all_pages()
     {
@@ -28,7 +30,7 @@ public class Screenshots(AppFixture app)
             await page.SetViewportSizeAsync(width, height);
             await page.EvaluateAsync("data => localStorage.setItem('activity-tracker:data', data)", json);
 
-            foreach (var path in new[] { "", "calendar", "calendar?view=week", "track", "activities", "activities?view=stats", "activities?view=stats&grid=hours", "activities?view=stats&show=stats", "activities?view=stats&show=objectives", "todo", "todo/today", $"todo/{HolidayId}", "looks" })
+            foreach (var path in new[] { "", "calendar", "calendar?view=week", "track", "activities", "activities?view=stats", "activities?view=stats&grid=hours", "activities?view=stats&show=stats", "activities?view=stats&show=objectives", "todo", "todo/today", $"todo/{HolidayId}", "looks", "activities/new", $"track/{LitterId}" })
             {
                 await page.GotoAsync(app.BaseUrl + path);
                 await page.Locator("main.content h1").First.WaitForAsync();
@@ -54,12 +56,23 @@ public class Screenshots(AppFixture app)
         var water = ActivityTemplates.Create("water", start);
         water.IsTracker = true;
         activities.Add(water);
+        // scheduled check trackers (#155): the litter every 3 days, due today; the bins on another weekday
+        activities.Add(new Activity
+        {
+            Id = LitterId, Name = "Litter", Icon = "🐈", Color = "#a16207", Kind = ActivityKind.Check, IsTracker = true, StartDate = start,
+            Schedule = new Schedule { Frequency = Frequency.EveryNDays, Interval = 3 },
+        });
+        activities.Add(new Activity
+        {
+            Name = "Bins", Icon = "🗑️", Color = "#64748b", Kind = ActivityKind.Check, IsTracker = true, StartDate = start,
+            Schedule = new Schedule { Frequency = Frequency.Weekly, DaysOfWeek = [today.AddDays(2).DayOfWeek] },
+        });
         var entries = new List<Entry>();
         for (var d = start; d <= today; d = d.AddDays(1))
         {
             foreach (var a in activities)
             {
-                var chance = ScheduleCalculator.IsDue(a, d) ? 0.75 : 0.25;
+                var chance = a.Schedule.Frequency != Frequency.None && a.IsTracker ? 0 : ScheduleCalculator.IsDue(a, d) ? 0.75 : 0.25;
                 if (d == today || random.NextDouble() > chance)
                 {
                     continue;
@@ -75,6 +88,7 @@ public class Screenshots(AppFixture app)
             }
         }
 
+        entries.Add(new Entry { ActivityId = LitterId, Timestamp = today.AddDays(-3).ToDateTime(new TimeOnly(19, 0)) }); // due again today
         entries.Add(new Entry { ActivityId = activities[0].Id, Timestamp = today.ToDateTime(new TimeOnly(8, 10)), Value = 45, Note = "Scales + new song" });
         entries.Add(new Entry { ActivityId = activities[3].Id, Timestamp = today.ToDateTime(new TimeOnly(8, 30)), OptionId = "good" });
         var created = today.AddDays(-7).ToDateTime(new TimeOnly(20, 0));

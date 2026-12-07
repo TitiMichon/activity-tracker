@@ -15,7 +15,7 @@ public class WeekHourJourneyTests(AppFixture app)
 
         // One entry logged now (an activity: trackers are not on this heatmap since #100).
         await ActivityPages.AddAsync(page, app.BaseUrl, "Sport");
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await UserJourneyTests.LogOnTodayAsync(page, "Sport");
 
         // In the Activities tab's heatmaps (#125): Day / Hour right above them.

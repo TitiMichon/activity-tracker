@@ -52,7 +52,7 @@ public class TrackerJourneyTests(AppFixture app)
         await Expect(page.GetByTestId("tracker-block-inactive")).ToHaveClassAsync(new Regex(@"\binactive\b"));
         await Expect(page.GetByTestId("tracker-block")).ToHaveCountAsync(0);
         await AssertFitsAsync(page);
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await Expect(page.GetByTestId("tracker")).ToHaveCountAsync(0);
 
         // A bookmark of the activity editor from before still opens the tracker.
@@ -173,7 +173,7 @@ public class TrackerJourneyTests(AppFixture app)
         await AssertFitsAsync(page);
 
         // Logged from Track, it shows on Today too.
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await Expect(page.GetByTestId("tracker").Filter(new() { HasText = "Water" }).Locator(".tracker-circle")).ToHaveAttributeAsync("aria-label", new Regex("^Water with a long name: 2 of 2"));
     }
 
@@ -395,7 +395,7 @@ public class TrackerJourneyTests(AppFixture app)
         // Saved, and the order of Today.
         await page.ReloadAsync();
         await Expect(names).ToHaveTextAsync(["Mood", "Water", "Vitamins"]);
-        await page.GetByRole(AriaRole.Link, new() { Name = "Today" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
         await Expect(page.GetByTestId("tracker")).ToHaveCountAsync(3);
         await Expect(page.GetByTestId("tracker").Nth(1)).ToContainTextAsync("Water");
         await Expect(page.GetByTestId("tracker").Nth(2)).ToContainTextAsync("Vitamins");
