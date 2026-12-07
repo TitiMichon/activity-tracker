@@ -5,8 +5,8 @@
 @inject ReminderService Reminders
 @using ActivityTracker.Core.Persistence
 
-@* The v1.6.0 editor, back on purpose (#124): activities keep a look of their own, unlike the trackers' short editor.
-   No group field for now: an activity's group is kept in the data, but no longer shown or changed. *@
+@* The activity editor (#156): the tracker editor's head (icon, name, color), the step and its unit, then the
+   periodicity and an objective that is just a target. No roadmap here for now. *@
 
 <PageTitle>@(IsNew ? "New activity" : _model?.Name) · Activity Tracker</PageTitle>
 
@@ -24,36 +24,32 @@
     return;
 }
 
-<div class="page-head">
-    <h1>@(IsNew ? "New activity" : "Edit activity")</h1>
-    <ActivityBadge Icon="@_model.Icon" Color="@_model.Color" Size="lg" />
-</div>
+<h1 class="sr-only">@(IsNew ? "New activity" : "Edit activity")</h1>
 
-@if (!IsNew)
-{
-    @* Outside the form: its tasks are saved right away, and their panels have forms of their own. *@
-    <ActivityRoadmap Activity="_model" />
-}
-
-<form class="activity-form" @onsubmit="SaveAsync" @onsubmit:preventDefault data-testid="activity-form">
-    <section class="card">
-        <h2>General</h2>
-        <label class="field">
-            <span>Name</span>
-            <input class="input" @bind="_model.Name" @bind:event="oninput" placeholder="e.g. Guitar, Running, Mood" required data-testid="activity-name" />
-        </label>
-        <label class="field">
-            <span>Description <small>(optional)</small></span>
-            <input class="input" @bind="_model.Description" />
-        </label>
-        <div class="field">
-            <span>Logo</span>
-            <IconPicker @bind-Value="_model.Icon" />
+@* Like the tracker editor (#156): icon, name and color on one line, then the step and its unit; few words. *@
+<form class="activity-form tracker-editor" @onsubmit="SaveAsync" @onsubmit:preventDefault data-testid="activity-form">
+    <section class="card te-block">
+        <div class="te-head">
+            <input class="te-icon" @bind:get="_model.Icon" @bind:set="SetIcon" @bind:event="oninput" placeholder=" "
+                   aria-label="Icon" autocomplete="off" data-testid="activity-icon" />
+            <input class="te-plain te-name" @bind="_model.Name" @bind:event="oninput" placeholder="Name" required
+                   aria-label="Name" autocomplete="off" data-testid="activity-name" />
+            <ColorWheel Value="@_model.Color" ValueChanged="c => TrackerService.PickColor(_model, c)" Label="Color" Class="te-color" TestId="activity-color" />
         </div>
-        <div class="field">
-            <span>Color</span>
-            <ColorPicker Value="@_model.Color" ValueChanged="c => TrackerService.PickColor(_model, c)" />
-        </div>
+        <input class="te-plain ae-description" @bind="_model.Description" placeholder="Description" aria-label="Description" autocomplete="off" />
+        @* New activities are quantities (#132). Older Check and Scale activities keep their kind, shown but not changed. *@
+        @if (_model.Kind == ActivityKind.Quantity)
+        {
+            <div class="ae-step">
+                <input class="te-plain te-num" type="number" step="any" min="0" inputmode="decimal" required @bind="_model.DefaultValue"
+                       placeholder="30" aria-label="Step" data-testid="activity-step" />
+                <input class="te-plain ae-unit" @bind="_model.Unit" placeholder="min" aria-label="Unit" autocomplete="off" data-testid="activity-unit" />
+            </div>
+        }
+        else
+        {
+            <p class="activity-kind" data-testid="activity-kind">@(_model.Kind == ActivityKind.Check ? "✓ Done / not done" : "☺ Scale / options")</p>
+        }
         <label class="check">
             <input type="checkbox" checked="@(!_model.HideFromCalendar)" @onchange="@(e => _model.HideFromCalendar = !(bool)(e.Value ?? true))" data-testid="activity-show-calendar" />
             Show on the calendar
@@ -64,30 +60,9 @@
         </label>
     </section>
 
-    <section class="card">
-        <h2>What do you log?</h2>
-        @* New activities are quantities (#132). Older Check and Scale activities keep their kind, shown but not changed. *@
-        @if (_model.Kind == ActivityKind.Quantity)
-        {
-            <div class="field-row">
-                <label class="field">
-                    <span>Unit</span>
-                    <input class="input" @bind="_model.Unit" placeholder="min, pages, km…" data-testid="activity-unit" />
-                </label>
-                <label class="field">
-                    <span>Step <small>(each +)</small></span>
-                    <input class="input" type="number" step="any" min="0" required @bind="_model.DefaultValue" data-testid="activity-step" />
-                </label>
-            </div>
-        }
-        else
-        {
-            <p class="activity-kind" data-testid="activity-kind">@(_model.Kind == ActivityKind.Check ? "✓ Done / not done" : "☺ Scale / options")</p>
-        }
-
-        @if (_model.Kind == ActivityKind.Scale)
-        {
-            <p class="muted">Each option has its own color and, if you like, an emoji, e.g. moods. A higher score means "better" in averages and the heatmap.</p>
+    @if (_model.Kind == ActivityKind.Scale)
+    {
+        <section class="card">
             <div class="options-editor">
                 @foreach (var o in _model.Options)
                 {
@@ -104,15 +79,15 @@
                 <button type="button" class="btn ghost" @onclick="AddOption"><NavIcon Name="plus" /> Add option</button>
                 <button type="button" class="btn ghost" @onclick="UseMoodPreset">Use mood preset</button>
             </div>
-        }
-    </section>
+        </section>
+    }
 
     <section class="card">
         <h2>Periodicity</h2>
         <label class="field">
             <span>When is it planned?</span>
             <select class="input" @bind="_model.Schedule.Frequency" data-testid="activity-frequency">
-                <option value="@Frequency.None">Anytime (no plan)</option>
+                <option value="@Frequency.None">Anytime</option>
                 <option value="@Frequency.Daily">Every day</option>
                 <option value="@Frequency.Weekly">Some days of the week</option>
                 <option value="@Frequency.EveryNDays">Every N days</option>
@@ -147,11 +122,11 @@
         {
             <div class="field-row">
                 <label class="field">
-                    <span>Times per day <small>(e.g. 8 glasses of water)</small></span>
+                    <span>Times per day</span>
                     <input class="input" type="number" min="1" max="100" @bind="_model.Schedule.TimesPerDay" data-testid="activity-times-per-day" />
                 </label>
                 <div class="field">
-                    <span>Reminder <small>(if not done by then)</small></span>
+                    <span>Reminder</span>
                     <div class="reminder-row">
                         <label class="check">
                             <input type="checkbox" checked="@(_model.ReminderTime is not null)" @onchange="ToggleReminder" data-testid="activity-has-reminder" />
@@ -171,7 +146,7 @@
                 <input class="input" type="date" @bind="_model.StartDate" />
             </label>
             <label class="field">
-                <span>Deadline <small>(optional)</small></span>
+                <span>Deadline</span>
                 <input class="input" type="date" @bind="_model.Deadline" data-testid="activity-deadline" />
             </label>
         </div>
@@ -187,15 +162,8 @@
         {
             <div class="field-row goal-row">
                 <label class="field">
-                    <span>Goal</span>
-                    <select class="input" @bind="_goal.Direction" data-testid="goal-direction">
-                        <option value="@GoalDirection.AtLeast">at least (reach it)</option>
-                        <option value="@GoalDirection.AtMost">at most (stay under)</option>
-                    </select>
-                </label>
-                <label class="field">
-                    <span>@(_goal.IsLimit ? "Limit" : "Target")</span>
-                    <input class="input" type="number" min="0" step="any" @bind="_goal.Target" data-testid="goal-target" />
+                    <span>Target</span>
+                    <input class="input" type="number" min="0" step="any" @bind="_target" data-testid="goal-target" />
                 </label>
                 @if (_model.Kind == ActivityKind.Quantity)
                 {
@@ -247,6 +215,9 @@
     private Activity? _model;
     private Goal _goal = new();
     private bool _hasGoal;
+
+    /// <summary>The objective's target: empty until typed (#156).</summary>
+    private double? _target;
     private IReadOnlyList<string> _errors = [];
     private Guid? _loadedFor;
     private bool _redirecting;
@@ -308,12 +279,15 @@
 
         // Quantity objectives are usually about the total ("120 min per week"), others about frequency.
         _goal = _model?.Goal ?? new Goal { Metric = _model?.Kind == ActivityKind.Quantity ? GoalMetric.Sum : GoalMetric.Count };
+        _target = _model?.Goal?.Target;
     }
 
     /// <summary>The step of a new activity: 30 min.</summary>
     public const double DefaultStep = 30;
 
     public const string DefaultUnit = "min";
+
+    private void SetIcon(string? value) => _model!.Icon = EmojiText.LastSymbol(value);
 
     private void AddOption() =>
         _model!.Options.Add(new ActivityOption { Label = "", Icon = "⭐", Color = _model.Color, Score = _model.Options.Count + 1 });
@@ -340,6 +314,11 @@
             _goal.Metric = GoalMetric.Count;
         }
 
+        if (_hasGoal)
+        {
+            _goal.Target = _target ?? 0;
+        }
+
         model.Goal = _hasGoal ? _goal : null;
         if (model.Kind != ActivityKind.Scale)
         {
@@ -363,6 +342,11 @@
         if (model.Kind == ActivityKind.Quantity && model.DefaultValue is not > 0)
         {
             _errors = [.. _errors, "Step must be greater than 0."];
+        }
+
+        if (_hasGoal && (_target is null or < 0 || (_target == 0 && !_goal.IsLimit))) // an older limit may be 0
+        {
+            _errors = [.. _errors, "Target must be greater than 0."];
         }
 
         if (_errors.Count > 0)

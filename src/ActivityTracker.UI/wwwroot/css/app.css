@@ -735,6 +735,10 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .te-advanced summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 .te-advanced[open] summary { margin-bottom: .75rem; }
 .te-switches { display: flex; flex-direction: column; gap: .15rem; }
+/* the activity editor (#156) shares the tracker editor's head */
+.ae-description { display: block; width: 100%; margin: -.5rem 0 .6rem; color: var(--muted); }
+.ae-step { display: flex; align-items: baseline; gap: .4rem; margin-bottom: .6rem; font-size: 1.1rem; font-weight: 600; }
+.ae-unit { width: 6rem; }
 .te-when .segmented { margin-bottom: 0; }
 .te-week { margin: .7rem 0 0; justify-content: space-between; }
 .te-week .day-toggle { width: 38px; height: 38px; }
@@ -953,7 +957,6 @@ button.tw-sq:hover { box-shadow: inset 0 0 0 1.5px var(--text); }
 /* Tasks linked to an activity (roadmap, #38): the activity's color on the checkbox. */
 .todo.linked .todo-check { accent-color: var(--c); }
 .todo-row .icon-btn:disabled { opacity: .3; cursor: default; }
-.roadmap .todo-list { padding: 0; }
 
 /* ---------- Settings (#128) ---------- */
 .settings-head { justify-content: flex-start; gap: .25rem; }
