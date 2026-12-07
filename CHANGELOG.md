@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **Pick your mood in one tap**: a long press on a scale tracker (Mood) on Today shows all its levels, with their colors and names, instead of + and −. Tap one to pick it, tap it again to clear the day (#181).
+
 ## [1.16.0] - 2026-12-07
 
 ### Added
