@@ -77,6 +77,57 @@ public class TrackerEditorTests : WebTestBase
     }
 
     [Fact]
+    public void A_check_tracker_says_when_it_is_due_under_its_type()
+    {
+        var cut = Render<TrackerEditorPage>();
+
+        var when = cut.Find("[data-testid=tracker-when]");
+        Assert.Null(when.Closest("details")); // not under Advanced
+        Assert.Equal(["Anytime", "Daily", "Days", "Every N"], when.QuerySelectorAll(".segmented button").Select(b => b.TextContent));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-times]")); // anytime: once, whenever
+
+        cut.Find("[data-testid=tracker-when-Weekly]").Click();
+        Assert.True(cut.Find("[data-testid=tracker-day-Monday]").ClassList.Contains("active")); // today's weekday to start
+        cut.Find("[data-testid=tracker-day-Monday]").Click();
+        cut.Find("[data-testid=tracker-day-Tuesday]").Click();
+        cut.Find("[data-testid=tracker-day-Friday]").Click();
+        cut.Find("[data-testid=tracker-name]").Input("Bins");
+        cut.Find("form").Submit();
+
+        var bins = Assert.Single(Tracker.Activities).Schedule;
+        Assert.Equal(Frequency.Weekly, bins.Frequency);
+        Assert.Equal([DayOfWeek.Tuesday, DayOfWeek.Friday], bins.DaysOfWeek.Order());
+    }
+
+    [Fact]
+    public void Every_N_days_and_times_per_day_are_saved()
+    {
+        var litter = AddTracker(Check("Litter"));
+        var cut = Edit(litter);
+
+        cut.Find("[data-testid=tracker-when-EveryNDays]").Click();
+        cut.Find("[data-testid=tracker-interval]").Change("3");
+        cut.Find("[data-testid=tracker-times]").Change("2");
+        cut.Find("form").Submit();
+
+        var schedule = Tracker.GetActivity(litter.Id)!.Schedule;
+        Assert.Equal((Frequency.EveryNDays, 3, 2), (schedule.Frequency, schedule.Interval, schedule.TimesPerDay));
+    }
+
+    [Fact]
+    public void Only_a_check_tracker_keeps_a_plan()
+    {
+        var water = AddTracker(Check("Water", Frequency.Daily));
+        var cut = Edit(water);
+
+        cut.Find("[data-testid=tracker-kind-Quantity]").Click();
+        Assert.Empty(cut.FindAll("[data-testid=tracker-when]"));
+        cut.Find("form").Submit();
+
+        Assert.Equal(Frequency.None, Tracker.GetActivity(water.Id)!.Schedule.Frequency);
+    }
+
+    [Fact]
     public void Advanced_is_folded_and_holds_switches()
     {
         var cut = Edit(AddTracker(Check("Stretch")));

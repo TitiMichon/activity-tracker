@@ -36,6 +36,33 @@ public class TrackerRowViewTests : WebTestBase
     }
 
     [Fact]
+    public void A_scheduled_check_shows_on_its_days_ringed_until_its_times_are_done()
+    {
+        var teeth = Check("Teeth", Frequency.Daily);
+        teeth.Schedule.TimesPerDay = 2;
+        AddTracker(teeth);
+        var bins = Check("Bins", Frequency.Weekly);
+        bins.Schedule.DaysOfWeek = [DayOfWeek.Friday]; // today is a Monday
+        AddTracker(bins);
+        var cut = Render<TrackerRow>();
+
+        var circle = Assert.Single(cut.FindAll("[data-testid=tracker] .tracker-circle"));
+        Assert.Contains("due", circle.ClassName);
+        Assert.Equal("Teeth: nothing yet, due today", circle.GetAttribute("aria-label"));
+
+        circle.Click();
+        circle = cut.Find("[data-testid=tracker] .tracker-circle");
+        Assert.Equal("1/2", cut.Find("[data-testid=tracker-check-count]").TextContent);
+        Assert.Contains("due", circle.ClassName);
+
+        circle.Click();
+        circle = cut.Find("[data-testid=tracker] .tracker-circle");
+        Assert.DoesNotContain("due", circle.ClassName);
+        Assert.Equal("Teeth: done", circle.GetAttribute("aria-label"));
+        cut.Find("[data-testid=tracker-check-mark]");
+    }
+
+    [Fact]
     public void Tapping_mood_cycles_the_levels_and_colors_the_circle()
     {
         var mood = Mood();
