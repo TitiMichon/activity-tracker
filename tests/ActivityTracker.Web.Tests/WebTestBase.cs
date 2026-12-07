@@ -39,6 +39,7 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<INotificationPlatform, BrowserNotificationPlatform>();
         Services.AddSingleton<IReminderScheduler, NoReminderScheduler>();
         Services.AddSingleton<IAppUpdater>(Updater);
+        Services.AddSingleton<IAppIconSwitcher>(AppIcon);
         Services.AddSingleton<IReleaseSource>(Releases);
         Services.AddSingleton<UpdateService>();
         Services.AddSingleton<IBackupFolder>(BackupFolder);
@@ -58,6 +59,9 @@ public abstract class WebTestBase : BunitContext
     protected FakeAppUpdater Updater { get; } = new();
 
     protected FakeReleaseSource Releases { get; } = new();
+
+    /// <summary>The launcher icon (#165): off by default, like the web app.</summary>
+    protected FakeAppIconSwitcher AppIcon { get; } = new();
 
     /// <summary>Not supported by default, like the web app; tests of Android backups turn it on.</summary>
     protected FakeBackupFolder BackupFolder { get; } = new();

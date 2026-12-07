@@ -1,6 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:label="Activity Tracker"></application>
+    <application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:label="Activity Tracker">
+        <!-- The launcher icons (#165): one alias of MainActivity per background in AppIcons.cs, only one enabled at a time
+             (Settings, App icon). Indigo is the one of a fresh install. -->
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_indigo" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_indigo" android:roundIcon="@mipmap/appicon_indigo" android:enabled="true" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_black" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_black" android:roundIcon="@mipmap/appicon_black" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_red" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_red" android:roundIcon="@mipmap/appicon_red" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_orange" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_orange" android:roundIcon="@mipmap/appicon_orange" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_green" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_green" android:roundIcon="@mipmap/appicon_green" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_teal" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_teal" android:roundIcon="@mipmap/appicon_teal" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_blue" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_blue" android:roundIcon="@mipmap/appicon_blue" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_pink" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_pink" android:roundIcon="@mipmap/appicon_pink" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_rainbow" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_rainbow" android:roundIcon="@mipmap/appicon_rainbow" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_trans" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_trans" android:roundIcon="@mipmap/appicon_trans" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_bi" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_bi" android:roundIcon="@mipmap/appicon_bi" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_pan" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_pan" android:roundIcon="@mipmap/appicon_pan" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_ace" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_ace" android:roundIcon="@mipmap/appicon_ace" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_aro" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_aro" android:roundIcon="@mipmap/appicon_aro" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_lesbian" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_lesbian" android:roundIcon="@mipmap/appicon_lesbian" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.titimichon.activitytracker.AppIcon_nonbinary" android:targetActivity="com.titimichon.activitytracker.MainActivity"
+            android:icon="@mipmap/appicon_nonbinary" android:roundIcon="@mipmap/appicon_nonbinary" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+    </application>
     <!-- Checks GitHub for updates and downloads them. Debug builds add it on their own, release builds need it here. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
