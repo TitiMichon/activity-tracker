@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:label="Activity Tracker">
+    <application android:allowBackup="true" android:icon="@mipmap/appicon_indigo" android:roundIcon="@mipmap/appicon_indigo" android:supportsRtl="true" android:label="Activity Tracker">
         <!-- The launcher icons (#165): one alias of MainActivity per background in AppIcons.cs, only one enabled at a time
              (Settings, App icon). Indigo is the one of a fresh install. -->
         <activity-alias android:name="com.titimichon.activitytracker.AppIcon_indigo" android:targetActivity="com.titimichon.activitytracker.MainActivity"
