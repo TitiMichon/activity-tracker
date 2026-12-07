@@ -682,6 +682,22 @@ span.todo-title { cursor: default; }
 .tracker-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .tracker-menu .btn.round { width: 40px; height: 40px; padding: 0; font-size: 1.25rem; }
 .tracker-menu .nav-icon { width: 18px; height: 18px; }
+/* A scale's levels (#181): a palette of colored circles with their emoji, the name under, wrapping on narrow screens. */
+.tracker-menu.levels {
+    flex-wrap: wrap; right: 0; max-width: 100%; gap: .4rem; padding: .7rem .6rem .6rem .9rem; border-radius: 1.25rem;
+}
+.tracker-menu.levels .tracker-menu-name { flex: 1; }
+.tracker-levels { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem .35rem; }
+.tracker-level {
+    display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 4.1rem; padding: .3rem .1rem;
+    border: none; border-radius: .9rem; background: none; color: var(--text); font: inherit; cursor: pointer;
+}
+.tracker-level-dot {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fill); font-size: 1.35rem;
+}
+.tracker-level.active { background: var(--surface-2); }
+.tracker-level.active .tracker-level-dot { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text); }
+.tracker-level-name { font-size: .75rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .tracker-backdrop { position: fixed; inset: 0; z-index: 40; border: none; background: transparent; cursor: default; }
 @media (prefers-color-scheme: dark) {
     .tracker-circle.over { --ink: #0d0d14; } /* the dark theme's light red */

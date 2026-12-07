@@ -1,7 +1,8 @@
 @* Row of trackers at the top of Today (#97). Each tracker is a circle filled with its color, or for a scale the color of
    the day's level: a check mark (check), the day's number with a small check / cross at its goal / limit (quantity), or
    the level's emoji (scale). Under it, the tracker's icon and name (or only its icon). Tap: a scale cycles its levels, a check toggles, a quantity adds one.
-   Long press (or right click / context menu key): +, − and settings. The last circle adds a tracker.
+   Long press (or right click / context menu key): +, − and settings; for a scale, its levels as a palette to pick from
+   (#181: moods aren't in a line), the current one again clears the day. The last circle adds a tracker.
    A scheduled check (#155) is only there on its days, ringed while due, and shows "1/2" until its times per day are done. *@
 @inherits TrackerComponentBase
 
@@ -45,12 +46,34 @@
 @if (_menu is { } id && Tracker.GetActivity(id) is { } open)
 {
     <button type="button" class="tracker-backdrop" aria-label="Close the menu" @onclick="() => _menu = null"></button>
-    <div class="tracker-menu" role="menu" aria-label="@open.Name" data-testid="tracker-menu" style="--c:@open.Color">
+    <div class="tracker-menu @(IsPalette(open) ? "levels" : "")" role="menu" aria-label="@open.Name" data-testid="tracker-menu" style="--c:@open.Color">
         <span class="tracker-menu-name"><span class="tracker-dot" aria-hidden="true"></span>@open.Name</span>
-        <button type="button" role="menuitem" class="btn ghost round" aria-label="More @open.Name" data-testid="tracker-plus"
-                @onclick="() => StepAsync(open, +1)"><NavIcon Name="plus" /></button>
-        <button type="button" role="menuitem" class="btn ghost round" aria-label="Less @open.Name" data-testid="tracker-minus"
-                @onclick="() => StepAsync(open, -1)"><span aria-hidden="true">−</span></button>
+        @if (IsPalette(open))
+        {
+            var current = Tracker.TrackerValueOn(open, Tracker.Today).Level?.Id;
+            <div class="tracker-levels">
+                @foreach (var level in open.Options)
+                {
+                    var color = open.UseScaleColors && EntryAppearance.IsHexColor(level.Color) ? level.Color : open.Color;
+                    <button type="button" role="menuitemradio" class="tracker-level @(level.Id == current ? "active" : "")"
+                            aria-checked="@(level.Id == current ? "true" : "false")" aria-label="@LevelName(open, level)" data-testid="tracker-level"
+                            @onclick="() => PickAsync(open, level.Id == current ? null : level.Id)">
+                        <span class="tracker-level-dot" style="--fill:@color" aria-hidden="true">@level.Icon</span>
+                        @if (!string.IsNullOrWhiteSpace(level.Label))
+                        {
+                            <span class="tracker-level-name" aria-hidden="true">@level.Label</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <button type="button" role="menuitem" class="btn ghost round" aria-label="More @open.Name" data-testid="tracker-plus"
+                    @onclick="() => StepAsync(open, +1)"><NavIcon Name="plus" /></button>
+            <button type="button" role="menuitem" class="btn ghost round" aria-label="Less @open.Name" data-testid="tracker-minus"
+                    @onclick="() => StepAsync(open, -1)"><span aria-hidden="true">−</span></button>
+        }
         <a role="menuitem" class="btn ghost round" href="@ActivityLinks.Editor(open, "today")" aria-label="Edit @open.Name" data-testid="tracker-settings"><NavIcon Name="settings" /></a>
     </div>
 }
@@ -69,6 +92,16 @@
     }
 
     private Task StepAsync(Activity t, int direction) => Tracker.StepTrackerAsync(t.Id, direction);
+
+    /// <summary>A scale with levels picks from a palette instead of + and − (#181).</summary>
+    private static bool IsPalette(Activity t) => t.Kind == ActivityKind.Scale && t.Options.Count > 0;
+
+    /// <summary>Picks a level (null clears the day) and closes the palette.</summary>
+    private async Task PickAsync(Activity t, string? levelId)
+    {
+        _menu = null;
+        await Tracker.SetTrackerLevelAsync(t.Id, levelId);
+    }
 
     private static CircleShape Shape(Activity t, TrackerValue value) => t.Kind switch
     {
