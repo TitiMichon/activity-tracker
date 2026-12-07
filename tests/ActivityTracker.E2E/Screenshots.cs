@@ -59,7 +59,7 @@ public class Screenshots(AppFixture app)
         // scheduled check trackers (#155): the litter every 3 days, due today; the bins on another weekday
         activities.Add(new Activity
         {
-            Id = LitterId, Name = "Litter", Icon = "🐈", Color = "#a16207", Kind = ActivityKind.Check, IsTracker = true, StartDate = today,
+            Id = LitterId, Name = "Litter", Icon = "🐈", Color = "#a16207", Kind = ActivityKind.Check, IsTracker = true, StartDate = start,
             Schedule = new Schedule { Frequency = Frequency.EveryNDays, Interval = 3 },
         });
         activities.Add(new Activity
@@ -72,7 +72,7 @@ public class Screenshots(AppFixture app)
         {
             foreach (var a in activities)
             {
-                var chance = a.Schedule.Frequency != Frequency.None && a.IsTracker ? 1 : ScheduleCalculator.IsDue(a, d) ? 0.75 : 0.25;
+                var chance = a.Schedule.Frequency != Frequency.None && a.IsTracker ? 0 : ScheduleCalculator.IsDue(a, d) ? 0.75 : 0.25;
                 if (d == today || random.NextDouble() > chance)
                 {
                     continue;
@@ -88,6 +88,7 @@ public class Screenshots(AppFixture app)
             }
         }
 
+        entries.Add(new Entry { ActivityId = LitterId, Timestamp = today.AddDays(-3).ToDateTime(new TimeOnly(19, 0)) }); // due again today
         entries.Add(new Entry { ActivityId = activities[0].Id, Timestamp = today.ToDateTime(new TimeOnly(8, 10)), Value = 45, Note = "Scales + new song" });
         entries.Add(new Entry { ActivityId = activities[3].Id, Timestamp = today.ToDateTime(new TimeOnly(8, 30)), OptionId = "good" });
         var created = today.AddDays(-7).ToDateTime(new TimeOnly(20, 0));
