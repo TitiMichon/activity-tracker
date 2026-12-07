@@ -18,12 +18,12 @@ public class ActivityEditorJourneyTests(AppFixture app)
         var page = await app.NewPageAsync("activities/new");
         await page.SetViewportSizeAsync(320, 780);
         await TrackerJourneyTests.UseWideFontAsync(page);
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "New activity" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "New activity" })).ToBeAttachedAsync(); // for screen readers (#156)
         await Expect(page.GetByTestId("activity-group")).ToHaveCountAsync(0);
         await TrackerJourneyTests.AssertFitsAsync(page);
 
         await page.GetByTestId("activity-name").FillAsync("Guitar practice with a rather long name");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Icon 🎸" }).ClickAsync();
+        await page.GetByTestId("activity-icon").FillAsync("🎸");
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "☺ Scale / options" })).ToHaveCountAsync(0);
         await Expect(page.GetByTestId("activity-step")).ToHaveValueAsync("30");
         await page.GetByTestId("activity-unit").FillAsync("min");
@@ -36,26 +36,25 @@ public class ActivityEditorJourneyTests(AppFixture app)
         await page.GetByTestId("activity-times-per-day").FillAsync("2");
         await page.GetByTestId("activity-has-reminder").CheckAsync();
         await page.GetByTestId("activity-has-goal").CheckAsync();
-        await page.GetByTestId("goal-direction").SelectOptionAsync("AtMost");
         await page.GetByTestId("goal-target").FillAsync("300");
         await TrackerJourneyTests.AssertFitsAsync(page);
 
         // The dark theme: other colors, the same layout.
-        var name = page.GetByTestId("activity-name");
-        var light = await name.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
+        var card = page.Locator(".te-block").First; // the fields themselves are see-through (#156)
+        var light = await card.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
         await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
-        Assert.NotEqual(light, await name.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
+        Assert.NotEqual(light, await card.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
         await TrackerJourneyTests.AssertFitsAsync(page);
 
         await page.GetByTestId("activity-save").ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex("/activities$"));
         await ActivityPages.OpenAsync(page, "Guitar practice");
 
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Edit activity" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Edit activity" })).ToBeAttachedAsync();
         await Expect(page.GetByTestId("activity-unit")).ToHaveValueAsync("min");
         await Expect(page.GetByTestId("activity-step")).ToHaveValueAsync("20");
         await Expect(page.GetByTestId("activity-times-per-day")).ToHaveValueAsync("2");
         await Expect(page.GetByTestId("goal-target")).ToHaveValueAsync("300");
-        await TrackerJourneyTests.AssertFitsAsync(page); // with the roadmap, Delete and Archive
+        await TrackerJourneyTests.AssertFitsAsync(page); // with Delete and Archive
     }
 }
