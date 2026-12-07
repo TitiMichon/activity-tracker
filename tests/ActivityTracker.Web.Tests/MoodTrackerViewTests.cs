@@ -106,4 +106,15 @@ public class MoodLevelViewTests : WebTestBase
         Assert.All(icons, i => Assert.Equal("", i.GetAttribute("value") ?? ""));
         Assert.Equal(ActivityTemplates.MoodLevels.Select(l => l.Color), cut.FindAll("[aria-label='Option color']").Select(i => i.GetAttribute("style")!.Replace("--c:", "")));
     }
+
+    [Fact]
+    public void Today_shows_the_trackers_then_the_activities_then_the_to_dos()
+    {
+        Add(Check("Sport", Frequency.Daily));
+
+        var order = RenderToday().FindAll("[data-testid=tracker-row], [data-testid=day-list], [data-testid=day-todo]")
+            .Select(e => e.GetAttribute("data-testid"));
+
+        Assert.Equal(["tracker-row", "day-list", "day-todo"], order); // #167
+    }
 }
