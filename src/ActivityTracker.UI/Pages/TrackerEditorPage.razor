@@ -46,14 +46,15 @@
 
     @if (_model.Kind == ActivityKind.Check)
     {
-        @* When it is due (#155): every day as before, or on some days, or every N days (from the last check), and how
-           many checks make the day. Today then shows it only on those days. *@
+        @* When it is due (#155): every day (the default, #162: as before), on some days, or every N days (from the last
+           check), and how many checks make the day. Today then shows it only on those days. *@
         var schedule = _model.Schedule;
+        var shown = schedule.Frequency == Frequency.None ? Frequency.Daily : schedule.Frequency;
         <section class="card te-block te-when" data-testid="tracker-when">
             <div class="segmented wide" role="group" aria-label="When">
                 @foreach (var (frequency, text) in Frequencies)
                 {
-                    <button type="button" class="@(schedule.Frequency == frequency ? "active" : "")" aria-pressed="@(schedule.Frequency == frequency ? "true" : "false")"
+                    <button type="button" class="@(shown == frequency ? "active" : "")" aria-pressed="@(shown == frequency ? "true" : "false")"
                             data-testid="tracker-when-@frequency" @onclick="() => SetFrequency(frequency)">@text</button>
                 }
             </div>
@@ -68,26 +69,23 @@
                     }
                 </div>
             }
-            @if (schedule.Frequency != Frequency.None)
-            {
-                <div class="te-when-row">
-                    @if (schedule.Frequency == Frequency.EveryNDays)
-                    {
-                        <label class="te-days">
-                            <span class="muted">every</span>
-                            <input class="te-plain te-num" type="number" min="1" step="1" inputmode="numeric" @bind="schedule.Interval"
-                                   aria-label="Every how many days" data-testid="tracker-interval" />
-                            <span class="muted">days</span>
-                        </label>
-                    }
-                    <span class="spacer"></span>
+            <div class="te-when-row">
+                @if (schedule.Frequency == Frequency.EveryNDays)
+                {
                     <label class="te-days">
-                        <input class="te-plain te-num" type="number" min="1" max="100" step="1" inputmode="numeric" @bind="schedule.TimesPerDay"
-                               aria-label="Times per day" data-testid="tracker-times" />
-                        <span class="muted">× a day</span>
+                        <span class="muted">every</span>
+                        <input class="te-plain te-num" type="number" min="1" step="1" inputmode="numeric" @bind="schedule.Interval"
+                               aria-label="Every how many days" data-testid="tracker-interval" />
+                        <span class="muted">days</span>
                     </label>
-                </div>
-            }
+                }
+                <span class="spacer"></span>
+                <label class="te-days">
+                    <input class="te-plain te-num" type="number" min="1" max="100" step="1" inputmode="numeric" @bind="schedule.TimesPerDay"
+                           aria-label="Times per day" data-testid="tracker-times" />
+                    <span class="muted">× a day</span>
+                </label>
+            </div>
         </section>
     }
     else if (_model.Kind == ActivityKind.Quantity)
@@ -200,9 +198,8 @@
 
     private static readonly (Frequency Frequency, string Text)[] Frequencies =
     [
-        (Frequency.None, "Anytime"),
-        (Frequency.Daily, "Daily"),
-        (Frequency.Weekly, "Days"),
+        (Frequency.Daily, "Every day"),
+        (Frequency.Weekly, "Some days"),
         (Frequency.EveryNDays, "Every N"),
     ];
 
@@ -325,10 +322,15 @@
             model.Options = [];
         }
 
-        // only a Check tracker has a plan (#155); without one it is there every day, once
-        if (model.Kind != ActivityKind.Check || model.Schedule.Frequency == Frequency.None)
+        // Only a Check tracker has a plan (#155). Every day once is no plan (#162): the tracker of before, there every day.
+        if (model.Kind != ActivityKind.Check)
         {
             model.Schedule = new();
+        }
+        else if (model.Schedule.Frequency is Frequency.None or Frequency.Daily)
+        {
+            var times = Math.Max(1, model.Schedule.TimesPerDay);
+            model.Schedule = times > 1 ? new Schedule { Frequency = Frequency.Daily, TimesPerDay = times } : new();
         }
 
         var quantity = model.Kind == ActivityKind.Quantity;

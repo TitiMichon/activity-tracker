@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **A Check tracker's plan has no Anytime**: it's **Every day** by default (once a day, as before), **Some days** or **Every N** days (#162).
+
 ## [1.13.1] - 2026-12-07
 
 ### Removed

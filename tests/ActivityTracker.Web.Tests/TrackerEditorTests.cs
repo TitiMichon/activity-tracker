@@ -83,8 +83,9 @@ public class TrackerEditorTests : WebTestBase
 
         var when = cut.Find("[data-testid=tracker-when]");
         Assert.Null(when.Closest("details")); // not under Advanced
-        Assert.Equal(["Anytime", "Daily", "Days", "Every N"], when.QuerySelectorAll(".segmented button").Select(b => b.TextContent));
-        Assert.Empty(cut.FindAll("[data-testid=tracker-times]")); // anytime: once, whenever
+        Assert.Equal(["Every day", "Some days", "Every N"], when.QuerySelectorAll(".segmented button").Select(b => b.TextContent));
+        Assert.True(cut.Find("[data-testid=tracker-when-Daily]").ClassList.Contains("active")); // the default (#162)
+        Assert.Equal("1", cut.Find("[data-testid=tracker-times]").GetAttribute("value"));
 
         cut.Find("[data-testid=tracker-when-Weekly]").Click();
         Assert.True(cut.Find("[data-testid=tracker-day-Monday]").ClassList.Contains("active")); // today's weekday to start
@@ -112,6 +113,20 @@ public class TrackerEditorTests : WebTestBase
 
         var schedule = Tracker.GetActivity(litter.Id)!.Schedule;
         Assert.Equal((Frequency.EveryNDays, 3, 2), (schedule.Frequency, schedule.Interval, schedule.TimesPerDay));
+    }
+
+    [Fact]
+    public void Every_day_once_is_the_tracker_of_before_and_twice_is_a_plan()
+    {
+        var stretch = AddTracker(Check("Stretch"));
+        Edit(stretch).Find("form").Submit();
+        Assert.Equal(Frequency.None, Tracker.GetActivity(stretch.Id)!.Schedule.Frequency); // unchanged: no ring, every day
+
+        var cut = Edit(stretch);
+        cut.Find("[data-testid=tracker-times]").Change("2");
+        cut.Find("form").Submit();
+        var schedule = Tracker.GetActivity(stretch.Id)!.Schedule;
+        Assert.Equal((Frequency.Daily, 2), (schedule.Frequency, schedule.TimesPerDay));
     }
 
     [Fact]
