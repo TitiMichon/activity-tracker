@@ -40,10 +40,10 @@ public class ActivityEditorJourneyTests(AppFixture app)
         await TrackerJourneyTests.AssertFitsAsync(page);
 
         // The dark theme: other colors, the same layout.
-        var name = page.GetByTestId("activity-name");
-        var light = await name.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
+        var card = page.Locator(".te-block").First; // the fields themselves are see-through (#156)
+        var light = await card.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
         await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
-        Assert.NotEqual(light, await name.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
+        Assert.NotEqual(light, await card.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
         await TrackerJourneyTests.AssertFitsAsync(page);
 
         await page.GetByTestId("activity-save").ClickAsync();
