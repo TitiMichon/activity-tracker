@@ -27,48 +27,17 @@ public class LimitGoalViewTests : WebTestBase
     }
 
     [Fact]
-    public void Creating_an_at_most_goal_in_the_editor()
+    public void Editing_an_older_limit_keeps_it_with_no_direction_to_pick()
     {
-        var cut = Render<ActivityEditorPage>();
-
-        cut.Find("[data-testid=activity-name]").Input("Coffee");
-        cut.Find("[data-testid=activity-has-goal]").Change(true);
-        Assert.Equal(nameof(GoalDirection.AtLeast), cut.Find("[data-testid=goal-direction]").GetAttribute("value"));
-        cut.Find("[data-testid=goal-direction]").Change(nameof(GoalDirection.AtMost));
-        Assert.Contains("Limit", cut.Find(".goal-row").TextContent);
-        cut.Find("[data-testid=goal-target]").Change("2");
-        cut.Find("[data-testid=activity-form]").Submit();
-
-        var goal = Assert.Single(Tracker.Activities).Goal!;
-        Assert.Equal(GoalDirection.AtMost, goal.Direction);
-        Assert.Equal(2, goal.Target);
-    }
-
-    [Fact]
-    public void A_limit_of_zero_can_be_saved()
-    {
-        var cut = Render<ActivityEditorPage>();
-
-        cut.Find("[data-testid=activity-name]").Input("Cigarettes");
-        cut.Find("[data-testid=activity-has-goal]").Change(true);
-        cut.Find("[data-testid=goal-direction]").Change(nameof(GoalDirection.AtMost));
-        cut.Find("[data-testid=goal-target]").Change("0");
-        cut.Find("[data-testid=activity-form]").Submit();
-
-        Assert.Equal(0, Assert.Single(Tracker.Activities).Goal!.Target);
-    }
-
-    [Fact]
-    public void Editing_keeps_the_direction()
-    {
-        var a = Cigarettes();
+        var a = Cigarettes(0);
         var cut = Render<ActivityEditorPage>(p => p.Add(x => x.Id, a.Id));
 
-        Assert.Equal(nameof(GoalDirection.AtMost), cut.Find("[data-testid=goal-direction]").GetAttribute("value"));
-        cut.Find("[data-testid=goal-direction]").Change(nameof(GoalDirection.AtLeast));
+        Assert.Empty(cut.FindAll("[data-testid=goal-direction]")); // just a target since #156
+        Assert.Equal("0", cut.Find("[data-testid=goal-target]").GetAttribute("value"));
         cut.Find("[data-testid=activity-form]").Submit();
 
-        Assert.Equal(GoalDirection.AtLeast, Tracker.GetActivity(a.Id)!.Goal!.Direction);
+        var goal = Tracker.GetActivity(a.Id)!.Goal!;
+        Assert.Equal((GoalDirection.AtMost, 0d), (goal.Direction, goal.Target)); // a limit of zero is fine
     }
 
     [Fact]

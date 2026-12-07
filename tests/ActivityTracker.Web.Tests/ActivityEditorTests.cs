@@ -12,6 +12,28 @@ public class ActivityEditorTests : WebTestBase
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
     [Fact]
+    public void The_editor_is_short_like_the_tracker_editor()
+    {
+        var cut = Render<ActivityEditorPage>();
+
+        Assert.Equal("Name", cut.Find("[data-testid=activity-name]").GetAttribute("placeholder"));
+        Assert.Equal("button", cut.Find("[data-testid=activity-color]").TagName.ToLowerInvariant());
+        Assert.Equal(("30", "min"), (cut.Find("[data-testid=activity-step]").GetAttribute("value"), cut.Find("[data-testid=activity-unit]").GetAttribute("value")));
+        Assert.Equal(["Periodicity", "Objective"], cut.FindAll("h2").Select(h => h.TextContent));
+        Assert.Empty(cut.FindAll("small")); // no examples nor "(optional)"
+        Assert.DoesNotContain("Roadmap", cut.Markup);
+        Assert.False(cut.Find("[data-testid=activity-has-goal]").HasAttribute("checked")); // no objective to start
+        cut.Find("[data-testid=activity-has-goal]").Change(true);
+        Assert.Empty(cut.FindAll("[data-testid=goal-direction]"));
+        Assert.Equal("", cut.Find("[data-testid=goal-target]").GetAttribute("value") ?? "");
+
+        cut.Find("[data-testid=activity-name]").Input("Piano");
+        cut.Find("[data-testid=activity-form]").Submit();
+        Assert.Contains("Target must be greater than 0.", cut.Find("[data-testid=activity-errors]").TextContent);
+        Assert.Empty(Tracker.Activities);
+    }
+
+    [Fact]
     public void Creating_a_quantity_activity_with_goal_and_deadline()
     {
         var cut = Render<ActivityEditorPage>();
@@ -19,8 +41,7 @@ public class ActivityEditorTests : WebTestBase
         cut.Find("[data-testid=activity-name]").Input("Guitar");
         cut.Find("[data-testid=activity-unit]").Change("min");
         cut.Find("[data-testid=activity-step]").Change("20");
-        cut.Find("[aria-label='Icon 🎸']").Click();
-        cut.Find("[aria-label='Color #8b5cf6']").Click();
+        cut.Find("[data-testid=activity-icon]").Input("🎸");
         cut.Find("[data-testid=activity-frequency]").Change(nameof(Frequency.Weekly));
         cut.FindAll(".day-toggle").First(b => b.TextContent == "Tu").Click();
         cut.Find("[data-testid=activity-deadline]").Change("2026-12-31");
@@ -31,7 +52,6 @@ public class ActivityEditorTests : WebTestBase
         var a = Assert.Single(Tracker.Activities);
         Assert.Equal("Guitar", a.Name);
         Assert.Equal("🎸", a.Icon);
-        Assert.Equal("#8b5cf6", a.Color);
         Assert.Equal(ActivityKind.Quantity, a.Kind);
         Assert.Equal("min", a.Unit);
         Assert.Equal(20, a.DefaultValue);

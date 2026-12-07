@@ -63,7 +63,7 @@ public class UserJourneyTests(AppFixture app)
 
         await page.GetByTestId("activity-name").FillAsync("Guitar");
         await page.GetByTestId("activity-unit").FillAsync("min");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Icon 🎸" }).ClickAsync();
+        await page.GetByTestId("activity-icon").FillAsync("🎸");
         await page.GetByTestId("activity-has-goal").CheckAsync();
         await page.GetByTestId("goal-target").FillAsync("120");
         await page.GetByTestId("activity-pin-today").CheckAsync();
