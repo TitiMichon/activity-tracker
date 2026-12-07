@@ -249,6 +249,11 @@ textarea.input { resize: vertical; }
 .activity-row.archived { opacity: .55; padding-right: 1rem; }
 .activity-info { display: flex; flex-direction: column; flex: 1; min-width: 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .activity-info .muted { font-size: .85rem; }
+.activity-goal { display: flex; align-items: center; gap: .5rem; margin-top: .3rem; }
+.activity-goal .progress { flex: 1; height: 6px; }
+.activity-goal-numbers { flex-shrink: 0; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.activity-goal.over .progress-fill { background: var(--danger); }
+.activity-goal.over .activity-goal-numbers { color: var(--danger); }
 .activity-row .tb-grip { margin: -.75rem 0; }
 .sorting .activity-row { transition: transform .15s ease; }
 .sorting .activity-row.dragging { transition: none; z-index: 2; box-shadow: var(--shadow); }

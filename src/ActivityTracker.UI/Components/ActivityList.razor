@@ -1,4 +1,5 @@
-@* The Activities tab's list (#124): the v1.6.0 rows (badge, name, kind · schedule · objective…), without groups. The grip
+@* The Activities tab's list (#124): each row has its badge, its name, when its next session is and a bar toward its
+   objective (#157). The grip
    of an active activity drags it (tracker.trackSort in app.js; the arrow keys move it too), and the order shows wherever
    activities are listed. Under them, a block with a dotted border makes a new activity, blank or from a template; then
    the archived activities, faded. *@
@@ -13,11 +14,11 @@
         <ul class="activity-list" data-testid="activity-list">
             @foreach (var (a, index) in Active.Select((a, i) => (a, i)))
             {
-                <li class="card activity-row" @key="a.Id" data-sort-id="@a.Id" data-testid="activity-row">
+                <li class="card activity-row" style="--c:@a.Color" @key="a.Id" data-sort-id="@a.Id" data-testid="activity-row">
                     <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="lg" />
                     <a class="activity-info" href="@ActivityLinks.Editor(a)">
                         <strong>@a.Name</strong>
-                        <span class="muted">@Summary(a)</span>
+                        @Info(a)
                     </a>
                     @* Dragged with a finger or the mouse (tracker.trackSort in app.js). *@
                     <button type="button" class="tb-grip" aria-label="Move @a.Name" data-testid="activity-grip"
@@ -48,11 +49,11 @@
         <ul class="activity-list" data-testid="activity-list-archived">
             @foreach (var a in Archived)
             {
-                <li class="card activity-row archived" @key="a.Id" data-testid="activity-row-archived">
+                <li class="card activity-row archived" style="--c:@a.Color" @key="a.Id" data-testid="activity-row-archived">
                     <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="lg" />
                     <a class="activity-info" href="@ActivityLinks.Editor(a)">
                         <strong>@a.Name</strong>
-                        <span class="muted">@Summary(a)</span>
+                        @Info(a)
                     </a>
                 </li>
             }
@@ -70,22 +71,30 @@
 
     private List<Activity> Archived => Tracker.Activities.Where(a => !a.IsTracker && a.Archived).ToList();
 
-    private static string KindText(Activity a) => a.Kind switch
+    /// <summary>
+    /// Under the name (#157): when the next session is, then a bar toward the objective of the current period
+    /// ("3 / 7" this week), red once over a limit.
+    /// </summary>
+    private RenderFragment Info(Activity a) => __builder =>
     {
-        ActivityKind.Quantity => $"Quantity ({a.Unit})",
-        ActivityKind.Scale => $"Scale ({a.Options.Count} options)",
-        _ => "Check",
+        <span class="muted activity-next" data-testid="activity-next">@NextSession.Text(a, Tracker.Entries, Tracker.Today)</span>
+        if (GoalCalculator.Progress(a, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek) is { } progress)
+        {
+            var percent = Math.Round(progress.Ratio * 100);
+            <span class="activity-goal @(progress.IsOver ? "over" : "")" data-testid="activity-goal">
+                <span class="progress" role="progressbar" aria-label="@($"{a.Name} objective")" aria-valuemin="0" aria-valuemax="100"
+                      aria-valuenow="@percent"><span class="progress-fill" style="width:@(percent)%"></span></span>
+                <span class="activity-goal-numbers">@Numbers(a, progress)</span>
+            </span>
+        }
     };
 
-    private string Summary(Activity a) => string.Join(" · ", new[]
+    /// <summary>"3 / 7", or with the unit when the objective is a total: "90 / 120 min".</summary>
+    private static string Numbers(Activity a, GoalProgress p)
     {
-        KindText(a),
-        ScheduleCalculator.Describe(a.Schedule),
-        a.Goal is null ? null : $"🎯 {GoalCalculator.Describe(a)}",
-        a.Deadline is { } d ? $"⏳ {d:d MMM yyyy}" : null,
-        Roadmap.Text(Tracker.Tasks, a.Id) is { } roadmap ? $"🗺️ {roadmap}" : null,
-        a.Archived ? "archived" : null,
-    }.Where(p => p is not null));
+        var unit = a is { Kind: ActivityKind.Quantity, Goal.Metric: GoalMetric.Sum } && !string.IsNullOrWhiteSpace(a.Unit) ? $" {a.Unit}" : "";
+        return $"{p.Current:0.##} / {p.Target:0.##}{unit}";
+    }
 
     private async Task AddTemplateAsync(string key)
     {
