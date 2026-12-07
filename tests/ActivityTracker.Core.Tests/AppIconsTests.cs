@@ -1,0 +1,58 @@
+using System.Text.RegularExpressions;
+using ActivityTracker.Core.Services;
+
+namespace ActivityTracker.Core.Tests;
+
+/// <summary>The launcher icons (#165): the list, and the Android resources and aliases that must match it.</summary>
+public class AppIconsTests
+{
+    private static readonly DirectoryInfo Root = FindRoot();
+
+    private static string Android(params string[] parts) =>
+        Path.Combine([Root.FullName, "src", "ActivityTracker.Mobile", "Platforms", "Android", .. parts]);
+
+    private static DirectoryInfo FindRoot()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "ActivityTracker.sln")))
+        {
+            root = root.Parent;
+        }
+
+        return root ?? throw new InvalidOperationException("Repository root not found.");
+    }
+
+    [Fact]
+    public void Ids_are_unique_android_names_and_indigo_comes_first()
+    {
+        Assert.Equal(AppIcons.All.Count, AppIcons.All.Select(i => i.Id).Distinct().Count());
+        Assert.All(AppIcons.All, i => Assert.Matches("^[a-z]+$", i.Id));
+        Assert.Equal(AppIcons.DefaultId, AppIcons.All[0].Id);
+        Assert.Equal([AppIcons.Classic, AppIcons.Pride], AppIcons.All.Select(i => i.Family).Distinct());
+    }
+
+    [Fact]
+    public void Every_icon_has_its_background_its_adaptive_icon_and_its_alias()
+    {
+        var manifest = File.ReadAllText(Android("AndroidManifest.xml"));
+        var aliases = Regex.Matches(manifest, @"AppIcon_(\w+)"".*?android:enabled=""(\w+)""", RegexOptions.Singleline)
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        Assert.Equal(AppIcons.All.Select(i => i.Id).Order(), aliases.Keys.Order());
+        Assert.Equal([AppIcons.DefaultId], aliases.Where(a => a.Value == "true").Select(a => a.Key)); // one icon at install
+
+        foreach (var icon in AppIcons.All)
+        {
+            var background = File.ReadAllText(Android("Resources", "drawable", $"appicon_bg_{icon.Id}.xml"));
+            Assert.Equal(icon.Stripes, Regex.Matches(background, "android:fillColor=\"(#[0-9A-F]{6})\"").Select(m => m.Groups[1].Value));
+            Assert.Contains($"@drawable/appicon_bg_{icon.Id}", File.ReadAllText(Android("Resources", "mipmap-anydpi-v26", $"appicon_{icon.Id}.xml")));
+        }
+    }
+
+    [Fact]
+    public void The_preview_draws_hard_edged_stripes()
+    {
+        Assert.Equal("#4F46E5", AppIcons.Background(AppIcons.Find("indigo")!));
+        Assert.Equal("linear-gradient(to bottom, #FF218C 0% 33.33%, #FFD800 33.33% 66.67%, #21B1FF 66.67% 100%)",
+            AppIcons.Background(AppIcons.Find("pan")!));
+    }
+}

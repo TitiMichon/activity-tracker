@@ -81,3 +81,13 @@ public sealed class FakeDeviceDetails : IDeviceDetails
 
     public Task<DeviceDescription> DescribeAsync() => Task.FromResult(Description);
 }
+
+/// <summary>The launcher icon (#165): not supported by default, like the web app.</summary>
+public sealed class FakeAppIconSwitcher : IAppIconSwitcher
+{
+    public bool IsSupported { get; set; }
+
+    public string Current { get; set; } = Core.Services.AppIcons.DefaultId;
+
+    public void Use(string id) => Current = id;
+}
