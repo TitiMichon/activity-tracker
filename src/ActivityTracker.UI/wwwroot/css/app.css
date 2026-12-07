@@ -965,6 +965,15 @@ button.tw-sq:hover { box-shadow: inset 0 0 0 1.5px var(--text); }
 .todo-row .icon-btn:disabled { opacity: .3; cursor: default; }
 
 /* ---------- Settings (#128) ---------- */
+/* App icon (#165): the launcher icon's backgrounds, as round previews with the logo */
+.app-icons { display: flex; flex-wrap: wrap; gap: .6rem; }
+.app-icons + .app-icons { margin-top: .8rem; }
+.app-icon {
+    width: 48px; height: 48px; padding: 0; border-radius: 50%; border: none; cursor: pointer; overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgb(127 127 127 / 30%);
+}
+.app-icon svg { display: block; width: 100%; height: 100%; }
+.app-icon.active { outline: 3px solid var(--accent); outline-offset: 2px; }
 .settings-head { justify-content: flex-start; gap: .25rem; }
 .settings-head .icon-btn { margin-left: -.5rem; }
 .backup-old { color: var(--warning); }

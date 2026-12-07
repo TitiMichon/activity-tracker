@@ -48,6 +48,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<INotificationPlatform, BrowserNotificationPlatform>();
         services.AddSingleton<IReminderScheduler, NoReminderScheduler>();
         services.AddSingleton<IAppUpdater, NoAppUpdater>(); // the service worker updates the web app
+        services.AddSingleton<IAppIconSwitcher, NoAppIconSwitcher>(); // a web app's icon is fixed
         services.AddSingleton<IBackupFolder, NoBackupFolder>(); // a browser cannot write files on its own: reminder + download
         services.AddSingleton<IBackupScheduler, NoBackupScheduler>();
         return services;
