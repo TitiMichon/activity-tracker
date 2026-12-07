@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app icon's background "lesbian" (#165), made from AppIcons.cs: its stripes, top to bottom.
+<!-- The app icon's background "lesbian" (#165), made from AppIcons.cs: its stripes, top to bottom,
+     in the middle 72dp that the launcher shows (#173): the first and last run to the edges.
      A vector, so it follows the scaling of the adaptive icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#D52D00" android:pathData="M0,0.000 H108 V15.429 H0 Z" />
-    <path android:fillColor="#EF7627" android:pathData="M0,15.429 H108 V30.857 H0 Z" />
-    <path android:fillColor="#FF9A56" android:pathData="M0,30.857 H108 V46.286 H0 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M0,46.286 H108 V61.714 H0 Z" />
-    <path android:fillColor="#D162A4" android:pathData="M0,61.714 H108 V77.143 H0 Z" />
-    <path android:fillColor="#B55690" android:pathData="M0,77.143 H108 V92.571 H0 Z" />
-    <path android:fillColor="#A30262" android:pathData="M0,92.571 H108 V108.000 H0 Z" />
+    <path android:fillColor="#D52D00" android:pathData="M0,0.000 H108 V28.286 H0 Z" />
+    <path android:fillColor="#EF7627" android:pathData="M0,28.286 H108 V38.571 H0 Z" />
+    <path android:fillColor="#FF9A56" android:pathData="M0,38.571 H108 V48.857 H0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,48.857 H108 V59.143 H0 Z" />
+    <path android:fillColor="#D162A4" android:pathData="M0,59.143 H108 V69.429 H0 Z" />
+    <path android:fillColor="#B55690" android:pathData="M0,69.429 H108 V79.714 H0 Z" />
+    <path android:fillColor="#A30262" android:pathData="M0,79.714 H108 V108.000 H0 Z" />
 </vector>

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app icon's background "rainbow" (#165), made from AppIcons.cs: its stripes, top to bottom.
+<!-- The app icon's background "rainbow" (#165), made from AppIcons.cs: its stripes, top to bottom,
+     in the middle 72dp that the launcher shows (#173): the first and last run to the edges.
      A vector, so it follows the scaling of the adaptive icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#E40303" android:pathData="M0,0.000 H108 V18.000 H0 Z" />
-    <path android:fillColor="#FF8C00" android:pathData="M0,18.000 H108 V36.000 H0 Z" />
-    <path android:fillColor="#FFED00" android:pathData="M0,36.000 H108 V54.000 H0 Z" />
-    <path android:fillColor="#008026" android:pathData="M0,54.000 H108 V72.000 H0 Z" />
-    <path android:fillColor="#24408E" android:pathData="M0,72.000 H108 V90.000 H0 Z" />
-    <path android:fillColor="#732982" android:pathData="M0,90.000 H108 V108.000 H0 Z" />
+    <path android:fillColor="#E40303" android:pathData="M0,0.000 H108 V30.000 H0 Z" />
+    <path android:fillColor="#FF8C00" android:pathData="M0,30.000 H108 V42.000 H0 Z" />
+    <path android:fillColor="#FFED00" android:pathData="M0,42.000 H108 V54.000 H0 Z" />
+    <path android:fillColor="#008026" android:pathData="M0,54.000 H108 V66.000 H0 Z" />
+    <path android:fillColor="#24408E" android:pathData="M0,66.000 H108 V78.000 H0 Z" />
+    <path android:fillColor="#732982" android:pathData="M0,78.000 H108 V108.000 H0 Z" />
 </vector>

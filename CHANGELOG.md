@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- **App icon flags show every stripe**: Android only shows the middle of the icon, so flags with many stripes lost the top and bottom ones (#173).
+
 ## [1.14.3] - 2026-12-07
 
 ### Changed
