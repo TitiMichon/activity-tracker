@@ -8,7 +8,17 @@ namespace ActivityTracker.Core.Services;
 /// </summary>
 public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
 {
-    public static ThemeCatalog Default { get; } = new([]);
+    public static ThemeCatalog Default { get; } = new(
+    [
+        // Titi's three star tiles (art/themes/starry-night), mixed, turned and flipped into one sky; two layers of
+        // sparkles on some of its stars blink in turn (#174).
+        new("starry-night", "Starry night", "starry-night",
+        [
+            new(new("sky.png", 256, 384), Repeat: ThemeRepeat.Both),
+            new(new("twinkle-a.png", 256, 384), Repeat: ThemeRepeat.Both, Blink: 0),
+            new(new("twinkle-b.png", 256, 384), Repeat: ThemeRepeat.Both, Blink: 3),
+        ]),
+    ]);
 
     public IReadOnlyList<Theme> All { get; } = themes;
 
