@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Activities list: next session and objective**: under each activity's name, when its next session is ("Today" until it's done, "Tomorrow", "Thursday", or the date), then a bar toward its objective for the current period, e.g. 3 / 7 this week, red once over a limit (#157).
 - **A shorter activity editor**: like the tracker editor, the icon, name and color sit on one line, with the step and its unit (30 min) under them, and no section titles or examples. The objective is off to start, and is just a target number, empty until you type one. The roadmap left the activity page for now; tasks can still be linked to an activity (#156).
 
 ## [1.12.0] - 2026-12-03
