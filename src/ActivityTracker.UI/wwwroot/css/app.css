@@ -742,7 +742,6 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .te-advanced[open] summary { margin-bottom: .75rem; }
 .te-switches { display: flex; flex-direction: column; gap: .15rem; }
 /* the activity editor (#156) shares the tracker editor's head */
-.ae-description { display: block; width: 100%; margin: -.5rem 0 .6rem; color: var(--muted); }
 .ae-step { display: flex; align-items: baseline; gap: .4rem; margin-bottom: .6rem; font-size: 1.1rem; font-weight: 600; }
 .ae-unit { width: 6rem; }
 .te-when .segmented { margin-bottom: 0; }

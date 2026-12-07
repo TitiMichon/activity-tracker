@@ -36,7 +36,6 @@
                    aria-label="Name" autocomplete="off" data-testid="activity-name" />
             <ColorWheel Value="@_model.Color" ValueChanged="c => TrackerService.PickColor(_model, c)" Label="Color" Class="te-color" TestId="activity-color" />
         </div>
-        <input class="te-plain ae-description" @bind="_model.Description" placeholder="Description" aria-label="Description" autocomplete="off" />
         @* New activities are quantities (#132). Older Check and Scale activities keep their kind, shown but not changed. *@
         @if (_model.Kind == ActivityKind.Quantity)
         {
