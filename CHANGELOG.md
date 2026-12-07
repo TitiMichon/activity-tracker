@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-07
+
 ### Changed
 
 - **New logo: a check**: the app's icon is now a simple white check, on Android (whatever the background picked), on the splash and for the web app, which still had Blazor's logo (#169).
