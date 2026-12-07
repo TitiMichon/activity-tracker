@@ -1,4 +1,4 @@
-@* One item of a to-do list (#129) or a roadmap: checkbox, activity, title and badges; tapping the title opens rename, delete,
+@* One item of a to-do list (#129) or a roadmap: checkbox, activity, title and badges; tapping the title (not on Today) opens rename, delete,
    the date, the activity and the subtasks (only the subtasks in a locked list). An item shown in Today or Backlog from
    another list takes that list's colors. In a list, a long press opens the item menu, and while selecting, a tap selects. *@
 @inject TrackerService Tracker
@@ -13,19 +13,15 @@
         {
             <span data-testid="task-activity-badge"><ActivityBadge Icon="@activity.Icon" Color="@activity.Color" Size="sm" Title="@activity.Name" /></span>
         }
-        <button type="button" class="todo-title" aria-expanded="@(Selecting ? null : _editing ? "true" : "false")"
-                aria-pressed="@(Selecting ? Selected ? "true" : "false" : null)" @onclick="OnTitleClickAsync">
-            <span>@Item.Title</span>
-            @if (SubtaskProgress.Text(Item) is { } progress)
-            {
-                <span class="todo-chip @(SubtaskProgress.AllDone(Item) ? "full" : "")" data-testid="subtask-progress"
-                      title="Steps done">@progress</span>
-            }
-            @foreach (var tag in Tags.Where(t => t is not null))
-            {
-                <span class="todo-tag" data-testid="task-tag">@tag</span>
-            }
-        </button>
+        @if (Simple)
+        {
+            <span class="todo-title">@TitleContent</span>
+        }
+        else
+        {
+            <button type="button" class="todo-title" aria-expanded="@(Selecting ? null : _editing ? "true" : "false")"
+                    aria-pressed="@(Selecting ? Selected ? "true" : "false" : null)" @onclick="OnTitleClickAsync">@TitleContent</button>
+        }
         @Actions
     </div>
 
@@ -100,8 +96,26 @@
     /// <summary>A side swipe on the row moves it (Today ⇄ Backlog), see tracker.trackItemSwipe.</summary>
     [Parameter] public bool Swipeable { get; set; }
 
+    /// <summary>On Today (#177): the title only shows, tapping it opens nothing (the editor is in the Todo tab).</summary>
+    [Parameter] public bool Simple { get; set; }
+
     private bool _editing;
     private string _title = "";
+
+    /// <summary>The title and its badges.</summary>
+    private RenderFragment TitleContent => __builder =>
+    {
+        <span>@Item.Title</span>
+        @if (SubtaskProgress.Text(Item) is { } progress)
+        {
+            <span class="todo-chip @(SubtaskProgress.AllDone(Item) ? "full" : "")" data-testid="subtask-progress"
+                  title="Steps done">@progress</span>
+        }
+        @foreach (var tag in Tags.Where(t => t is not null))
+        {
+            <span class="todo-tag" data-testid="task-tag">@tag</span>
+        }
+    };
 
     private static readonly (QuickDay Choice, string Text, string Key)[] QuickChoices =
     [

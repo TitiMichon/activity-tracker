@@ -568,6 +568,7 @@ textarea.input { resize: vertical; }
     padding: .6rem .25rem; border: none; background: none; color: var(--text);
     font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere;
 }
+span.todo-title { cursor: default; }
 .todo.done .todo-title > span:first-child, .todo.done .day-activity-name { text-decoration: line-through; color: var(--muted); }
 .todo-tag { font-size: .75rem; color: var(--muted); white-space: nowrap; }
 /* Urgency: overdue rows get a red edge and red badges, due today an orange edge. */
