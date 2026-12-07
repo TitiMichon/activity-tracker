@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **App icon flags show every stripe**: Android only shows the middle of the icon, so flags with many stripes lost the top and bottom ones (#173).
 
+### Changed
+
+- **Forest, Sunset and Ocean less white**: their background is now sage, peach and sea foam, their cards a soft cream (#175).
+
 ## [1.14.3] - 2026-12-07
 
 ### Changed
