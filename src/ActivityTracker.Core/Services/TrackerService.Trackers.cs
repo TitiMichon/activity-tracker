@@ -179,7 +179,26 @@ public sealed partial class TrackerService
             next = -1;
         }
 
-        if (next < 0)
+        await SetTrackerLevelAsync(id, next < 0 ? null : tracker.Options[next].Id, on);
+    }
+
+    /// <summary>
+    /// Puts a scale tracker on that level for the day (one level a day), or clears the day when <paramref name="optionId"/>
+    /// is null: the palette of Today (#181), where moods are picked, not stepped through.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The tracker or the level does not exist.</exception>
+    public async Task SetTrackerLevelAsync(Guid id, string? optionId, DateOnly? on = null)
+    {
+        var tracker = GetActivity(id) ?? throw new KeyNotFoundException($"Activity {id} not found.");
+        if (optionId is not null && tracker.Options.All(o => o.Id != optionId))
+        {
+            throw new KeyNotFoundException($"Level {optionId} not found.");
+        }
+
+        var day = on ?? Today;
+        DateTime? at = day == Today ? null : day.ToDateTime(TimeOnly.FromDateTime(Now));
+        var today = EntriesOn(day, id).ToList();
+        if (optionId is null)
         {
             if (today.Count > 0)
             {
@@ -190,9 +209,9 @@ public sealed partial class TrackerService
             return;
         }
 
-        if (last is null)
+        if (today.Count == 0)
         {
-            await LogAsync(id, optionId: tracker.Options[next].Id, at: at);
+            await LogAsync(id, optionId: optionId, at: at);
             return;
         }
 
@@ -201,8 +220,8 @@ public sealed partial class TrackerService
             _data.Entries.Remove(extra); // one level per day
         }
 
-        last.OptionId = tracker.Options[next].Id;
-        last.Timestamp = at ?? Now;
+        today[^1].OptionId = optionId;
+        today[^1].Timestamp = at ?? Now;
         await PersistAsync();
     }
 }
