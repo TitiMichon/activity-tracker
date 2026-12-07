@@ -1089,4 +1089,7 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 /* ---------- Themes (#150): pixel-art layers under the app, scaled by whole numbers without smoothing ---------- */
 .theme-layers { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .theme-layer { position: absolute; inset: 0; image-rendering: pixelated; }
+/* A blinking layer (#174): hidden, then a short flash in two steps, pixel-art style. */
+@keyframes theme-blink { 0%, 40%, 100% { opacity: 0; } 45%, 55% { opacity: 1; } 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .theme-layer { animation: none !important; } }
 .look-theme { overflow: hidden; }

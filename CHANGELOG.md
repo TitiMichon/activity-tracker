@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Starry night theme**: in Looks → Themes, a sky made from Titi's pixel-art tiles, mixed and turned, with stars that twinkle (still when the phone asks for less motion) (#174).
+
 ### Fixed
 
 - **App icon flags show every stripe**: Android only shows the middle of the icon, so flags with many stripes lost the top and bottom ones (#173).

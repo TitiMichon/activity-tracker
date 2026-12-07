@@ -31,6 +31,25 @@ public class ThemeTests
     }
 
     [Fact]
+    public void A_blinking_layer_starts_hidden_and_blinks_after_its_delay()
+    {
+        var layer = Night.Layers[0] with { Blink = 2.5 };
+
+        Assert.EndsWith(";opacity:0;animation:theme-blink 6s 2.5s infinite", ThemeCss.Layer(Night, layer));
+        Assert.DoesNotContain("animation", ThemeCss.Layer(Night, Night.Layers[0]));
+    }
+
+    [Fact]
+    public void Starry_night_mixes_Titis_tiles_and_twinkles()
+    {
+        var theme = ThemeCatalog.Default.Find("starry-night");
+
+        Assert.NotNull(theme);
+        Assert.Equal("starry-night", theme.PresetId);
+        Assert.Equal([null, 0, 3], theme.Layers.Select(l => l.Blink));
+    }
+
+    [Fact]
     public void Cards_are_9_slices_and_buttons_only_when_drawn()
     {
         var css = ThemeCss.Boxes(Night);
