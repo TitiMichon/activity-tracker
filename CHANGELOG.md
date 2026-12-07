@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **When a Check tracker is due**: right under its type, a Check tracker can be **Daily**, on some **Days** (e.g. the bins on Tuesday and Friday) or **Every N** days (e.g. the cats' litter every 3 days, counted from the last time it was checked, so a late one stays due), and a number of times a day. On Today it shows only on those days, with a ring while it's due, and "1/2" until it's done enough times. The tracker reminder skips it on other days (#155).
 
+### Changed
+
+- **A shorter activity editor**: like the tracker editor, the icon, name and color sit on one line, with the step and its unit (30 min) under them, and no section titles or examples. The objective is off to start, and is just a target number, empty until you type one. The roadmap left the activity page for now; tasks can still be linked to an activity (#156).
+
 ## [1.12.0] - 2026-12-03
 
 ### Added
