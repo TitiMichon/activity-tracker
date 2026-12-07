@@ -26,6 +26,15 @@ public sealed partial class TrackerService
     /// <summary>Active trackers, in the user's order.</summary>
     public IReadOnlyList<Activity> Trackers() => ActiveActivities.Where(a => a.IsTracker).OrderBy(a => a.SortOrder).ToList();
 
+    /// <summary>The trackers of Today's row on <paramref name="date"/>: a scheduled Check tracker only on its days (#155).</summary>
+    public IReadOnlyList<Activity> TrackersOn(DateOnly date) =>
+        Trackers().Where(t => TrackerSchedule.IsShown(t, date, _data.Entries)).ToList();
+
+    /// <summary>A scheduled tracker is due on <paramref name="date"/> and not done yet: Today marks its circle.</summary>
+    public bool TrackerDueOn(Activity tracker, DateOnly date) =>
+        TrackerSchedule.IsScheduled(tracker) && TrackerSchedule.IsDue(tracker, date, _data.Entries)
+        && EntriesOn(date, tracker.Id).Count() < TrackerSchedule.Required(tracker);
+
     /// <summary>
     /// Every tracker, for the Track tab: the active ones in the user's order, then the inactive ones.
     /// A tracker is inactive when <see cref="Activity.Archived"/> is set: it leaves Today but keeps its entries.
@@ -97,7 +106,8 @@ public sealed partial class TrackerService
             return new(null, entries.Sum(e => e.Value ?? 0), tracker.DailyGoal ?? goal, tracker.DailyLimit ?? limit);
         }
 
-        return new(null, entries.Count, goal, limit);
+        // A scheduled check done several times a day (#155): its count is the day's goal.
+        return new(null, entries.Count, TrackerSchedule.Required(tracker) is > 1 and var times ? times : goal, limit);
     }
 
     /// <summary>
@@ -117,18 +127,21 @@ public sealed partial class TrackerService
 
         if (tracker.Kind == ActivityKind.Check)
         {
-            // Done or not: at most one entry a day. A tap (wrap) toggles it; + checks it, − unchecks it.
-            if (direction > 0 && today.Count == 0)
+            // Done or not: at most one entry a day, or its times per day when scheduled (#155). A tap (wrap) checks once
+            // more, and clears the day once done; + checks once more; − takes the last check back, or clears a single check.
+            var required = TrackerSchedule.Required(tracker);
+            if (direction > 0 && today.Count < required)
             {
                 await LogAsync(id, at: at);
             }
-            else if (direction < 0 || wrap)
+            else if (direction < 0 && today.Count > 0 && required > 1)
             {
-                if (today.Count > 0)
-                {
-                    _data.Entries.RemoveAll(e => e.ActivityId == id && e.Date == day);
-                    await PersistAsync();
-                }
+                await DeleteEntryAsync(today[^1].Id);
+            }
+            else if ((wrap || direction < 0) && today.Count > 0)
+            {
+                _data.Entries.RemoveAll(e => e.ActivityId == id && e.Date == day);
+                await PersistAsync();
             }
 
             return;

@@ -642,6 +642,8 @@ textarea.input { resize: vertical; }
     transition: background-color .15s ease, border-color .15s ease;
 }
 .tracker-circle.empty { background: var(--surface); }
+/* a scheduled check due today and not done (#155): a second ring in its color */
+.tracker-circle.due { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--c); }
 .tracker-circle.over { --ink: #fff; background: var(--danger); border-color: var(--danger); } /* over its daily limit */
 .tracker-circle.add { border: 2px dashed var(--border); background: var(--surface); color: var(--muted); }
 .tracker-circle.add .nav-icon { width: 20px; height: 20px; }
@@ -733,6 +735,10 @@ select.te-plain { cursor: pointer; padding-right: .2rem; }
 .te-advanced summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 .te-advanced[open] summary { margin-bottom: .75rem; }
 .te-switches { display: flex; flex-direction: column; gap: .15rem; }
+.te-when .segmented { margin-bottom: 0; }
+.te-week { margin: .7rem 0 0; justify-content: space-between; }
+.te-week .day-toggle { width: 38px; height: 38px; }
+.te-when-row { display: flex; align-items: baseline; gap: .5rem; margin-top: .7rem; }
 .te-days { display: inline-flex; align-items: baseline; gap: .3rem; flex-shrink: 0; }
 .te-num { width: 3.5rem; text-align: right; }
 

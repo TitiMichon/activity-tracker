@@ -106,8 +106,11 @@ public static class ReminderCalculator
 
     private static List<Activity> NotLogged(IEnumerable<Activity> activities, IEnumerable<Entry> entries, DateOnly today)
     {
-        var logged = entries.Where(e => e.Date == today).Select(e => e.ActivityId).ToHashSet();
-        return activities.Where(a => IsActiveTracker(a) && a.StartDate <= today && !logged.Contains(a.Id)).ToList();
+        var list = entries as IReadOnlyCollection<Entry> ?? entries.ToList();
+        var logged = list.Where(e => e.Date == today).Select(e => e.ActivityId).ToHashSet();
+        // a scheduled tracker (#155) only on its days
+        return activities.Where(a => IsActiveTracker(a) && a.StartDate <= today && !logged.Contains(a.Id)
+            && TrackerSchedule.IsDue(a, today, list)).ToList();
     }
 
     private static bool IsActiveTracker(Activity a) => a is { IsTracker: true, Archived: false };
