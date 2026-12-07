@@ -16,8 +16,10 @@ Work stays local. Only releases are pushed.
    with type one of `feat`, `fix`, `refacto`, `test`, `docs`, `ci`, `chore`, `perf`, `style`,
    e.g. `fix: keep the typed reminder time (#6)`.
 4. Add a line under `## [Unreleased]` in `CHANGELOG.md` for user-visible changes.
-5. Run `./scripts/validate.ps1`. When it passes, merge into `staging` with a merge commit that closes the issue:
+5. Build and run the tests you touched, then merge into `staging` with a merge commit that closes the issue:
    `git checkout staging && git merge --no-ff <branch> -m "Merge #6: <title>" -m "Closes #6"`, then delete the branch.
+   While the app has only a few testers, the full validation (`./scripts/validate.ps1`) runs in CI, not locally (#161).
+6. Release right away (see below), so the change can be tried on a phone.
 
 ### Several agents at once
 
@@ -25,9 +27,12 @@ Each agent works on its own issue branch from `staging`. Work in the main folder
 
 ### Release
 
-1. Create a "Release vX.Y.Z" issue and branch from `staging`, run `./scripts/bump-version.ps1 -Part minor|patch`, commit `chore: release vX.Y.Z (#<issue>)`, and validate.
+Every finished change is released at once. Versions stay `1.x`: `minor` for features, `patch` for fixes; `2.0` is kept for later (e.g. gamification).
+
+1. Create a "Release vX.Y.Z" issue and branch from `staging`, run `./scripts/bump-version.ps1 -Part minor|patch`, and commit `chore: release vX.Y.Z (#<issue>)`.
 2. Merge into `staging`, then fast-forward `main`: `git checkout main && git merge --ff-only staging`.
-3. `git tag -a vX.Y.Z -m vX.Y.Z && git push origin main vX.Y.Z`. The `Closes #N` lines close the issues, and the release workflow publishes the web zip and the APK.
+3. `git tag -a vX.Y.Z -m vX.Y.Z && git push origin main vX.Y.Z`. The `Closes #N` lines close the issues. The release workflow runs the full validation, then publishes the web zip and the APK.
+4. If that validation fails, nothing is published: fix it in a new issue and release again.
 
 ## Where tests go
 
