@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **Pixel-art logo**: Titi's pixel check is now the app's icon (Android, on every background, the splash and the web app) and the Todo tab's icon (#171).
+
 ## [1.14.2] - 2026-12-07
 
 ### Changed
