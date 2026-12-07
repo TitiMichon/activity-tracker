@@ -60,6 +60,7 @@ public class LooksPageTests : WebTestBase
         Sync(Tracker.ApplyLookAsync(null));
 
         Assert.Null(JSInterop.Invocations.Last(i => i.Identifier == "tracker.applyLook").Arguments[0]);
+        Assert.Equal([null, "mono-gold", null], Splash.Used); // the next splash follows, from the start (#178)
     }
 
     [Fact]

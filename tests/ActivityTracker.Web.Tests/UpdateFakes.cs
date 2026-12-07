@@ -91,3 +91,11 @@ public sealed class FakeAppIconSwitcher : IAppIconSwitcher
 
     public void Use(string id) => Current = id;
 }
+
+/// <summary>Remembers the looks the splash was asked to use (#178).</summary>
+public sealed class FakeSplashLook : ISplashLook
+{
+    public List<string?> Used { get; } = [];
+
+    public void Use(string? lookId) => Used.Add(lookId);
+}

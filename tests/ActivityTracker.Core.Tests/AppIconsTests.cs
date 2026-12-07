@@ -54,6 +54,17 @@ public class AppIconsTests
         }
     }
 
+    /// <summary>Every color preset has its splash (#178), named as AndroidSplashLook looks it up, in its background.</summary>
+    [Fact]
+    public void Every_color_preset_has_its_splash()
+    {
+        var styles = File.ReadAllText(Android("Resources", "values", "splash_looks.xml"));
+        var splashes = Regex.Matches(styles, @"name=""splash_look_(\w+)"" parent=""Maui.SplashTheme"">\s*<item name=""android:windowSplashScreenBackground"">(#[0-9A-F]{6})<")
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+
+        Assert.Equal(ColorPresets.All.ToDictionary(p => p.Id.Replace('-', '_'), p => p.Background), splashes);
+    }
+
     [Fact]
     public void The_preview_draws_hard_edged_stripes()
     {
