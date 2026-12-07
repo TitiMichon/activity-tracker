@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-07
+
 ### Added
 
 - **Splash in your colors**: on Android 13+, the splash takes the background of the colors or theme you picked in Looks, from the next start (#178).
