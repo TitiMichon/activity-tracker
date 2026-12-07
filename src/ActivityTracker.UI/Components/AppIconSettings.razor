@@ -16,10 +16,7 @@
                     <button type="button" class="app-icon @(on ? "active" : "")" role="radio" aria-checked="@(on ? "true" : "false")"
                             aria-label="@icon.Name" title="@icon.Name" data-testid="app-icon-@icon.Id" style="background:@AppIcons.Background(icon)"
                             @onclick="() => Use(icon)">
-                        <svg viewBox="76 76 304 304" aria-hidden="true">
-                            <path d="M148 236 l56 56 l108 -116" fill="none" stroke="#000000" stroke-opacity="0.22" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" />
-                            <path d="M148 236 l56 56 l108 -116" fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
+                        <img src="_content/ActivityTracker.UI/img/logo.png" alt="" />
                     </button>
                 }
             </div>
