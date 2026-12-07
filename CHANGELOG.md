@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Splash in your colors**: on Android 13+, the splash takes the background of the colors or theme you picked in Looks, from the next start (#178).
+
 ### Changed
 
 - **Simpler to-dos on Today**: tapping an item no longer opens its editor (that's in the Todo tab), and items already checked are gone when you open Today; one you check stays until you leave, so you can uncheck it. The Todo tab still shows everything (#177).
