@@ -1,19 +1,21 @@
 @* Row of trackers at the top of Today (#97). Each tracker is a circle filled with its color, or for a scale the color of
    the day's level: a check mark (check), the day's number with a small check / cross at its goal / limit (quantity), or
    the level's emoji (scale). Under it, the tracker's icon and name (or only its icon). Tap: a scale cycles its levels, a check toggles, a quantity adds one.
-   Long press (or right click / context menu key): +, − and settings. The last circle adds a tracker. *@
+   Long press (or right click / context menu key): +, − and settings. The last circle adds a tracker.
+   A scheduled check (#155) is only there on its days, ringed while due, and shows "1/2" until its times per day are done. *@
 @inherits TrackerComponentBase
 
 <div class="tracker-area">
 <section class="tracker-row" data-testid="tracker-row" aria-label="Trackers">
-    @foreach (var t in Tracker.Trackers())
+    @foreach (var t in Tracker.TrackersOn(Tracker.Today))
     {
         var value = Tracker.TrackerValueOn(t, Tracker.Today);
+        var due = Tracker.TrackerDueOn(t, Tracker.Today);
         var fill = Fill(t, value);
         <div class="tracker" style="--c:@t.Color" data-testid="tracker" @key="t.Id">
-            <button type="button" class="tracker-circle @(value.IsEmpty ? "empty" : "") @(value.IsOver ? "over" : "")"
+            <button type="button" class="tracker-circle @(value.IsEmpty ? "empty" : "") @(value.IsOver ? "over" : "") @(due ? "due" : "")"
                     style="@(fill is null ? null : $"--fill:{fill};--ink:{EntryAppearance.ContrastText(fill)}")"
-                    aria-label="@Label(t, value)" aria-haspopup="menu" aria-expanded="@(_menu == t.Id ? "true" : "false")"
+                    aria-label="@(Label(t, value) + (due ? ", due today" : ""))" data-due="@(due ? "true" : null)" aria-haspopup="menu" aria-expanded="@(_menu == t.Id ? "true" : "false")"
                     @onclick="() => TapAsync(t)" @oncontextmenu="() => _menu = t.Id" @oncontextmenu:preventDefault="true">
                 @Content(t, value)
             </button>
@@ -103,6 +105,9 @@
                     <span class="tracker-icon" aria-hidden="true">@level.Icon</span>
                 }
                 break;
+            case CircleShape.Check when value is { Goal: { } times } && value.Total < times:
+                <span class="tracker-total" data-testid="tracker-check-count">@Format(value.Total)/@Format(times)</span>
+                break;
             case CircleShape.Check:
                 <span class="tracker-check" aria-hidden="true" data-testid="tracker-check-mark"><NavIcon Name="check" /></span>
                 break;
@@ -128,6 +133,7 @@
     {
         { Level: { } level } => $"{t.Name}: {LevelName(t, level)}",
         { IsEmpty: true } => $"{t.Name}: nothing yet",
+        { Goal: { } times } when Shape(t, value) == CircleShape.Check && value.Total < times => $"{t.Name}: {Format(value.Total)} of {Format(times)}",
         _ when Shape(t, value) == CircleShape.Check => $"{t.Name}: done",
         { IsOver: true, Limit: { } limit } => $"{t.Name}: {Format(value.Total)}, over the limit of {Format(limit)}",
         { Goal: { } goal } => $"{t.Name}: {Format(value.Total)} of {Format(goal)}{(value.GoalReached ? ", reached" : "")}",
