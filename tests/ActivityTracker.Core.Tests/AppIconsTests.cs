@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using ActivityTracker.Core.Services;
 
@@ -44,6 +45,9 @@ public class AppIconsTests
         {
             var background = File.ReadAllText(Android("Resources", "drawable", $"appicon_bg_{icon.Id}.xml"));
             Assert.Equal(icon.Stripes, Regex.Matches(background, "android:fillColor=\"(#[0-9A-F]{6})\"").Select(m => m.Groups[1].Value));
+            // every stripe shows: they change only in the middle 72dp the launcher keeps (#173)
+            var tops = Regex.Matches(background, @"pathData=""M0,([\d.]+)").Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture));
+            Assert.All(tops.Skip(1), top => Assert.InRange(top, 18, 90));
             var adaptive = File.ReadAllText(Android("Resources", "mipmap-anydpi-v26", $"appicon_{icon.Id}.xml"));
             Assert.Contains($"@drawable/appicon_bg_{icon.Id}", adaptive);
             Assert.Contains("@mipmap/appicon_pixel", adaptive); // Titi's pixel-art check (#171)
