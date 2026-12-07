@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-07
+
 ### Removed
 
 - **Activity description**: the activity editor no longer has a Description field, like the tracker editor (#159).
