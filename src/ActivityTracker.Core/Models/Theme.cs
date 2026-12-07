@@ -29,8 +29,12 @@ public sealed record ThemeImage(string File, int Width, int Height);
 /// <summary>One layer of a theme's background, drawn under the app, bottom to top.</summary>
 /// <param name="X">Offset from the anchor's side, in art pixels.</param>
 /// <param name="Y">Offset from the anchor's top or bottom, in art pixels.</param>
+/// <param name="Blink">
+/// Seconds before the layer starts to blink (#174): hidden most of the time, it flashes now and then (twinkling stars).
+/// Null for a layer always shown. Blinking layers stay hidden when the phone asks for less motion.
+/// </param>
 public sealed record ThemeLayer(ThemeImage Image, ThemeAnchor Anchor = ThemeAnchor.TopLeft, int X = 0, int Y = 0,
-    ThemeRepeat Repeat = ThemeRepeat.None);
+    ThemeRepeat Repeat = ThemeRepeat.None, double? Blink = null);
 
 /// <summary>
 /// A box drawn as a 9-slice: its corners stay as drawn, its edges and middle repeat to fit, so one small image makes

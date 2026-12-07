@@ -19,12 +19,18 @@ public static class ThemeCss
     public static string Layer(Theme theme, ThemeLayer layer)
     {
         var s = theme.Scale;
-        return string.Join(";",
+        var style = string.Join(";",
             $"background-image:{Url(theme, layer.Image)}",
             $"background-size:{Px(layer.Image.Width * s)} {Px(layer.Image.Height * s)}",
             $"background-repeat:{Repeat(layer.Repeat)}",
             $"background-position:{Position(layer.Anchor, layer.X * s, layer.Y * s)}");
+        return layer.Blink is { } delay
+            ? style + FormattableString.Invariant($";opacity:0;animation:theme-blink {BlinkSeconds}s {delay:0.##}s infinite")
+            : style;
     }
+
+    /// <summary>How long one blink takes, flash included (see theme-blink in app.css).</summary>
+    public const int BlinkSeconds = 6;
 
     /// <summary>The rules for the cards and buttons; empty when the theme draws neither.</summary>
     public static string Boxes(Theme theme)
