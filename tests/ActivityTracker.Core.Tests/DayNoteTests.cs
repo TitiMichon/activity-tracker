@@ -137,6 +137,24 @@ public class DayNoteTests
         Assert.Equal(1, _sut.TrackerValueOn(done, Monday).Total);
     }
 
+    [Fact]
+    public async Task A_scale_level_is_picked_on_any_day_and_cleared()
+    {
+        var mood = Mood();
+        mood.IsTracker = true;
+        await _sut.SaveActivityAsync(mood);
+        var sunday = Monday.AddDays(-1);
+
+        await _sut.SetTrackerLevelAsync(mood.Id, "great", on: sunday); // the palette picks, no stepping (#181)
+        await _sut.SetTrackerLevelAsync(mood.Id, "bad", on: sunday);
+        Assert.Equal("bad", Assert.Single(_sut.EntriesOn(sunday, mood.Id)).OptionId);
+        Assert.True(_sut.TrackerValueOn(mood, Monday).IsEmpty);
+
+        await _sut.SetTrackerLevelAsync(mood.Id, null, on: sunday);
+        Assert.Empty(_sut.EntriesOn(sunday, mood.Id));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.SetTrackerLevelAsync(mood.Id, "nope"));
+    }
+
     [Theory]
     [InlineData(ActivityKind.Check, 0, "")]
     [InlineData(ActivityKind.Check, 1, "✓")]

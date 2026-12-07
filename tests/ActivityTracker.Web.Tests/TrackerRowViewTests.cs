@@ -96,19 +96,47 @@ public class TrackerRowViewTests : WebTestBase
     }
 
     [Fact]
-    public void Long_press_opens_plus_minus_and_settings()
+    public void Long_press_on_a_scale_shows_its_levels_to_pick_from()
     {
         var mood = Mood();
         var cut = Render<TrackerRow>();
 
         cut.Find(".tracker-circle").ContextMenu();
-        cut.Find("[data-testid=tracker-plus]").Click();
-        cut.Find("[data-testid=tracker-plus]").Click();
+        Assert.Empty(cut.FindAll("[data-testid=tracker-plus]")); // moods aren't in a line: no + and − (#181)
+        var levels = cut.FindAll("[data-testid=tracker-level]");
+        Assert.Equal(["Awful", "Bad", "Okay", "Good", "Great"], levels.Select(l => l.QuerySelector(".tracker-level-name")!.TextContent));
+        Assert.Equal($"track/{mood.Id}?from=today", cut.Find("[data-testid=tracker-settings]").GetAttribute("href"));
+
+        cut.FindAll("[data-testid=tracker-level]")[3].Click(); // straight to Good
+        Assert.Equal("Mood: Good", cut.Find(".tracker-circle").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll("[data-testid=tracker-menu]")); // picked: the palette closes
+
+        cut.Find(".tracker-circle").ContextMenu();
+        Assert.Equal("true", cut.FindAll("[data-testid=tracker-level]")[3].GetAttribute("aria-checked"));
+        cut.FindAll("[data-testid=tracker-level]")[1].Click();
         Assert.Equal("Mood: Bad", cut.Find(".tracker-circle").GetAttribute("aria-label"));
+        Assert.Single(Tracker.Entries); // still one level a day
+
+        cut.Find(".tracker-circle").ContextMenu();
+        cut.FindAll("[data-testid=tracker-level]")[1].Click(); // the current one again clears the day
+        Assert.Equal("Mood: nothing yet", cut.Find(".tracker-circle").GetAttribute("aria-label"));
+        Assert.Empty(Tracker.Entries);
+    }
+
+    [Fact]
+    public void Long_press_on_a_counter_opens_plus_minus_and_settings()
+    {
+        AddTracker(new Activity { Name = "Water", Kind = ActivityKind.Quantity, Unit = "glasses", DefaultValue = 1, StartDate = Today });
+        var cut = Render<TrackerRow>();
+
+        cut.Find(".tracker-circle").ContextMenu();
+        Assert.Empty(cut.FindAll("[data-testid=tracker-level]"));
+        cut.Find("[data-testid=tracker-plus]").Click();
+        cut.Find("[data-testid=tracker-plus]").Click();
+        Assert.Equal("Water: 2", cut.Find(".tracker-circle").GetAttribute("aria-label"));
 
         cut.Find("[data-testid=tracker-minus]").Click();
-        Assert.Equal("Mood: Awful", cut.Find(".tracker-circle").GetAttribute("aria-label"));
-        Assert.Equal($"track/{mood.Id}?from=today", cut.Find("[data-testid=tracker-settings]").GetAttribute("href"));
+        Assert.Equal("Water: 1", cut.Find(".tracker-circle").GetAttribute("aria-label"));
 
         cut.Find(".tracker-backdrop").Click();
         Assert.Empty(cut.FindAll("[data-testid=tracker-menu]"));
