@@ -44,7 +44,9 @@ public class AppIconsTests
         {
             var background = File.ReadAllText(Android("Resources", "drawable", $"appicon_bg_{icon.Id}.xml"));
             Assert.Equal(icon.Stripes, Regex.Matches(background, "android:fillColor=\"(#[0-9A-F]{6})\"").Select(m => m.Groups[1].Value));
-            Assert.Contains($"@drawable/appicon_bg_{icon.Id}", File.ReadAllText(Android("Resources", "mipmap-anydpi-v26", $"appicon_{icon.Id}.xml")));
+            var adaptive = File.ReadAllText(Android("Resources", "mipmap-anydpi-v26", $"appicon_{icon.Id}.xml"));
+            Assert.Contains($"@drawable/appicon_bg_{icon.Id}", adaptive);
+            Assert.Contains("@mipmap/appicon_pixel", adaptive); // Titi's pixel-art check (#171)
         }
     }
 
@@ -54,5 +56,17 @@ public class AppIconsTests
         Assert.Equal("#4F46E5", AppIcons.Background(AppIcons.Find("indigo")!));
         Assert.Equal("linear-gradient(to bottom, #FF218C 0% 33.33%, #FFD800 33.33% 66.67%, #21B1FF 66.67% 100%)",
             AppIcons.Background(AppIcons.Find("pan")!));
+    }
+
+    [Theory]
+    [InlineData("mdpi", 108)]
+    [InlineData("hdpi", 162)]
+    [InlineData("xhdpi", 216)]
+    [InlineData("xxhdpi", 324)]
+    [InlineData("xxxhdpi", 432)]
+    public void The_pixel_logo_fills_each_density(string density, int size)
+    {
+        var header = File.ReadAllBytes(Android("Resources", $"mipmap-{density}", "appicon_pixel.png")).AsSpan(16, 8);
+        Assert.Equal((size, size), (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header), System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header[4..])));
     }
 }
