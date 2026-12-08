@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- Themes: texts and icons drawn straight on the background get a halo in the cards' color, so the leopard spots don't hide them (#191).
 - The splash shows the logo alone on the look's color, without the indigo disk around it (Android 13+) (#190).
 
 ## [1.19.1] - 2026-12-08

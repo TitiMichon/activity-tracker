@@ -9,8 +9,10 @@
 @inject ThemeCatalog Themes
 @implements IDisposable
 
-<div class="app">
-    @if (Tracker.IsLoaded && Themes.Find(Tracker.ThemeId) is { } theme)
+@{ var theme = Tracker.IsLoaded ? Themes.Find(Tracker.ThemeId) : null; }
+@* A theme draws a busy background: "themed" gives what sits on it a halo (#191). *@
+<div class="app @(theme is null ? "" : "themed")">
+    @if (theme is not null)
     {
         @* The theme (#150): its layers under everything, bottom to top, and its cards and buttons. *@
         <div class="theme-layers" aria-hidden="true" data-testid="theme-layers" data-theme="@theme.Id">

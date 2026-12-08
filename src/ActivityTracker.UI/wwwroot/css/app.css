@@ -1120,4 +1120,16 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 /* A blinking layer (#174): hidden, then a short flash in two steps, pixel-art style. */
 @keyframes theme-blink { 0%, 40%, 100% { opacity: 0; } 45%, 55% { opacity: 1; } 50% { opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .theme-layer { animation: none !important; } }
+/* A halo in the cards' color around texts and icons drawn straight on the theme (#191), so spots and stars don't hide
+   them. Cards, buttons and fields have their own background: no halo there. */
+.app.themed .content {
+    --halo: var(--surface);
+    text-shadow: 1px 0 var(--halo), -1px 0 var(--halo), 0 1px var(--halo), 0 -1px var(--halo), 1px 1px var(--halo),
+        -1px -1px var(--halo), 1px -1px var(--halo), -1px 1px var(--halo), 0 0 4px var(--halo), 0 0 8px var(--halo);
+}
+.app.themed .content svg, .app.themed .content .tracker-circle {
+    filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 3px var(--halo));
+}
+.app.themed .content :is(.card, .btn, input, textarea, select, .look-preview) { text-shadow: none; }
+.app.themed .content :is(.card, .btn, .look-preview) :is(svg, .tracker-circle) { filter: none; }
 .look-theme { overflow: hidden; }
