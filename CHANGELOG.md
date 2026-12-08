@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- A Leopard theme in the Looks page: leopard-print fur with its own warm colors and splash color (#183).
+
 ## [1.17.0] - 2026-12-07
 
 ### Changed
