@@ -1,47 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The splash of each color preset (#178), made from ColorPresets.cs: its background behind the logo. The app picks
+<!-- The splash of each color preset (#178), made from ColorPresets.cs: its background behind the logo, and the logo alone (#190). The app picks
      one for the next start (AndroidSplashLook); Android 13+ only. -->
 <resources>
+    <!-- No look: the app's indigo, with the logo alone too (#190). -->
+    <style name="splash_look_default" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">@color/maui_splash_color</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/maui_splash_color</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+    </style>
     <style name="splash_look_pastel_lavender" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#FBF7F4</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FBF7F4</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_pastel_mint" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#F5FBF7</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#F5FBF7</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_pastel_sky" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#F6F9FD</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#F6F9FD</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_neon_green" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#0A0A0A</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#0A0A0A</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_neon_blue" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#05060F</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#05060F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_neon_red" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_neon_pink" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#12001F</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#12001F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_mono_bw" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_mono_gold" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#0D0D0D</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#0D0D0D</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_starry_night" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#0B1A3A</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#0B1A3A</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_forest" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#DCE5CF</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#DCE5CF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_sunset" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#FBDFCB</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FBDFCB</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_ocean" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#D2EBE9</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#D2EBE9</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
     <style name="splash_look_leopard" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#E2B670</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#E2B670</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
 </resources>
