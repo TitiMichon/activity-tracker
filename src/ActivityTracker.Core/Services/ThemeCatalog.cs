@@ -26,23 +26,36 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
         ]),
         // Titi's leopard tile (art/themes/Leopard), turned and mirrored at random into one fur (#203).
         new("leopard", "Leopard", "leopard", [new(new("fur.png", 256, 384), Repeat: ThemeRepeat.Both)]),
-        // Titi's wood (art/themes/Mushroom) repeated as drawn, its columns shifted in height, and Titi's mushrooms on the
-        // tab bar, each switching between its two images at its own pace (#216).
+        // Titi's wood (art/themes/Mushroom) repeated as drawn, its columns shifted in height, and Titi's mushrooms (#216):
+        // a small forest of them and of their clusters on the tab bar, and a cluster on the top corners of every card
+        // (#218), each switching between its two images at its own pace.
         new("mushroom", "Mushroom", "woodland", [new(new("wood.png", 256, 64), Repeat: ThemeRepeat.Both)],
             Sprites:
             [
-                Red(4, 1.4, 0), Brown(15, 1.9, .5), Red(27, 1.6, .9), Brown(41, 1.3, .2),
-                Red(56, 1.8, .6), Brown(70, 1.5, 1.1), Red(83, 1.7, .3), Brown(95, 1.4, .8),
+                Red(3, 1.4, 0), Pair(9, 1.8, .4, flip: true), Trio(18, 1.6, 1.1), Brown(25, 1.3, .7), Red(30, 1.9, .2, flip: true),
+                Pair(38, 1.5, .9), Trio(49, 1.7, .3, flip: true), Red(56, 1.4, 1.2), Brown(61, 2, .5, flip: true),
+                Pair(67, 1.6, 0), Trio(77, 1.9, .8), Red(85, 1.5, .4, flip: true), Pair(91, 1.3, 1), Brown(97, 1.8, .6),
+            ],
+            CardSprites:
+            [
+                new(new("pair-1.png", 17, 9), new("pair-2.png", 17, 9), Right: false, Inset: 7, Every: 1.7),
+                new(new("trio-1.png", 23, 9), new("trio-2.png", 23, 9), Right: true, Inset: 9, Every: 1.4),
             ]),
     ]);
 
     public IReadOnlyList<Theme> All { get; } = themes;
 
-    private static ThemeSprite Red(double left, double every, double delay) =>
-        new(new("red-1.png", 11, 9), new("red-2.png", 11, 9), left, every, delay);
+    private static ThemeSprite Red(double left, double every, double delay, bool flip = false) =>
+        new(new("red-1.png", 11, 9), new("red-2.png", 11, 9), left, every, delay, flip);
 
-    private static ThemeSprite Brown(double left, double every, double delay) =>
-        new(new("brown-1.png", 9, 9), new("brown-2.png", 9, 9), left, every, delay);
+    private static ThemeSprite Brown(double left, double every, double delay, bool flip = false) =>
+        new(new("brown-1.png", 9, 9), new("brown-2.png", 9, 9), left, every, delay, flip);
+
+    private static ThemeSprite Pair(double left, double every, double delay, bool flip = false) =>
+        new(new("pair-1.png", 17, 9), new("pair-2.png", 17, 9), left, every, delay, flip);
+
+    private static ThemeSprite Trio(double left, double every, double delay, bool flip = false) =>
+        new(new("trio-1.png", 23, 9), new("trio-2.png", 23, 9), left, every, delay, flip);
 
     public Theme? Find(string? id) => id is null ? null : All.FirstOrDefault(t => t.Id == id);
 }

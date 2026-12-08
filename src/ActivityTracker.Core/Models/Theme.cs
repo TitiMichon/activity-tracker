@@ -54,7 +54,16 @@ public sealed record ThemeShootingStar(ThemeImage Image, ThemeImage Twin, double
 /// <param name="Left">Where its middle is, in % of the screen's width.</param>
 /// <param name="Every">Seconds for both images.</param>
 /// <param name="Delay">Seconds into its rhythm, so sprites don't all switch together.</param>
-public sealed record ThemeSprite(ThemeImage Image, ThemeImage Twin, double Left, double Every = 1.6, double Delay = 0);
+/// <param name="Flip">Mirrored left to right, for variety.</param>
+public sealed record ThemeSprite(ThemeImage Image, ThemeImage Twin, double Left, double Every = 1.6, double Delay = 0, bool Flip = false);
+
+/// <summary>
+/// A small animated sprite standing on a top corner of every card (#218), switching between its image and
+/// <paramref name="Twin"/> like a <see cref="ThemeSprite"/>; every other card has it mirrored. Still under less motion.
+/// </summary>
+/// <param name="Right">On the top right corner; else the top left.</param>
+/// <param name="Inset">From the corner's side, in art pixels.</param>
+public sealed record ThemeCardSprite(ThemeImage Image, ThemeImage Twin, bool Right, int Inset = 6, double Every = 1.6);
 
 /// <summary>
 /// A box drawn as a 9-slice: its corners stay as drawn, its edges and middle repeat to fit, so one small image makes
@@ -70,12 +79,13 @@ public sealed record ThemeBox(ThemeImage Image, int Slice);
 /// <param name="Id">Its folder under wwwroot/themes, and the value saved in the settings: never change it.</param>
 public sealed record Theme(string Id, string Name, string PresetId, IReadOnlyList<ThemeLayer> Layers, ThemeBox? Card = null,
     ThemeBox? Button = null, int Scale = 2, IReadOnlyList<ThemeShootingStar>? ShootingStars = null,
-    IReadOnlyList<ThemeSprite>? Sprites = null)
+    IReadOnlyList<ThemeSprite>? Sprites = null, IReadOnlyList<ThemeCardSprite>? CardSprites = null)
 {
     /// <summary>Every image of the theme: layers, boxes, shooting stars and sprites.</summary>
     public IEnumerable<ThemeImage> Images =>
         Layers.Select(l => l.Image)
             .Concat(new[] { Card?.Image, Button?.Image }.OfType<ThemeImage>())
             .Concat((ShootingStars ?? []).SelectMany(s => new[] { s.Image, s.Twin }))
-            .Concat((Sprites ?? []).SelectMany(s => new[] { s.Image, s.Twin }));
+            .Concat((Sprites ?? []).SelectMany(s => new[] { s.Image, s.Twin }))
+            .Concat((CardSprites ?? []).SelectMany(s => new[] { s.Image, s.Twin }));
 }
