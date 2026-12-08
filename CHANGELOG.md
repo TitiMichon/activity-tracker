@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.19.2] - 2026-12-08
+
 ### Fixed
 
 - Themes: texts and icons drawn straight on the background get a halo in the cards' color, so the leopard spots don't hide them (#191).
