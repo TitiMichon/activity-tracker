@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-08
+
 ### Changed
 
 - The Today and Calendar tabs show Titi's pixel-art house and calendar, with today's day of the month on the calendar (#186).
