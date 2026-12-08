@@ -41,4 +41,7 @@
     <style name="splash_look_ocean" parent="Maui.SplashTheme">
         <item name="android:windowSplashScreenBackground">#D2EBE9</item>
     </style>
+    <style name="splash_look_leopard" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#E2B670</item>
+    </style>
 </resources>

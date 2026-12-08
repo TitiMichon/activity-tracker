@@ -50,6 +50,16 @@ public class ThemeTests
     }
 
     [Fact]
+    public void Leopard_is_a_repeated_fur_tile_with_its_own_colors()
+    {
+        var theme = ThemeCatalog.Default.Find("leopard");
+
+        Assert.NotNull(theme);
+        Assert.Equal("leopard", theme.PresetId);
+        Assert.Equal(ThemeRepeat.Both, Assert.Single(theme.Layers).Repeat);
+    }
+
+    [Fact]
     public void Cards_are_9_slices_and_buttons_only_when_drawn()
     {
         var css = ThemeCss.Boxes(Night);
