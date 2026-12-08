@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Gamification, first part: a level, an XP gauge and gold on Today, under the date. XP comes from to-dos, trackers, activities and active days; gold from activities, streaks of 3, 5 and 7 days, and weekly objectives. Everything is counted from your history, so past days count too (#209, #210).
+
 ## [1.30.0] - 2026-12-08
 
 ### Changed
