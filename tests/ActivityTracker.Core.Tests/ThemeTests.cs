@@ -60,13 +60,19 @@ public class ThemeTests
     }
 
     [Fact]
-    public void Woodland_is_light_wood_planks_with_its_own_colors()
+    public void Mushroom_repeats_Titis_wood_with_mushrooms_on_the_tab_bar()
     {
-        var theme = ThemeCatalog.Default.Find("woodland");
+        var theme = ThemeCatalog.Default.Find("mushroom")!;
 
-        Assert.NotNull(theme);
         Assert.Equal("Oak", ColorPresets.Find(theme.PresetId)!.Name);
         Assert.Equal(ThemeRepeat.Both, Assert.Single(theme.Layers).Repeat);
+        var sprites = theme.Sprites!;
+        Assert.True(sprites.Count >= 6); // spread along the bottom
+        Assert.Equal(sprites.Count, sprites.Select(s => s.Left).Distinct().Count());
+        Assert.All(sprites, s => Assert.NotEqual(s.Image, s.Twin)); // two frames each
+        Assert.Contains(sprites[0].Twin, theme.Images);
+        Assert.Equal("left:4%;width:22px;height:18px;--every:1.4s;--delay:0s", ThemeCss.StandingSprite(theme, sprites[0]));
+        Assert.Equal("left:15%;width:18px;height:18px;--every:1.9s;--delay:-0.5s", ThemeCss.StandingSprite(theme, sprites[1]));
     }
 
     [Fact]
