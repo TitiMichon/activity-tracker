@@ -8,6 +8,7 @@
 @inject ISplashLook Splash
 @inject ThemeCatalog Themes
 @inject StepSync Steps
+@inject ActivityTracker.UI.Sync.SyncService Sync
 @implements IDisposable
 
 @{ var theme = Tracker.IsLoaded ? Themes.Find(Tracker.ThemeId) : null; }
@@ -100,6 +101,7 @@
             _ = Updates.StartAsync(); // in the background: never delays the app
             _ = Backups.StartAsync(); // writes the automatic backup when one is due
             _ = CountStepsAsync(); // the Steps activity (#193)
+            _ = SyncLoopAsync(); // linked devices (#214)
         }
         catch (FormatException ex)
         {
@@ -163,6 +165,24 @@
             catch (Exception ex)
             {
                 Log.Warn("steps", "The steps could not be read", ex);
+            }
+        }
+        while (await NextTickAsync(timer));
+    }
+
+    /// <summary>Syncs with the linked devices when the app opens and every 30 s while it is open (#214).</summary>
+    private async Task SyncLoopAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        do
+        {
+            try
+            {
+                await Sync.SyncAsync(_closing.Token);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Log.Warn("sync", "Sync failed", ex);
             }
         }
         while (await NextTickAsync(timer));

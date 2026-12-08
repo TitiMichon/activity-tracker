@@ -26,6 +26,14 @@ public sealed class RestorePointService(TrackerService tracker, RestorePointStor
         Changed?.Invoke();
     }
 
+    /// <summary>Replaces the data with the one synced from another device (#214); the history keeps the previous one, to undo.</summary>
+    public async Task ApplySyncAsync(string json)
+    {
+        Name("Synced from another device");
+        await tracker.ImportAsync(json);
+        Changed?.Invoke();
+    }
+
     /// <summary>Deletes all the data (Settings → Reset all data); the history keeps it, to undo.</summary>
     public async Task ClearAsync()
     {
