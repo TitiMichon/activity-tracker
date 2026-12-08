@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- The Activities tab shows Titi's pixel-art guitar (#184).
+
 ### Added
 
 - A Leopard theme in the Looks page: leopard-print fur with its own warm colors and splash color (#183).
