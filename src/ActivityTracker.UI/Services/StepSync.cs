@@ -6,7 +6,7 @@ using ActivityTracker.UI.Platform;
 namespace ActivityTracker.UI.Services;
 
 /// <summary>
-/// Feeds the Steps trackers (#193) from the phone's step counter: when the app opens and while it is open, the steps
+/// Feeds the Steps activity (#193, an activity since #198) from the phone's step counter: when the app opens and while it is open, the steps
 /// walked since the last reading go to today. Steps walked while the app wasn't opened count on the day it opens next
 /// (the counter only gives a total, not when the steps were taken).
 /// </summary>
@@ -23,10 +23,10 @@ public sealed class StepSync(TrackerService tracker, IStepCounter counter, IKeyV
 
     public Task<bool> RequestAccessAsync() => counter.RequestAccessAsync();
 
-    /// <summary>The active Steps trackers.</summary>
-    public IReadOnlyList<Activity> StepTrackers() => tracker.Trackers().Where(t => t.IsSteps).ToList();
+    /// <summary>The active Steps activities.</summary>
+    public IReadOnlyList<Activity> StepActivities() => tracker.ActiveActivities.Where(a => a.IsSteps).ToList();
 
-    /// <summary>Reads the counter and adds the steps since the last reading to every active Steps tracker.</summary>
+    /// <summary>Reads the counter and adds the steps since the last reading to every active Steps activity.</summary>
     public async Task SyncAsync()
     {
         if (!counter.IsSupported || !counter.HasAccess || !tracker.IsLoaded)
@@ -34,8 +34,8 @@ public sealed class StepSync(TrackerService tracker, IStepCounter counter, IKeyV
             return;
         }
 
-        var trackers = StepTrackers();
-        if (trackers.Count == 0)
+        var activities = StepActivities();
+        if (activities.Count == 0)
         {
             return;
         }
@@ -50,9 +50,9 @@ public sealed class StepSync(TrackerService tracker, IStepCounter counter, IKeyV
 
             var steps = StepCounting.Since(await LastAsync(), now);
             await storage.SetAsync(ReadingKey, JsonSerializer.Serialize(now));
-            foreach (var t in trackers)
+            foreach (var a in activities)
             {
-                await tracker.AddStepsAsync(t.Id, steps);
+                await tracker.AddStepsAsync(a.Id, steps);
             }
         }
         finally

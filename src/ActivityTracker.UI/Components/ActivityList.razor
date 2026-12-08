@@ -36,7 +36,7 @@
             New activity
         </a>
         <div class="chips" role="group" aria-label="Templates">
-            @foreach (var (key, create) in ActivityTemplates.All.Where(t => !ActivityTemplates.TrackerKeys.Contains(t.Key)))
+            @foreach (var (key, create) in ActivityTemplates.All.Where(t => !ActivityTemplates.TrackerKeys.Contains(t.Key) && !ActivityTemplates.SpecialKeys.Contains(t.Key)))
             {
                 var sample = create(Tracker.Today);
                 <button type="button" class="chip" style="--c:@sample.Color" data-testid="template-@key" @onclick="() => AddTemplateAsync(key)">
@@ -44,7 +44,7 @@
                 </button>
             }
             @* Special templates (#193): off until picked, and only where the phone can feed them. *@
-            @if (Steps.IsSupported && Steps.StepTrackers().Count == 0)
+            @if (Steps.IsSupported && Steps.StepActivities().Count == 0)
             {
                 var steps = ActivityTemplates.Create("steps", Tracker.Today);
                 <button type="button" class="chip" style="--c:@steps.Color" data-testid="template-steps" @onclick="AddStepsAsync">
@@ -88,13 +88,14 @@
     private RenderFragment Info(Activity a) => __builder =>
     {
         <span class="muted activity-next" data-testid="activity-next">@NextSession.Text(a, Tracker.Entries, Tracker.Today)</span>
-        if (GoalCalculator.Progress(a, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek) is { } progress)
+        if (GoalCalculator.Progress(a, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek) is { } first)
         {
+            var progress = first.Then(a.Goal?.Stretch); // on toward a second target once the first is reached (#198)
             var percent = Math.Round(progress.Ratio * 100);
             <span class="activity-goal @(progress.IsOver ? "over" : "")" data-testid="activity-goal">
                 <span class="progress" role="progressbar" aria-label="@($"{a.Name} objective")" aria-valuemin="0" aria-valuemax="100"
                       aria-valuenow="@percent"><span class="progress-fill" style="width:@(percent)%"></span></span>
-                <span class="activity-goal-numbers">@Numbers(a, progress)</span>
+                <span class="activity-goal-numbers">@Numbers(a, progress)@(progress != first ? " ✓" : "")</span>
             </span>
         }
     };
@@ -114,8 +115,8 @@
     }
 
     /// <summary>
-    /// The Steps tracker (#193): made from its template, then the phone asks to let the app count steps, and its editor
-    /// opens to change the goals.
+    /// The Steps activity (#193): made from its template, then the phone asks to let the app count steps, and its editor
+    /// opens to change the objective.
     /// </summary>
     private async Task AddStepsAsync()
     {

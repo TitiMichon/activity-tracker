@@ -37,7 +37,12 @@
             <ColorWheel Value="@_model.Color" ValueChanged="c => TrackerService.PickColor(_model, c)" Label="Color" Class="te-color" TestId="activity-color" />
         </div>
         @* New activities are quantities (#132). Older Check and Scale activities keep their kind, shown but not changed. *@
-        @if (_model.Kind == ActivityKind.Quantity)
+        @if (_model.IsSteps)
+        {
+            @* Steps (#193): the phone counts them, there is no step to add. *@
+            <p class="activity-kind" data-testid="activity-kind">👟 Counted by the phone</p>
+        }
+        else if (_model.Kind == ActivityKind.Quantity)
         {
             <div class="ae-step">
                 <input class="te-plain te-num" type="number" step="any" min="0" inputmode="decimal" required @bind="_model.DefaultValue"
@@ -164,6 +169,14 @@
                     <span>Target</span>
                     <input class="input" type="number" min="0" step="any" @bind="_target" data-testid="goal-target" />
                 </label>
+                @if (_model.IsSteps)
+                {
+                    @* A second target (#198): 6,000 steps, then 10,000 at best. *@
+                    <label class="field">
+                        <span>Best</span>
+                        <input class="input" type="number" min="0" step="any" @bind="_goal.Stretch" data-testid="goal-stretch" />
+                    </label>
+                }
                 @if (_model.Kind == ActivityKind.Quantity)
                 {
                     <label class="field">
@@ -338,7 +351,7 @@
         }
 
         _errors = ActivityValidator.Validate(model);
-        if (model.Kind == ActivityKind.Quantity && model.DefaultValue is not > 0)
+        if (model.Kind == ActivityKind.Quantity && model.DefaultValue is not > 0 && !model.IsSteps)
         {
             _errors = [.. _errors, "Step must be greater than 0."];
         }
