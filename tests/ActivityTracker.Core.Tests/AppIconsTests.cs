@@ -65,6 +65,24 @@ public class AppIconsTests
         Assert.Equal(ColorPresets.All.ToDictionary(p => p.Id.Replace('-', '_'), p => p.Background), splashes);
     }
 
+    /// <summary>Every splash shows the logo alone (#190), on its own color: no launcher icon disk around it.</summary>
+    [Fact]
+    public void Every_splash_shows_the_logo_alone_on_its_color()
+    {
+        var styles = File.ReadAllText(Android("Resources", "values", "splash_looks.xml"));
+        var splashes = Regex.Matches(styles, @"<style name=""(splash_look_\w+)"".*?</style>", RegexOptions.Singleline).ToList();
+
+        Assert.Equal(ColorPresets.All.Count + 1, splashes.Count);
+        Assert.Contains(splashes, m => m.Groups[1].Value == "splash_look_default");
+        Assert.All(splashes, m =>
+        {
+            var background = Regex.Match(m.Value, @"windowSplashScreenBackground"">([^<]+)<").Groups[1].Value;
+            Assert.Contains($@"windowSplashScreenIconBackgroundColor"">{background}<", m.Value);
+            Assert.Contains(@"windowSplashScreenAnimatedIcon"">@drawable/splash_logo<", m.Value);
+        });
+        Assert.Contains("@drawable/splash_logo_art", File.ReadAllText(Android("Resources", "drawable", "splash_logo.xml")));
+    }
+
     [Fact]
     public void The_preview_draws_hard_edged_stripes()
     {
