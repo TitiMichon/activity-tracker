@@ -1118,11 +1118,22 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .look.active .look-name::after { content: " ✓"; color: var(--accent); }
 
 /* ---------- Themes (#150): pixel-art layers under the app, scaled by whole numbers without smoothing ---------- */
-.theme-layers { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.theme-layers { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .theme-layer { position: absolute; inset: 0; image-rendering: pixelated; }
 /* A blinking layer (#174): hidden, then a short flash in two steps, pixel-art style. */
 @keyframes theme-blink { 0%, 40%, 100% { opacity: 0; } 45%, 55% { opacity: 1; } 50% { opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .theme-layer { animation: none !important; } }
+/* A shooting star (#203): comes in at the right, crosses along its diagonal in the first 14% of its period (ThemeCss.ShootPart),
+   then waits hidden; its two images (as drawn, and mirrored over the diagonal) take turns so it sparkles. */
+.theme-shoot { position: absolute; left: 100%; opacity: 0; pointer-events: none; }
+.theme-shoot span { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; animation: theme-twin .24s steps(1, end) infinite; }
+.theme-shoot span + span { animation-delay: -.12s; }
+@keyframes theme-shoot {
+    0% { opacity: 1; transform: translate(0, 0); }
+    14% { opacity: 1; transform: translate(calc(-100vw - 100%), calc(100vw + 100%)); }
+    14.01%, 100% { opacity: 0; transform: translate(calc(-100vw - 100%), calc(100vw + 100%)); }
+}
+@keyframes theme-twin { 0% { opacity: 1; } 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .theme-layer { animation: none !important; } .theme-shoot { display: none; } }
 /* A halo in the cards' color around texts and icons drawn straight on the theme (#191), so spots and stars don't hide
    them. Cards, buttons and fields have their own background: no halo there. */
 .app.themed .content {

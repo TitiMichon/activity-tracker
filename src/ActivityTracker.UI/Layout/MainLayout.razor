@@ -21,6 +21,14 @@
             {
                 <div class="theme-layer" style="@ThemeCss.Layer(theme, layer)"></div>
             }
+            @foreach (var star in theme.ShootingStars ?? [])
+            {
+                @* Over the sky, under the app (#203): it flips over its diagonal as it goes, so it sparkles. *@
+                <div class="theme-shoot" style="@ThemeCss.ShootingStar(theme, star)" data-testid="theme-shooting-star">
+                    <span style="@ThemeCss.Sprite(theme, star.Image)"></span>
+                    <span style="@ThemeCss.Sprite(theme, star.Twin)"></span>
+                </div>
+            }
         </div>
         @if (ThemeCss.Boxes(theme) is { Length: > 0 } boxes)
         {
