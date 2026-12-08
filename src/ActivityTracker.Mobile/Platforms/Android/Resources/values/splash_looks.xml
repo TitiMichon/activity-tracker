@@ -78,4 +78,9 @@
         <item name="android:windowSplashScreenIconBackgroundColor">#E2B670</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
+    <style name="splash_look_woodland" parent="Maui.SplashTheme">
+        <item name="android:windowSplashScreenBackground">#EBCDA3</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#EBCDA3</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+    </style>
 </resources>

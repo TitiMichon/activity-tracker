@@ -17,7 +17,7 @@ public static class ColorPresets
 
     /// <remarks>
     /// Forest, Sunset and Ocean have a tinted background, not a near-white one (#175). Short names, shown in one block on
-    /// the Looks page (#199); the themes' own colors are there too, under plain names (Night, Savanna).
+    /// the Looks page (#199); the themes' own colors are there too, under plain names (Night, Savanna, Oak).
     /// </remarks>
     public static readonly IReadOnlyList<ColorPreset> All =
     [
@@ -49,6 +49,8 @@ public static class ColorPresets
             ["#1F8A8A", "#64C4C0", "#F2D7A7", "#2D6E7E", "#9ED9D4", "#E8B17A"], 0.35),
         new("leopard", "Savanna", "More", "#E2B670", "#FFF6E6", "#3B2414", "#9A4E17", "#FFFFFF", false,
             ["#C8802F", "#6B4226", "#E0A84B", "#9A4E17", "#B8946A", "#D9673A"], 0.35),
+        new("woodland", "Oak", "More", "#EBCDA3", "#FFF9EF", "#3E2A1A", "#B8402A", "#FFFFFF", false,
+            ["#C8452F", "#6E8B3D", "#8B5A2B", "#D9A441", "#4F7942", "#B5651D"], 0.35),
     ];
 
     public static ColorPreset? Find(string? id) => id is null ? null : All.FirstOrDefault(p => p.Id == id);
