@@ -37,6 +37,16 @@ public sealed record ThemeLayer(ThemeImage Image, ThemeAnchor Anchor = ThemeAnch
     ThemeRepeat Repeat = ThemeRepeat.None, double? Blink = null);
 
 /// <summary>
+/// A shooting star (#203): now and then it crosses the screen along its diagonal, from the top right to the bottom left,
+/// over the background layers and under the app. On its way it switches between its image and <paramref name="Twin"/>
+/// (the same, mirrored over that diagonal), so it sparkles. None when the phone asks for less motion.
+/// </summary>
+/// <param name="Every">Seconds between two passes.</param>
+/// <param name="Delay">Seconds before the first pass.</param>
+/// <param name="Top">Where it comes in, in % of the screen's height from the top.</param>
+public sealed record ThemeShootingStar(ThemeImage Image, ThemeImage Twin, double Every = 12, double Delay = 2, int Top = 0);
+
+/// <summary>
 /// A box drawn as a 9-slice: its corners stay as drawn, its edges and middle repeat to fit, so one small image makes
 /// every card or button whatever its size.
 /// </summary>
@@ -49,4 +59,11 @@ public sealed record ThemeBox(ThemeImage Image, int Slice);
 /// </summary>
 /// <param name="Id">Its folder under wwwroot/themes, and the value saved in the settings: never change it.</param>
 public sealed record Theme(string Id, string Name, string PresetId, IReadOnlyList<ThemeLayer> Layers, ThemeBox? Card = null,
-    ThemeBox? Button = null, int Scale = 2);
+    ThemeBox? Button = null, int Scale = 2, IReadOnlyList<ThemeShootingStar>? ShootingStars = null)
+{
+    /// <summary>Every image of the theme: layers, boxes and shooting stars.</summary>
+    public IEnumerable<ThemeImage> Images =>
+        Layers.Select(l => l.Image)
+            .Concat(new[] { Card?.Image, Button?.Image }.OfType<ThemeImage>())
+            .Concat((ShootingStars ?? []).SelectMany(s => new[] { s.Image, s.Twin }));
+}

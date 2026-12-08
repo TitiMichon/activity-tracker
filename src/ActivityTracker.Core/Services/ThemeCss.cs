@@ -32,6 +32,19 @@ public static class ThemeCss
     /// <summary>How long one blink takes, flash included (see theme-blink in app.css).</summary>
     public const int BlinkSeconds = 6;
 
+    /// <summary>
+    /// The inline style of a shooting star (#203): its size, where it comes in and its pass (theme-shoot in app.css: the
+    /// pass takes the first <see cref="ShootPart"/> of each period).
+    /// </summary>
+    public static string ShootingStar(Theme theme, ThemeShootingStar star) => FormattableString.Invariant(
+        $"width:{star.Image.Width * theme.Scale}px;height:{star.Image.Height * theme.Scale}px;top:{star.Top}%;animation:theme-shoot {star.Every:0.##}s linear {star.Delay:0.##}s infinite");
+
+    /// <summary>The share of a shooting star's period its pass takes (see theme-shoot in app.css).</summary>
+    public const double ShootPart = .14;
+
+    /// <summary>One of the two images of a shooting star, filling it.</summary>
+    public static string Sprite(Theme theme, ThemeImage image) => $"background-image:{Url(theme, image)}";
+
     /// <summary>The rules for the cards and buttons; empty when the theme draws neither.</summary>
     public static string Boxes(Theme theme)
     {

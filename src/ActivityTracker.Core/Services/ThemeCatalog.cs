@@ -17,9 +17,15 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
             new(new("sky.png", 256, 384), Repeat: ThemeRepeat.Both),
             new(new("twinkle-a.png", 256, 384), Repeat: ThemeRepeat.Both, Blink: 0),
             new(new("twinkle-b.png", 256, 384), Repeat: ThemeRepeat.Both, Blink: 3),
+        ],
+        // Titi's shooting star (art/themes/starry-night/effects), twice, at its own pace each (#203).
+        ShootingStars:
+        [
+            new(new("shooting-star.png", 66, 66), new("shooting-star-b.png", 66, 66), Every: 11, Delay: 3, Top: 4),
+            new(new("shooting-star.png", 66, 66), new("shooting-star-b.png", 66, 66), Every: 17, Delay: 10, Top: 30),
         ]),
-        // A seamless leopard print: rosettes and spots on tan fur (#183).
-        new("leopard", "Leopard", "leopard", [new(new("fur.png", 96, 96), Repeat: ThemeRepeat.Both)]),
+        // Titi's leopard tile (art/themes/Leopard), turned and mirrored at random into one fur (#203).
+        new("leopard", "Leopard", "leopard", [new(new("fur.png", 256, 384), Repeat: ThemeRepeat.Both)]),
     ]);
 
     public IReadOnlyList<Theme> All { get; } = themes;
