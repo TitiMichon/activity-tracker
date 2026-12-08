@@ -7,12 +7,8 @@ namespace ActivityTracker.Core.Services;
 /// <param name="Total">Number of check-ins, or sum of the values, logged today.</param>
 /// <param name="Goal">Amount to reach in the day (<see cref="Activity.DailyGoal"/>, or an "at least" objective per day).</param>
 /// <param name="Limit">Amount not to reach in the day (<see cref="Activity.DailyLimit"/>, or an "at most" objective per day).</param>
-/// <param name="Stretch">A second, higher goal of the day (<see cref="Activity.DailyStretchGoal"/>, #193).</param>
-public sealed record TrackerValue(ActivityOption? Level, double Total, double? Goal = null, double? Limit = null, double? Stretch = null)
+public sealed record TrackerValue(ActivityOption? Level, double Total, double? Goal = null, double? Limit = null)
 {
-    /// <summary>The second goal of the day is reached too (#193): the tracker shows a star.</summary>
-    public bool StretchReached => Stretch is { } stretch && Total >= stretch;
-
     public bool IsEmpty => Level is null && Total == 0;
 
     /// <summary>The daily goal is reached: the tracker shows a check.</summary>
@@ -107,7 +103,7 @@ public sealed partial class TrackerService
         double? limit = daily is { IsLimit: true } ? daily.Target : null;
         if (tracker.Kind == ActivityKind.Quantity)
         {
-            return new(null, entries.Sum(e => e.Value ?? 0), tracker.DailyGoal ?? goal, tracker.DailyLimit ?? limit, tracker.DailyStretchGoal);
+            return new(null, entries.Sum(e => e.Value ?? 0), tracker.DailyGoal ?? goal, tracker.DailyLimit ?? limit);
         }
 
         // A scheduled check done several times a day (#155): its count is the day's goal.
@@ -184,30 +180,6 @@ public sealed partial class TrackerService
         }
 
         await SetTrackerLevelAsync(id, next < 0 ? null : tracker.Options[next].Id, on);
-    }
-
-    /// <summary>
-    /// Adds the steps the phone counted to today's total of a Steps tracker (#193), in a single entry a day.
-    /// Nothing happens for no steps.
-    /// </summary>
-    /// <exception cref="KeyNotFoundException">The tracker does not exist.</exception>
-    public async Task AddStepsAsync(Guid id, double steps)
-    {
-        _ = GetActivity(id) ?? throw new KeyNotFoundException($"Activity {id} not found.");
-        if (steps <= 0)
-        {
-            return;
-        }
-
-        if (EntriesOn(Today, id).LastOrDefault() is { } entry)
-        {
-            entry.Value = (entry.Value ?? 0) + steps;
-            entry.Timestamp = Now;
-            await PersistAsync();
-            return;
-        }
-
-        await LogAsync(id, steps);
     }
 
     /// <summary>

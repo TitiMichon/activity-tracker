@@ -3,12 +3,8 @@
    the level's emoji (scale). Under it, the tracker's icon and name (or only its icon). Tap: a scale cycles its levels, a check toggles, a quantity adds one.
    Long press (or right click / context menu key): +, − and settings; for a scale, its levels as a palette to pick from
    (#181: moods aren't in a line), the current one again clears the day. The last circle adds a tracker.
-   A scheduled check (#155) is only there on its days, ringed while due, and shows "1/2" until its times per day are done.
-   A tracker with two goals (Steps, #193) has a ring filling up to the second one, marked at the first; the circle fills
-   at the first goal and gets a star at the second. Steps come from the phone: a tap reads them, there is no + or −. *@
+   A scheduled check (#155) is only there on its days, ringed while due, and shows "1/2" until its times per day are done. *@
 @inherits TrackerComponentBase
-@inject StepSync Steps
-@inject ToastService Toasts
 
 <div class="tracker-area">
 <section class="tracker-row" data-testid="tracker-row" aria-label="Trackers">
@@ -17,10 +13,9 @@
         var value = Tracker.TrackerValueOn(t, Tracker.Today);
         var due = Tracker.TrackerDueOn(t, Tracker.Today);
         var fill = Fill(t, value);
-        var tiers = Tiers(value);
         <div class="tracker" style="--c:@t.Color" data-testid="tracker" @key="t.Id">
-            <button type="button" class="tracker-circle @(value.IsEmpty || (tiers is not null && fill is null) ? "empty" : "") @(value.IsOver ? "over" : "") @(due ? "due" : "") @(tiers is null ? "" : "tiers")"
-                    style="@CircleStyle(fill, tiers)"
+            <button type="button" class="tracker-circle @(value.IsEmpty ? "empty" : "") @(value.IsOver ? "over" : "") @(due ? "due" : "")"
+                    style="@(fill is null ? null : $"--fill:{fill};--ink:{EntryAppearance.ContrastText(fill)}")"
                     aria-label="@(Label(t, value) + (due ? ", due today" : ""))" data-due="@(due ? "true" : null)" aria-haspopup="menu" aria-expanded="@(_menu == t.Id ? "true" : "false")"
                     @onclick="() => TapAsync(t)" @oncontextmenu="() => _menu = t.Id" @oncontextmenu:preventDefault="true">
                 @Content(t, value)
@@ -72,7 +67,7 @@
                 }
             </div>
         }
-        else if (!open.IsSteps)
+        else
         {
             <button type="button" role="menuitem" class="btn ghost round" aria-label="More @open.Name" data-testid="tracker-plus"
                     @onclick="() => StepAsync(open, +1)"><NavIcon Name="plus" /></button>
@@ -90,23 +85,10 @@
     /// <summary>What the circle shows: the day's level (scale), the day's number (quantity) or a check mark (check).</summary>
     private enum CircleShape { Level, Number, Check }
 
-    private async Task TapAsync(Activity t)
+    private Task TapAsync(Activity t)
     {
         _menu = null;
-        if (!t.IsSteps)
-        {
-            await Tracker.StepTrackerAsync(t.Id, +1, wrap: true);
-            return;
-        }
-
-        // Steps come from the phone (#193): a tap reads them now, asking for the permission first if needed.
-        if (!Steps.HasAccess && !await Steps.RequestAccessAsync())
-        {
-            Toasts.Show("To count your steps, allow Physical activity for the app in the phone's settings.");
-            return;
-        }
-
-        await Steps.SyncAsync();
+        return Tracker.StepTrackerAsync(t.Id, +1, wrap: true);
     }
 
     private Task StepAsync(Activity t, int direction) => Tracker.StepTrackerAsync(t.Id, direction);
@@ -132,33 +114,9 @@
     private static string? Fill(Activity t, TrackerValue value) => value switch
     {
         { IsEmpty: true } => null,
-        { Stretch: not null, GoalReached: false } => null, // two goals (#193): filled at the first one
         { Level: { } level } when t.UseScaleColors && EntryAppearance.IsHexColor(level.Color) => level.Color,
         _ => t.Color,
     };
-
-    /// <summary>The circle's fill and ink, and its ring with two goals; null when it has neither.</summary>
-    private static string? CircleStyle(string? fill, string? tiers)
-    {
-        var colors = fill is null ? null : $"--fill:{fill};--ink:{EntryAppearance.ContrastText(fill)}";
-        return colors is null && tiers is null ? null : string.Join(';', new[] { colors, tiers }.OfType<string>());
-    }
-
-    /// <summary>
-    /// Two goals (#193): the ring's progress up to the second goal and where the first one sits on it, as CSS variables;
-    /// null for other trackers.
-    /// </summary>
-    private static string? Tiers(TrackerValue value)
-    {
-        if (value is not { Stretch: { } stretch } || stretch <= 0)
-        {
-            return null;
-        }
-
-        var progress = Math.Clamp(value.Total / stretch, 0, 1);
-        var first = Math.Clamp((value.Goal ?? 0) / stretch, 0, 1);
-        return FormattableString.Invariant($"--p:{progress:0.###};--m:{first:0.###}");
-    }
 
     private static bool HasIcon(Activity t) => !string.IsNullOrWhiteSpace(t.Icon);
 
@@ -187,14 +145,10 @@
                 <span class="tracker-check" aria-hidden="true" data-testid="tracker-check-mark"><NavIcon Name="check" /></span>
                 break;
             default:
-                var total = value.Stretch is null ? Format(value.Total) : Compact(value.Total);
+                var total = Format(value.Total);
                 @* The number keeps going past the goal; a small cross at the limit, else a small check at the goal (#96). *@
                 <span class="tracker-total @(total.Length > 4 ? "long longer" : total.Length > 3 ? "long" : "")">
-                    @if (value.StretchReached)
-                    {
-                        <span class="tracker-mark star" aria-hidden="true" data-testid="tracker-star-mark">★</span>
-                    }
-                    else if (value.LimitReached)
+                    @if (value.LimitReached)
                     {
                         <span class="tracker-mark limit" aria-hidden="true" data-testid="tracker-limit-mark"><NavIcon Name="close" /></span>
                     }
@@ -215,8 +169,6 @@
         { Goal: { } times } when Shape(t, value) == CircleShape.Check && value.Total < times => $"{t.Name}: {Format(value.Total)} of {Format(times)}",
         _ when Shape(t, value) == CircleShape.Check => $"{t.Name}: done",
         { IsOver: true, Limit: { } limit } => $"{t.Name}: {Format(value.Total)}, over the limit of {Format(limit)}",
-        { Stretch: { } stretch, Goal: { } goal } =>
-            $"{t.Name}: {Format(value.Total)} of {Format(goal)}{(value.StretchReached ? $", {Format(stretch)} reached" : value.GoalReached ? $", reached, next {Format(stretch)}" : $", then {Format(stretch)}")}",
         { Goal: { } goal } => $"{t.Name}: {Format(value.Total)} of {Format(goal)}{(value.GoalReached ? ", reached" : "")}",
         { Limit: { } limit } => $"{t.Name}: {Format(value.Total)} of at most {Format(limit)}",
         _ => $"{t.Name}: {Format(value.Total)}",
@@ -225,12 +177,6 @@
     /// <summary>A level's label, or its place ("level 2") for a tracker's levels, which have none since #96.</summary>
     private static string LevelName(Activity t, ActivityOption level) =>
         string.IsNullOrWhiteSpace(level.Label) ? $"level {t.Options.IndexOf(level) + 1}" : level.Label;
-
-    /// <summary>A big number in short (#193): 7240 → "7.2k", 10432 → "10k".</summary>
-    private static string Compact(double v) =>
-        v >= 10000 ? Math.Floor(v / 1000).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k"
-        : v >= 1000 ? (Math.Floor(v / 100) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "k"
-        : Format(v);
 
     private static string Format(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 }

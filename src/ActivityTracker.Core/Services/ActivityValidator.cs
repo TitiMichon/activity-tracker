@@ -64,9 +64,9 @@ public static class ActivityValidator
             errors.Add("Goal must be greater than 0.");
         }
 
-        if (activity.DailyStretchGoal is { } stretch && stretch <= (activity.DailyGoal ?? 0))
+        if (activity.Goal is { Stretch: { } stretch } goal && stretch <= goal.Target)
         {
-            errors.Add("The second goal must be above the first one.");
+            errors.Add("The second target must be above the first one.");
         }
 
         if (activity.DailyLimit is < 0)
