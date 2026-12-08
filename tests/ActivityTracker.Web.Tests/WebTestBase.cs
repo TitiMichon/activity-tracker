@@ -4,6 +4,7 @@ using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Platform;
 using ActivityTracker.UI.Services;
+using ActivityTracker.UI.Sync;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -50,6 +51,10 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<BackupService>();
         Services.AddSingleton<RestorePointStore>();
         Services.AddSingleton<RestorePointService>();
+        Services.AddSingleton<ISyncRelay>(SyncRelay); // sync (#214)
+        Services.AddSingleton<ISyncCipher, FakeSyncCipher>();
+        Services.AddSingleton(sp => new SyncService(Tracker, sp.GetRequiredService<RestorePointService>(), SyncRelay,
+            sp.GetRequiredService<ISyncCipher>(), SyncStorage, Time));
         Diagnostics = new DiagnosticLog(LogStorage, Time);
         Services.AddSingleton<IDiagnosticLog>(Diagnostics);
         Services.AddSingleton<IDeviceDetails>(Device);
@@ -57,6 +62,12 @@ public abstract class WebTestBase : BunitContext
     }
 
     protected InMemoryTrackerStore Store { get; }
+
+    /// <summary>The sync relay's mailboxes (#214).</summary>
+    protected FakeSyncRelay SyncRelay { get; } = new();
+
+    /// <summary>Where the sync link is kept.</summary>
+    protected MemoryKeyValueStorage SyncStorage { get; } = new();
 
     /// <summary>Not supported by default, like the web app; tests of in-app updates turn it on.</summary>
     protected FakeAppUpdater Updater { get; } = new();
