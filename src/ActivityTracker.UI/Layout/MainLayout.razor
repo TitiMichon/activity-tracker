@@ -91,7 +91,7 @@
             Reminders.Start();
             _ = Updates.StartAsync(); // in the background: never delays the app
             _ = Backups.StartAsync(); // writes the automatic backup when one is due
-            _ = CountStepsAsync(); // the Steps trackers (#193)
+            _ = CountStepsAsync(); // the Steps activity (#193)
         }
         catch (FormatException ex)
         {

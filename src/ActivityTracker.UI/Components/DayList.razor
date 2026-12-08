@@ -2,6 +2,7 @@
    their own card (TodoCard). *@
 @inherits TrackerComponentBase
 @inject ToastService Toasts
+@inject StepSync Steps
 
 @if (Activities.Count > 0)
 {
@@ -38,7 +39,54 @@
 
     private bool IsDone(Activity a) => Tracker.ProgressOn(a, Tracker.Today).IsDone;
 
-    private RenderFragment ActivityRow(Activity a) => a.Kind == ActivityKind.Quantity ? QuantityRow(a) : OtherRow(a);
+    private RenderFragment ActivityRow(Activity a) =>
+        a.IsSteps ? StepsRow(a) : a.Kind == ActivityKind.Quantity ? QuantityRow(a) : OtherRow(a);
+
+    /// <summary>
+    /// The Steps activity (#193, #198): the phone counts, so no + nor −. A bar toward the objective, on toward the second
+    /// target once the first is reached, and the day's steps; a tap on them reads the phone now.
+    /// </summary>
+    private RenderFragment StepsRow(Activity a) => __builder =>
+    {
+        var done = Tracker.ProgressOn(a, Tracker.Today).IsDone;
+        var total = Tracker.TotalOn(a, Tracker.Today);
+        var first = GoalCalculator.Progress(a, Tracker.Entries, Tracker.Today, Tracker.FirstDayOfWeek);
+        var progress = first?.Then(a.Goal?.Stretch);
+        <li class="todo day-activity quantity steps @(done ? "done" : "")" style="--c:@a.Color;--c-ink:@EntryAppearance.ContrastText(a.Color)" data-testid="day-activity" @key="a.Id">
+            <div class="todo-row">
+                <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
+                <span class="day-activity-name">@a.Name</span>
+                @if (progress is not null)
+                {
+                    var percent = Math.Round(progress.Ratio * 100);
+                    <span class="activity-goal day-steps-goal" data-testid="steps-goal">
+                        <span class="progress" role="progressbar" aria-label="@($"{a.Name} objective")" aria-valuemin="0" aria-valuemax="100"
+                              aria-valuenow="@percent"><span class="progress-fill" style="width:@(percent)%"></span></span>
+                        <span class="activity-goal-numbers">/ @Amount(a, progress.Target)@(progress != first ? " ✓" : "")</span>
+                    </span>
+                }
+                <button type="button" class="day-step-total" title="Read the steps now" data-testid="steps-total"
+                        @onclick="() => ReadStepsAsync()">@Amount(a, total)</button>
+            </div>
+        </li>
+    };
+
+    /// <summary>Reads the phone's steps now, asking for the permission first when needed.</summary>
+    private async Task ReadStepsAsync()
+    {
+        if (!Steps.IsSupported)
+        {
+            return;
+        }
+
+        if (!Steps.HasAccess && !await Steps.RequestAccessAsync())
+        {
+            Toasts.Show("To count your steps, allow Physical activity for the app in the phone's settings.");
+            return;
+        }
+
+        await Steps.SyncAsync();
+    }
 
     /// <summary>
     /// A quantity (#132): + adds its step, then "− 60 min +" shows the day's total between − (a step off) and +.

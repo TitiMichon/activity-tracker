@@ -149,7 +149,8 @@ public class ActivityStepTests
     [Fact]
     public void Activity_templates_are_quantities_with_a_step()
     {
-        var offered = ActivityTemplates.All.Where(t => !ActivityTemplates.TrackerKeys.Contains(t.Key)).Select(t => t.Create(Monday)).ToList();
+        var offered = ActivityTemplates.All.Where(t => !ActivityTemplates.TrackerKeys.Contains(t.Key) && !ActivityTemplates.SpecialKeys.Contains(t.Key))
+            .Select(t => t.Create(Monday)).ToList(); // not Steps: counted by the phone (#198)
 
         Assert.NotEmpty(offered);
         Assert.All(offered, a =>

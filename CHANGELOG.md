@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Steps is now a special activity template, not a tracker: a daily objective like any activity, 6,000 steps then 10,000 at best (both editable), with its bar on Today and in Activities. A Steps tracker made with v1.20 becomes this activity (#198).
+
 ## [1.20.1] - 2026-12-08
 
 ### Changed

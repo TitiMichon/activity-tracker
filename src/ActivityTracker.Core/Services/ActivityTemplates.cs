@@ -60,14 +60,21 @@ public static class ActivityTemplates
         }),
         ("steps", start => new Activity
         {
-            // The phone counts them (#193): at least 6,000 a day, 10,000 at best.
-            Name = "Steps", Icon = "👟", Color = "#22c55e", Kind = ActivityKind.Quantity, StartDate = start, IsTracker = true,
-            Source = Activity.StepsSource, DailyGoal = 6000, DailyStretchGoal = 10000,
+            // The phone counts them (#193), an activity of every day (#198): at least 6,000 a day, 10,000 at best.
+            Name = "Steps", Icon = "👟", Color = "#22c55e", Kind = ActivityKind.Quantity, Unit = "steps", StartDate = start,
+            Source = Activity.StepsSource, Schedule = new Schedule { Frequency = Frequency.Daily },
+            Goal = StepsGoal(),
         }),
     ];
 
     /// <summary>Templates offered on the Track page (measured every day) rather than on Activities.</summary>
-    public static IReadOnlyList<string> TrackerKeys { get; } = ["mood", "water", "steps"];
+    public static IReadOnlyList<string> TrackerKeys { get; } = ["mood", "water"];
+
+    /// <summary>The Steps activity's objective (#198): at least 6,000 steps a day, 10,000 at best.</summary>
+    public static Goal StepsGoal(double target = 6000) => new()
+    {
+        Period = GoalPeriod.Day, Metric = GoalMetric.Sum, Target = target, Stretch = target < 10000 ? 10000 : null,
+    };
 
     /// <summary>
     /// Special templates (#193), off until picked and only where the device can feed them: Steps needs a step counter.

@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
 
-/// <summary>The Steps tracker (#193): a special template, fed by the phone's step counter, with two goals.</summary>
+/// <summary>The Steps activity (#193, an activity since #198): a special template, fed by the phone's step counter.</summary>
 public class StepsViewTests : WebTestBase
 {
     private static readonly DateTimeOffset Boot = new(2026, 11, 16, 7, 0, 0, TimeSpan.Zero);
@@ -17,17 +17,21 @@ public class StepsViewTests : WebTestBase
     [Fact]
     public void The_template_is_offered_only_with_a_step_counter_and_until_added()
     {
-        Assert.Empty(Render<ActivitiesPage>().FindAll("[data-testid=template-steps]")); // the web app: none
+        var page = Render<ActivitiesPage>();
+        Assert.Empty(page.FindAll("[data-testid=template-steps]")); // the web app: none
+        Assert.Empty(page.FindAll(".chip").Where(c => c.TextContent.Contains("Steps")));
 
         StepCounter.IsSupported = true;
         StepCounter.Reading = new StepReading(1000, Boot);
         var cut = Render<ActivitiesPage>();
         cut.Find("[data-testid=template-steps]").Click();
 
-        var steps = Assert.Single(Tracker.Trackers(), t => t.IsSteps);
+        var steps = Assert.Single(Tracker.ActiveActivities, a => a.IsSteps);
+        Assert.False(steps.IsTracker);
         Assert.Equal(1, StepCounter.Asked); // the phone asks to count steps
-        Assert.EndsWith($"track/{steps.Id}", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+        Assert.EndsWith($"activities/{steps.Id}", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
         Assert.Empty(Render<ActivitiesPage>().FindAll("[data-testid=template-steps]"));
+        Assert.Empty(Render<TrackerRow>().FindAll("[data-testid=tracker]")); // not in the trackers' row
     }
 
     [Fact]
@@ -40,81 +44,68 @@ public class StepsViewTests : WebTestBase
 
         StepCounter.Reading = new StepReading(1000, Boot);
         await sync.SyncAsync();
-        Assert.True(Tracker.TrackerValueOn(steps, Today).IsEmpty); // counting starts now
+        Assert.Empty(Tracker.EntriesOn(Today, steps.Id)); // counting starts now
 
         StepCounter.Reading = new StepReading(4200, Boot);
         await sync.SyncAsync();
         StepCounter.Reading = new StepReading(7240, Boot);
         await sync.SyncAsync();
-        Assert.Equal(6240, Tracker.TrackerValueOn(steps, Today).Total);
+        Assert.Equal(6240, Tracker.TotalOn(steps, Today));
         Assert.Single(Tracker.EntriesOn(Today, steps.Id));
     }
 
     [Fact]
-    public void The_circle_rings_toward_the_second_goal_and_a_tap_reads_the_steps()
+    public void Today_shows_a_bar_toward_the_target_then_the_best_and_a_tap_reads_the_steps()
     {
         var steps = Steps();
         StepCounter.IsSupported = true;
         StepCounter.Allows = false;
-        var cut = Render<TrackerRow>();
+        var cut = Render<DayList>();
 
-        var circle = cut.Find(".tracker-circle");
-        Assert.Contains("tiers", circle.ClassName);
-        Assert.Equal("--p:0;--m:0.6", circle.GetAttribute("style"));
+        var row = cut.Find("[data-testid=day-activity]");
+        Assert.Empty(row.QuerySelectorAll("[data-testid=step-up]")); // the phone counts: no + nor −
+        Assert.Equal("/ 6000 steps", cut.Find("[data-testid=steps-goal] .activity-goal-numbers").TextContent);
+        Assert.Equal("0 steps", cut.Find("[data-testid=steps-total]").TextContent);
 
-        circle.Click(); // not allowed: nothing counted, and a word on how to allow it
+        cut.Find("[data-testid=steps-total]").Click(); // not allowed: nothing counted, and a word on how to allow it
         Assert.Equal(1, StepCounter.Asked);
-        Assert.True(Tracker.TrackerValueOn(steps, Today).IsEmpty);
         Assert.Contains("Physical activity", Services.GetRequiredService<UI.Services.ToastService>().Current?.Message);
 
         StepCounter.Allows = true;
         StepCounter.Reading = new StepReading(100, Boot);
-        cut.Find(".tracker-circle").Click(); // allowed: the first reading
+        cut.Find("[data-testid=steps-total]").Click(); // allowed: the first reading
         Sync(Tracker.AddStepsAsync(steps.Id, 3000));
-        circle = cut.Find(".tracker-circle");
-        Assert.Contains("empty", circle.ClassName); // under the first goal: not filled yet
-        Assert.Equal("--p:0.3;--m:0.6", circle.GetAttribute("style"));
-        Assert.Equal("3k", circle.TextContent.Trim());
-        Assert.Equal("Steps: 3000 of 6000, then 10000", circle.GetAttribute("aria-label"));
+        Assert.Equal("50", cut.Find("[data-testid=steps-goal] [role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.DoesNotContain("done", cut.Find("[data-testid=day-activity]").ClassName);
 
         Sync(Tracker.AddStepsAsync(steps.Id, 4240));
-        circle = cut.Find(".tracker-circle");
-        Assert.DoesNotContain("empty", circle.ClassName);
-        Assert.StartsWith($"--fill:{steps.Color};", circle.GetAttribute("style"));
-        Assert.Equal("7.2k", circle.TextContent.Trim());
-        Assert.NotNull(cut.Find("[data-testid=tracker-goal-mark]"));
-
-        Sync(Tracker.AddStepsAsync(steps.Id, 3500));
-        Assert.Equal("10k", cut.Find(".tracker-circle").TextContent.Replace("★", "").Trim());
-        Assert.NotNull(cut.Find("[data-testid=tracker-star-mark]"));
-        Assert.Equal("Steps: 10740 of 6000, 10000 reached", cut.Find(".tracker-circle").GetAttribute("aria-label"));
-
-        cut.Find(".tracker-circle").ContextMenu();
-        Assert.Empty(cut.FindAll("[data-testid=tracker-plus]")); // steps come from the phone: no + and −
-        Assert.NotNull(cut.Find("[data-testid=tracker-settings]"));
+        Assert.Contains("done", cut.Find("[data-testid=day-activity]").ClassName);
+        Assert.Equal("/ 10000 steps ✓", cut.Find("[data-testid=steps-goal] .activity-goal-numbers").TextContent);
+        Assert.Equal("72", cut.Find("[data-testid=steps-goal] [role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.Equal("7240 steps", cut.Find("[data-testid=steps-total]").TextContent);
     }
 
     [Fact]
-    public void The_editor_changes_both_goals()
+    public void The_editor_changes_both_targets_and_has_no_step()
     {
         var steps = Steps();
-        var cut = Render<TrackerEditorPage>(p => p.Add(e => e.Id, steps.Id));
+        var cut = Render<ActivityEditorPage>(p => p.Add(e => e.Id, steps.Id));
 
-        cut.Find("[data-testid=tracker-amount]").Change("5000");
-        cut.Find("[data-testid=tracker-stretch]").Change("8000");
-        cut.Find("[data-testid=tracker-form]").Submit();
+        Assert.Empty(cut.FindAll("[data-testid=activity-step]"));
+        cut.Find("[data-testid=goal-target]").Change("5000");
+        cut.Find("[data-testid=goal-stretch]").Change("8000");
+        cut.Find("[data-testid=activity-form]").Submit();
 
-        Assert.Equal((5000d, 8000d), (Tracker.GetActivity(steps.Id)!.DailyGoal, Tracker.GetActivity(steps.Id)!.DailyStretchGoal));
-        Assert.True(Tracker.GetActivity(steps.Id)!.IsSteps);
+        var saved = Tracker.GetActivity(steps.Id)!;
+        Assert.Equal((5000d, 8000d), (saved.Goal!.Target, saved.Goal.Stretch!.Value));
+        Assert.True(saved.IsSteps);
     }
 
     [Fact]
-    public void Other_trackers_have_no_second_goal()
+    public void Other_activities_have_no_second_target()
     {
-        var water = Add(ActivityTemplates.Create("water", Today));
-        var cut = Render<TrackerEditorPage>(p => p.Add(e => e.Id, water.Id));
+        var music = Add(ActivityTemplates.Create("music", Today));
 
-        Assert.Empty(cut.FindAll("[data-testid=tracker-stretch]"));
-        Assert.DoesNotContain("tiers", Render<TrackerRow>().Find(".tracker-circle").ClassName);
+        Assert.Empty(Render<ActivityEditorPage>(p => p.Add(e => e.Id, music.Id)).FindAll("[data-testid=goal-stretch]"));
     }
 }

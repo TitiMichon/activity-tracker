@@ -23,6 +23,8 @@ public static class TrackerUpgrades
 
     public const string ColorSlots = "color-slots";
 
+    public const string StepsActivity = "steps-activity";
+
     private static readonly (string Key, Action<TrackerData> Apply)[] All =
     [
         (MoodTracker, MoodTemplateToTracker),
@@ -32,6 +34,7 @@ public static class TrackerUpgrades
         (TrackerReminders, TrackerTimesToSettings),
         (TodoLists, TasksToBacklog),
         (ColorSlots, GiveColorSlots),
+        (StepsActivity, StepsTrackerToActivity),
     ];
 
     public static IReadOnlyList<string> Keys { get; } = All.Select(u => u.Key).ToList();
@@ -199,6 +202,23 @@ public static class TrackerUpgrades
     /// Color presets (#148): activities, trackers and the lists made so far take the six slots in turn (in their order),
     /// so a preset paints them all; "My colors" gives them back their colors.
     /// </summary>
+    /// <summary>
+    /// The Steps tracker of v1.20 becomes the Steps activity (#198): an activity of every day with its objective, the daily
+    /// goal it had as the first target. Its days stay.
+    /// </summary>
+    private static void StepsTrackerToActivity(TrackerData data)
+    {
+        foreach (var steps in data.Activities.Where(a => a is { IsSteps: true, IsTracker: true }))
+        {
+            steps.IsTracker = false;
+            steps.Unit = "steps";
+            steps.Schedule = new Schedule { Frequency = Frequency.Daily };
+            steps.Goal = ActivityTemplates.StepsGoal(steps.DailyGoal is > 0 and var goal ? goal : 6000);
+            steps.DailyGoal = null;
+            steps.DailyLimit = null;
+        }
+    }
+
     private static void GiveColorSlots(TrackerData data)
     {
         var slot = 0;

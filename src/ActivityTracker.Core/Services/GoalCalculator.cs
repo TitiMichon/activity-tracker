@@ -21,6 +21,13 @@ public sealed record GoalProgress(DateOnly Start, DateOnly End, double Current, 
 
     /// <summary>How far above the limit (0 when within it or for an "at least" goal).</summary>
     public double Excess => IsOver ? Current - Target : 0;
+
+    /// <summary>
+    /// Once the target is reached, the same progress toward a second, higher target (#198: 6,000 steps, then 10,000);
+    /// else this one.
+    /// </summary>
+    public GoalProgress Then(double? stretch) =>
+        !IsLimit && IsMet && stretch is { } next && next > Target ? this with { Target = next } : this;
 }
 
 /// <summary>A day judged against an "at most" goal.</summary>

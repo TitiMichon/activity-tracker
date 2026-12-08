@@ -10,6 +10,30 @@ public sealed partial class TrackerService
     /// </summary>
     public static double StepOf(Activity activity) => activity.DefaultValue is { } value && value > 0 ? value : 1;
 
+    /// <summary>
+    /// Adds the steps the phone counted to today's total of the Steps activity (#193), in a single entry a day.
+    /// Nothing happens for no steps.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The activity does not exist.</exception>
+    public async Task AddStepsAsync(Guid id, double steps)
+    {
+        _ = GetActivity(id) ?? throw new KeyNotFoundException($"Activity {id} not found.");
+        if (steps <= 0)
+        {
+            return;
+        }
+
+        if (EntriesOn(Today, id).LastOrDefault() is { } entry)
+        {
+            entry.Value = (entry.Value ?? 0) + steps;
+            entry.Timestamp = Now;
+            await PersistAsync();
+            return;
+        }
+
+        await LogAsync(id, steps);
+    }
+
     /// <summary>The sum of the values logged on <paramref name="date"/> for a quantity activity, e.g. 60 (min).</summary>
     public double TotalOn(Activity activity, DateOnly date) => EntriesOn(date, activity.Id).Sum(e => e.Value ?? 0);
 

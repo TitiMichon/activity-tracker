@@ -41,6 +41,13 @@ public sealed class Goal
     public double Target { get; set; } = 3;
 
     /// <summary>
+    /// A second, higher target (#198), e.g. 10,000 steps over 6,000: once the target is reached, the bar goes on toward it.
+    /// Null: none. An optional field: older apps ignore it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Stretch { get; set; }
+
+    /// <summary>
     /// Optional in the JSON (no schema change): goals saved before it existed read as "at least",
     /// and "at least" is not written, so older apps see the same data as before.
     /// </summary>
