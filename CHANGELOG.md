@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Mushroom theme: a small forest of mushrooms and clusters along the tab bar, and a cluster on the top corners of every card (#218).
+- The tab icons take the color preset's accent: yellow under Night, green under Forest… (grey presets keep them grey) (#218).
+
 ## [1.25.0] - 2026-12-08
 
 ### Changed
