@@ -18,6 +18,8 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
             new(new("twinkle-a.png", 256, 384), Repeat: ThemeRepeat.Both, Blink: 0),
             new(new("twinkle-b.png", 256, 384), Repeat: ThemeRepeat.Both, Blink: 3),
         ]),
+        // A seamless leopard print: rosettes and spots on tan fur (#183).
+        new("leopard", "Leopard", "leopard", [new(new("fur.png", 96, 96), Repeat: ThemeRepeat.Both)]),
     ]);
 
     public IReadOnlyList<Theme> All { get; } = themes;

@@ -44,6 +44,8 @@ public static class ColorPresets
             ["#FF7B54", "#FFB26B", "#FFD56F", "#E85D75", "#C8406A", "#939B62"], 0.35),
         new("ocean", "Ocean", "More", "#D2EBE9", "#F2FAF9", "#173B45", "#1F8A8A", "#FFFFFF", false,
             ["#1F8A8A", "#64C4C0", "#F2D7A7", "#2D6E7E", "#9ED9D4", "#E8B17A"], 0.35),
+        new("leopard", "Leopard", "More", "#E2B670", "#FFF6E6", "#3B2414", "#9A4E17", "#FFFFFF", false,
+            ["#C8802F", "#6B4226", "#E0A84B", "#9A4E17", "#B8946A", "#D9673A"], 0.35),
     ];
 
     public static ColorPreset? Find(string? id) => id is null ? null : All.FirstOrDefault(p => p.Id == id);
