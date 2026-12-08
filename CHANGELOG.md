@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-08
+
 ### Changed
 
 - Settings: the app icon picker is folded; closed, it shows the icon in use and a small arrow (#188).
