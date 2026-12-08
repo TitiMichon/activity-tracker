@@ -106,7 +106,19 @@ public class ThemeTests
         Assert.StartsWith(".app .card{border-style:solid;border-width:12px;"
             + "border-image:url('_content/ActivityTracker.UI/themes/night/card.png') 6 fill / 12px repeat;", css);
         Assert.DoesNotContain(".btn", css);
-        Assert.Equal("", ThemeCss.Boxes(Night with { Card = null }));
+        Assert.DoesNotContain("color-mix", css); // its own card, as drawn
+    }
+
+    [Fact]
+    public void Cards_a_theme_does_not_draw_let_a_little_of_it_through()
+    {
+        var css = ThemeCss.Boxes(Night with { Card = null });
+
+        Assert.Equal(".app .card{position:relative;background:transparent}.app .card::before{content:\"\";position:absolute;"
+            + "inset:-1px;z-index:-1;border-radius:inherit;pointer-events:none;background:color-mix(in srgb,var(--surface) 90%,transparent);"
+            + "-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}", css);
+        Assert.StartsWith(".app .card{background-color:color-mix(in srgb,var(--surface) 90%,transparent)}",
+            ThemeCss.Boxes(ThemeCatalog.Default.Find("mushroom")!)); // sprites on its cards: see-through, no blur
     }
 
     [Fact]

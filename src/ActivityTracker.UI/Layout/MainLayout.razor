@@ -110,6 +110,7 @@
             _ = Backups.StartAsync(); // writes the automatic backup when one is due
             _ = CountStepsAsync(); // the Steps activity (#193)
             _ = SyncLoopAsync(); // linked devices (#214)
+            _ = WatchSyncAsync(); // pull to refresh, and back to the foreground (#220)
         }
         catch (FormatException ex)
         {
@@ -208,8 +209,41 @@
         }
     }
 
+    private DotNetObjectReference<MainLayout>? _self;
+
+    /// <summary>Pulling the page down, or coming back to the app, syncs at once (#220).</summary>
+    private async Task WatchSyncAsync()
+    {
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("tracker.watchSync", _self);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            Log.Warn("sync", "Pull to refresh unavailable", ex);
+        }
+    }
+
+    /// <summary>Whether this device is linked, so pulling the page down has something to do.</summary>
+    [JSInvokable]
+    public async Task<bool> IsLinked()
+    {
+        await Sync.LoadAsync();
+        return Sync.IsLinked;
+    }
+
+    /// <summary>Syncs now; false when it failed (the reason is in Settings → Sync).</summary>
+    [JSInvokable]
+    public async Task<bool> SyncNow()
+    {
+        await Sync.SyncAsync(_closing.Token);
+        return Sync.Error is null;
+    }
+
     public void Dispose()
     {
+        _self?.Dispose();
         Tracker.Changed -= OnDataChanged;
         _closing.Cancel();
         _closing.Dispose();

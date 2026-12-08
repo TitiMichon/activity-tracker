@@ -60,7 +60,7 @@ public static class DataChanges
             return after.Settings.Theme is null ? "Theme removed" : "Theme";
         }
 
-        if (before.Settings.Look != after.Settings.Look)
+        if (before.Settings.Look != after.Settings.Look || !Same(before.Settings.MyColors, after.Settings.MyColors))
         {
             return $"Colors: {ColorPresets.Find(after.Settings.Look)?.Name ?? "My colors"}";
         }

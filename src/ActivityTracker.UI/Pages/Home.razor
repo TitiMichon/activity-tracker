@@ -1,6 +1,7 @@
 @page "/"
 @inherits TrackerComponentBase
 @inject UpdateService Updates
+@inject ActivityTracker.UI.Sync.SyncService Sync
 
 <PageTitle>Today · Activity Tracker</PageTitle>
 
@@ -11,11 +12,16 @@
     <PlayerBar />
     <div class="today-icons">
         <a class="icon-btn settings-link" href="looks" aria-label="Looks" data-testid="looks-link"><NavIcon Name="shop" /></a>
-        <a class="icon-btn settings-link" href="settings" aria-label="@(Updates.Available is null ? "Settings" : "Settings, update available")" data-testid="settings-link">
+        <a class="icon-btn settings-link" href="settings" aria-label="@SettingsLabel" data-testid="settings-link">
             <NavIcon Name="settings" />
             @if (Updates.Available is not null)
             {
                 <span class="dot" data-testid="update-dot"></span>
+            }
+            else if (Sync.Error is not null)
+            {
+                @* The sync is blocked or failing (#220): its reason is in Settings → Sync. *@
+                <span class="dot" data-testid="sync-dot"></span>
             }
         </a>
     </div>
@@ -47,13 +53,21 @@
 </div>
 
 @code {
-    protected override void OnInitialized() => Updates.Changed += OnUpdatesChanged;
+    private string SettingsLabel => Updates.Available is not null ? "Settings, update available"
+        : Sync.Error is not null ? "Settings, sync problem" : "Settings";
 
-    private void OnUpdatesChanged() => InvokeAsync(StateHasChanged);
+    protected override void OnInitialized()
+    {
+        Updates.Changed += OnOtherChanged;
+        Sync.Changed += OnOtherChanged;
+    }
+
+    private void OnOtherChanged() => InvokeAsync(StateHasChanged);
 
     public override void Dispose()
     {
-        Updates.Changed -= OnUpdatesChanged;
+        Updates.Changed -= OnOtherChanged;
+        Sync.Changed -= OnOtherChanged;
         base.Dispose();
     }
 }

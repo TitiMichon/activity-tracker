@@ -336,3 +336,53 @@ if (navigator.storage && navigator.storage.persist) {
         },
     });
 })();
+
+// ---- Sync now (#220): pull the page down from its top, or come back to the app ----
+window.tracker.watchSync = (dotnet) => {
+    const pull = document.createElement("div");
+    pull.className = "pull-refresh";
+    pull.setAttribute("aria-hidden", "true");
+    pull.textContent = "↻";
+    document.body.appendChild(pull);
+    const Threshold = 70;
+    let start = null, distance = 0, busy = false;
+
+    const show = (d) => {
+        pull.style.transform = `translate(-50%, ${Math.min(d, Threshold + 20) - 48}px) rotate(${d * 3}deg)`;
+        pull.style.opacity = Math.min(1, d / Threshold);
+        pull.classList.toggle("ready", d >= Threshold);
+    };
+    const hide = () => { pull.classList.remove("ready", "spinning"); pull.style.opacity = 0; pull.style.transform = "translate(-50%, -48px)"; };
+    const syncNow = async () => {
+        if (busy) { return; }
+        busy = true;
+        try { await dotnet.invokeMethodAsync("SyncNow"); } catch { } finally { busy = false; }
+    };
+
+    window.addEventListener("touchstart", (e) => {
+        start = window.scrollY <= 0 && e.touches.length === 1 && !e.target.closest("input, textarea, select, .tb-grip")
+            ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+        distance = 0;
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+        if (!start || busy) { return; }
+        const dy = e.touches[0].clientY - start.y, dx = Math.abs(e.touches[0].clientX - start.x);
+        if (dy <= 0 || dx > dy) { if (distance) { hide(); } start = dx > dy ? null : start; distance = 0; return; }
+        distance = dy * .55;
+        show(distance);
+    }, { passive: true });
+    window.addEventListener("touchend", async () => {
+        const ready = start && distance >= Threshold;
+        start = null;
+        distance = 0;
+        if (!ready || busy) { hide(); return; }
+        if (!(await dotnet.invokeMethodAsync("IsLinked"))) { hide(); return; }
+        pull.classList.add("spinning");
+        await syncNow();
+        hide();
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") { syncNow(); }
+    });
+    hide();
+};

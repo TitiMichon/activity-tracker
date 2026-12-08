@@ -5,6 +5,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-08
+
+### Changed
+
+- Themes: the cards let a little of the background through, slightly blurred (#227).
+
+## [1.29.0] - 2026-12-08
+
+### Added
+
+- My colors: tap it on Looks to pick your own background, cards, text, accent and six item colors. They make your own preset, synced with your other devices; Reset goes back to the app's colors (#225).
+
+## [1.28.0] - 2026-12-08
+
+### Changed
+
+- Sync works between different app versions: an older app keeps what a newer one added and passes it on untouched, and syncs everything else. Only a newer data format still asks to update (#222).
+
+## [1.27.0] - 2026-12-08
+
+### Added
+
+- Sync: pull the page down to sync at once; the app also syncs when it comes back to the screen, and a dot on Today's settings icon tells when the sync is blocked (e.g. the other device has a newer version) (#220).
+
 ## [1.26.0] - 2026-12-08
 
 ### Changed
