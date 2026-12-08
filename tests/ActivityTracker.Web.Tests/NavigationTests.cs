@@ -27,6 +27,7 @@ public class NavigationTests : WebTestBase
         Assert.EndsWith("img/tab-today.png", cut.Find("[data-testid=tab-today-icon]").GetAttribute("src"));
 
         Assert.EndsWith("img/tab-todo.png", cut.Find("[data-testid=tab-todo-icon]").GetAttribute("src"));
+        Assert.EndsWith("img/tab-track.png", cut.Find("[data-testid=tab-track-icon]").GetAttribute("src"));
         Assert.EndsWith("img/tab-activities.png", cut.Find("[data-testid=tab-activities-icon]").GetAttribute("src"));
     }
 
