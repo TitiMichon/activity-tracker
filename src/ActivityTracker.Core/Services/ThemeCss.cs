@@ -42,7 +42,13 @@ public static class ThemeCss
     /// <summary>The share of a shooting star's period its pass takes (see theme-shoot in app.css).</summary>
     public const double ShootPart = .14;
 
-    /// <summary>One of the two images of a shooting star, filling it.</summary>
+    /// <summary>
+    /// The inline style of a sprite on the tab bar (#216): its place, size and rhythm (theme-sprite in app.css).
+    /// </summary>
+    public static string StandingSprite(Theme theme, ThemeSprite sprite) => FormattableString.Invariant(
+        $"left:{sprite.Left:0.##}%;width:{sprite.Image.Width * theme.Scale}px;height:{sprite.Image.Height * theme.Scale}px;--every:{sprite.Every:0.##}s;--delay:{(sprite.Delay == 0 ? 0 : -sprite.Delay):0.##}s");
+
+    /// <summary>One of the two images of a shooting star or a sprite, filling it.</summary>
     public static string Sprite(Theme theme, ThemeImage image) => $"background-image:{Url(theme, image)}";
 
     /// <summary>The rules for the cards and buttons; empty when the theme draws neither.</summary>

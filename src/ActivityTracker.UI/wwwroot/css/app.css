@@ -1133,7 +1133,15 @@ form.todo-card.new { align-items: stretch; cursor: default; }
     14.01%, 100% { opacity: 0; transform: translate(calc(-100vw - 100%), calc(100vw + 100%)); }
 }
 @keyframes theme-twin { 0% { opacity: 1; } 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .theme-layer { animation: none !important; } .theme-shoot { display: none; } }
+/* Sprites standing on the tab bar (#216), switching between their two images; still under less motion. */
+.theme-sprite { position: absolute; bottom: 0; transform: translateX(-50%); pointer-events: none; }
+.theme-sprite span { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; animation: theme-twin var(--every) steps(1, end) var(--delay) infinite; }
+.theme-sprite span + span { animation-delay: calc(var(--delay) - var(--every) / 2); }
+@media (max-width: 720px) { .theme-sprite { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) {
+    .theme-layer { animation: none !important; } .theme-shoot { display: none; }
+    .theme-sprite span { animation: none; } .theme-sprite span + span { display: none; }
+}
 /* A halo in the cards' color around texts and icons drawn straight on the theme (#191), so spots and stars don't hide
    them. Cards, buttons and fields have their own background: no halo there. */
 .app.themed .content {

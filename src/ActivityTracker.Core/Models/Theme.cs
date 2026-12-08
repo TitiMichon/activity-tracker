@@ -47,6 +47,16 @@ public sealed record ThemeLayer(ThemeImage Image, ThemeAnchor Anchor = ThemeAnch
 public sealed record ThemeShootingStar(ThemeImage Image, ThemeImage Twin, double Every = 12, double Delay = 2, int Top = 0);
 
 /// <summary>
+/// A small animated sprite standing on the tab bar (#216), like a mushroom: it switches between its image and
+/// <paramref name="Twin"/>, half of <paramref name="Every"/> each. Over the background layers and under the app. It
+/// stays still on its first image when the phone asks for less motion.
+/// </summary>
+/// <param name="Left">Where its middle is, in % of the screen's width.</param>
+/// <param name="Every">Seconds for both images.</param>
+/// <param name="Delay">Seconds into its rhythm, so sprites don't all switch together.</param>
+public sealed record ThemeSprite(ThemeImage Image, ThemeImage Twin, double Left, double Every = 1.6, double Delay = 0);
+
+/// <summary>
 /// A box drawn as a 9-slice: its corners stay as drawn, its edges and middle repeat to fit, so one small image makes
 /// every card or button whatever its size.
 /// </summary>
@@ -59,11 +69,13 @@ public sealed record ThemeBox(ThemeImage Image, int Slice);
 /// </summary>
 /// <param name="Id">Its folder under wwwroot/themes, and the value saved in the settings: never change it.</param>
 public sealed record Theme(string Id, string Name, string PresetId, IReadOnlyList<ThemeLayer> Layers, ThemeBox? Card = null,
-    ThemeBox? Button = null, int Scale = 2, IReadOnlyList<ThemeShootingStar>? ShootingStars = null)
+    ThemeBox? Button = null, int Scale = 2, IReadOnlyList<ThemeShootingStar>? ShootingStars = null,
+    IReadOnlyList<ThemeSprite>? Sprites = null)
 {
-    /// <summary>Every image of the theme: layers, boxes and shooting stars.</summary>
+    /// <summary>Every image of the theme: layers, boxes, shooting stars and sprites.</summary>
     public IEnumerable<ThemeImage> Images =>
         Layers.Select(l => l.Image)
             .Concat(new[] { Card?.Image, Button?.Image }.OfType<ThemeImage>())
-            .Concat((ShootingStars ?? []).SelectMany(s => new[] { s.Image, s.Twin }));
+            .Concat((ShootingStars ?? []).SelectMany(s => new[] { s.Image, s.Twin }))
+            .Concat((Sprites ?? []).SelectMany(s => new[] { s.Image, s.Twin }));
 }

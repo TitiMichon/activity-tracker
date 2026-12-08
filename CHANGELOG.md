@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- The Woodland prototype becomes the Mushroom theme: Titi's wood, repeated as drawn, and Titi's red and brown mushrooms standing on the tab bar, each switching between its two images at its own pace (#216).
+
 ## [1.24.0] - 2026-12-08
 
 ### Added
