@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- v1.21.0 was never published (a test stopped the release build): this version brings its changes (#201).
+
 ## [1.21.0] - 2026-12-08
 
 ### Changed
