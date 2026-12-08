@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Woodland theme (prototype): light wood planks, with its own colors, Oak, and a mushroom red (#207).
+
 ## [1.22.1] - 2026-12-08
 
 ### Added

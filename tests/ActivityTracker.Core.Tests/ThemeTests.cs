@@ -60,6 +60,16 @@ public class ThemeTests
     }
 
     [Fact]
+    public void Woodland_is_light_wood_planks_with_its_own_colors()
+    {
+        var theme = ThemeCatalog.Default.Find("woodland");
+
+        Assert.NotNull(theme);
+        Assert.Equal("Oak", ColorPresets.Find(theme.PresetId)!.Name);
+        Assert.Equal(ThemeRepeat.Both, Assert.Single(theme.Layers).Repeat);
+    }
+
+    [Fact]
     public void Starry_night_has_shooting_stars_that_sparkle_over_their_diagonal()
     {
         var theme = ThemeCatalog.Default.Find("starry-night")!;

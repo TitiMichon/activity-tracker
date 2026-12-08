@@ -26,6 +26,8 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
         ]),
         // Titi's leopard tile (art/themes/Leopard), turned and mirrored at random into one fur (#203).
         new("leopard", "Leopard", "leopard", [new(new("fur.png", 256, 384), Repeat: ThemeRepeat.Both)]),
+        // Light wood planks (art/themes/woodland), a base for Titi's mushrooms and effects to come (#207).
+        new("woodland", "Woodland", "woodland", [new(new("planks.png", 256, 384), Repeat: ThemeRepeat.Both)]),
     ]);
 
     public IReadOnlyList<Theme> All { get; } = themes;
