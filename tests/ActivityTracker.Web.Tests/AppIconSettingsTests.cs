@@ -19,6 +19,8 @@ public class AppIconSettingsTests : WebTestBase
         AppIcon.IsSupported = true;
         var cut = Render<AppIconSettings>();
 
+        Assert.False(cut.Find("details[data-testid=app-icons]").HasAttribute("open")); // folded (#188)
+        Assert.Contains("background:", cut.Find("[data-testid=app-icon-current]").GetAttribute("style"));
         Assert.Equal(["Colors", "Pride"], cut.FindAll("[role=radiogroup]").Select(g => g.GetAttribute("aria-label")));
         Assert.Equal("true", cut.Find("[data-testid=app-icon-indigo]").GetAttribute("aria-checked"));
         Assert.Contains("linear-gradient", cut.Find("[data-testid=app-icon-rainbow]").GetAttribute("style"));
@@ -28,5 +30,6 @@ public class AppIconSettingsTests : WebTestBase
         Assert.Equal("rainbow", AppIcon.Current);
         Assert.Equal("true", cut.Find("[data-testid=app-icon-rainbow]").GetAttribute("aria-checked"));
         Assert.Equal("false", cut.Find("[data-testid=app-icon-indigo]").GetAttribute("aria-checked"));
+        Assert.Contains("linear-gradient", cut.Find("[data-testid=app-icon-current]").GetAttribute("style"));
     }
 }
