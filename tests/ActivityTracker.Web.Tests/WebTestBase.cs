@@ -41,6 +41,8 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<IAppUpdater>(Updater);
         Services.AddSingleton<IAppIconSwitcher>(AppIcon);
         Services.AddSingleton<ISplashLook>(Splash);
+        Services.AddSingleton<IStepCounter>(StepCounter);
+        Services.AddSingleton(new StepSync(Tracker, StepCounter, StepStorage));
         Services.AddSingleton<IReleaseSource>(Releases);
         Services.AddSingleton<UpdateService>();
         Services.AddSingleton<IBackupFolder>(BackupFolder);
@@ -65,6 +67,12 @@ public abstract class WebTestBase : BunitContext
     protected FakeAppIconSwitcher AppIcon { get; } = new();
 
     protected FakeSplashLook Splash { get; } = new();
+
+    /// <summary>The phone's step counter (#193): none by default, like the web app.</summary>
+    protected FakeStepCounter StepCounter { get; } = new();
+
+    /// <summary>Where the last step reading is kept.</summary>
+    protected MemoryKeyValueStorage StepStorage { get; } = new();
 
     /// <summary>Not supported by default, like the web app; tests of Android backups turn it on.</summary>
     protected FakeBackupFolder BackupFolder { get; } = new();
