@@ -51,10 +51,34 @@ public static class ThemeCss
     /// <summary>One of the two images of a shooting star or a sprite, filling it.</summary>
     public static string Sprite(Theme theme, ThemeImage image) => $"background-image:{Url(theme, image)}";
 
-    /// <summary>The rules for the cards and buttons, and the sprites on the cards; empty when the theme draws none.</summary>
+    /// <summary>
+    /// How much of the cards' color hides the theme behind them, and the blur through them (#227, Titi's pick on the
+    /// preview page): a little of the background shows, without getting in the way.
+    /// </summary>
+    public const int CardOpacity = 90;
+
+    public const int CardBlur = 1;
+
+    /// <summary>
+    /// The rules for the cards and buttons, and the sprites on the cards. Cards the theme doesn't draw let a little of
+    /// it through (#227).
+    /// </summary>
     public static string Boxes(Theme theme)
     {
         var css = new StringBuilder();
+        var see = $"color-mix(in srgb,var(--surface) {CardOpacity}%,transparent)";
+        if (theme.Card is null && (theme.CardSprites ?? []).Count == 0)
+        {
+            // The blur on a layer under the card, not on the card: a filter there would trap the windows it opens.
+            css.Append(".app .card{position:relative;background:transparent}")
+                .Append($".app .card::before{{content:\"\";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;pointer-events:none;background:{see};")
+                .Append($"-webkit-backdrop-filter:blur({CardBlur}px);backdrop-filter:blur({CardBlur}px)}}");
+        }
+        else if (theme.Card is null)
+        {
+            css.Append($".app .card{{background-color:{see}}}"); // its pseudo-elements carry sprites: no blur
+        }
+
         var sprites = theme.CardSprites ?? [];
         if (sprites.Count > 0)
         {
