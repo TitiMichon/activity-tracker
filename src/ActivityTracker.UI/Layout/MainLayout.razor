@@ -30,6 +30,14 @@
                     <span style="@ThemeCss.Sprite(theme, star.Twin)"></span>
                 </div>
             }
+            @foreach (var sprite in theme.Sprites ?? [])
+            {
+                @* On the tab bar (#216): it switches between its two images. *@
+                <div class="theme-sprite" style="@ThemeCss.StandingSprite(theme, sprite)" data-testid="theme-sprite">
+                    <span style="@ThemeCss.Sprite(theme, sprite.Image)"></span>
+                    <span style="@ThemeCss.Sprite(theme, sprite.Twin)"></span>
+                </div>
+            }
         </div>
         @if (ThemeCss.Boxes(theme) is { Length: > 0 } boxes)
         {

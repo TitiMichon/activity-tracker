@@ -26,11 +26,23 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
         ]),
         // Titi's leopard tile (art/themes/Leopard), turned and mirrored at random into one fur (#203).
         new("leopard", "Leopard", "leopard", [new(new("fur.png", 256, 384), Repeat: ThemeRepeat.Both)]),
-        // Light wood planks (art/themes/woodland), a base for Titi's mushrooms and effects to come (#207).
-        new("woodland", "Woodland", "woodland", [new(new("planks.png", 256, 384), Repeat: ThemeRepeat.Both)]),
+        // Titi's wood (art/themes/Mushroom) repeated as drawn, its columns shifted in height, and Titi's mushrooms on the
+        // tab bar, each switching between its two images at its own pace (#216).
+        new("mushroom", "Mushroom", "woodland", [new(new("wood.png", 256, 64), Repeat: ThemeRepeat.Both)],
+            Sprites:
+            [
+                Red(4, 1.4, 0), Brown(15, 1.9, .5), Red(27, 1.6, .9), Brown(41, 1.3, .2),
+                Red(56, 1.8, .6), Brown(70, 1.5, 1.1), Red(83, 1.7, .3), Brown(95, 1.4, .8),
+            ]),
     ]);
 
     public IReadOnlyList<Theme> All { get; } = themes;
+
+    private static ThemeSprite Red(double left, double every, double delay) =>
+        new(new("red-1.png", 11, 9), new("red-2.png", 11, 9), left, every, delay);
+
+    private static ThemeSprite Brown(double left, double every, double delay) =>
+        new(new("brown-1.png", 9, 9), new("brown-2.png", 9, 9), left, every, delay);
 
     public Theme? Find(string? id) => id is null ? null : All.FirstOrDefault(t => t.Id == id);
 }
