@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.29.0] - 2026-12-08
+
 ### Added
 
 - My colors: tap it on Looks to pick your own background, cards, text, accent and six item colors. They make your own preset, synced with your other devices; Reset goes back to the app's colors (#225).
