@@ -60,6 +60,20 @@ public class ThemeTests
     }
 
     [Fact]
+    public void Starry_night_has_shooting_stars_that_sparkle_over_their_diagonal()
+    {
+        var theme = ThemeCatalog.Default.Find("starry-night")!;
+
+        var stars = theme.ShootingStars!;
+        Assert.Equal(2, stars.Count);
+        Assert.All(stars, s => Assert.Equal(("shooting-star.png", "shooting-star-b.png"), (s.Image.File, s.Twin.File)));
+        Assert.NotEqual(stars[0].Every, stars[1].Every); // each at its own pace
+        Assert.Equal("width:132px;height:132px;top:4%;animation:theme-shoot 11s linear 3s infinite", ThemeCss.ShootingStar(theme, stars[0]));
+        Assert.Equal("background-image:url('_content/ActivityTracker.UI/themes/starry-night/shooting-star-b.png')", ThemeCss.Sprite(theme, stars[0].Twin));
+        Assert.Contains(stars[0].Twin, theme.Images);
+    }
+
+    [Fact]
     public void Cards_are_9_slices_and_buttons_only_when_drawn()
     {
         var css = ThemeCss.Boxes(Night);
@@ -100,8 +114,7 @@ public class ThemeTests
         foreach (var theme in ThemeCatalog.Default.All)
         {
             Assert.NotNull(ColorPresets.Find(theme.PresetId));
-            var images = theme.Layers.Select(l => l.Image).Concat(new[] { theme.Card?.Image, theme.Button?.Image }.OfType<ThemeImage>());
-            foreach (var image in images)
+            foreach (var image in theme.Images)
             {
                 var path = Path.Combine(root!.FullName, "src", "ActivityTracker.UI", "wwwroot", "themes", theme.Id, image.File);
                 Assert.True(File.Exists(path), path);

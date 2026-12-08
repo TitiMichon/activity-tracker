@@ -91,11 +91,17 @@ public class LooksPageTests : WebTestBase
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".theme-layers .theme-layer").Count));
         Assert.Single(cut.FindAll(".app.themed")); // a halo around what sits on the theme (#191)
+        var star = cut.Find("[data-testid=theme-shooting-star]"); // over the layers, in the same frame (#203)
+        var sprites = star.QuerySelectorAll("span").Select(s => s.GetAttribute("style")).ToList();
+        Assert.Equal(2, sprites.Count); // the star and its twin, mirrored over its diagonal
+        Assert.EndsWith("shoot.png')", sprites[0]);
+        Assert.EndsWith("shoot-b.png')", sprites[1]);
         Assert.Contains("themes/test-night/moon.png", cut.FindAll(".theme-layer")[1].GetAttribute("style"));
         Assert.Contains(".app .card{", cut.Find("[data-testid=theme-boxes]").TextContent);
 
         Sync(Tracker.ApplyLookAsync(null));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=theme-layers]")));
+        Assert.Empty(cut.FindAll("[data-testid=theme-shooting-star]"));
         Assert.Empty(cut.FindAll(".app.themed"));
     }
 }

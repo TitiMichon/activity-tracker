@@ -90,13 +90,14 @@ public abstract class WebTestBase : BunitContext
 
     protected TrackerService Tracker { get; }
 
-    /// <summary>A theme for the tests (#150): a starry tile, a moon at the top right, cards drawn as 9-slices.</summary>
+    /// <summary>A theme for the tests (#150): a starry tile, a moon at the top right, cards drawn as 9-slices, a shooting star (#203).</summary>
     protected static readonly Theme TestTheme = new("test-night", "Test night", "starry-night",
         [
             new(new("stars.png", 32, 32), Repeat: ThemeRepeat.Both),
             new(new("moon.png", 24, 24), ThemeAnchor.TopRight, 12, 20),
         ],
-        Card: new(new("card.png", 24, 24), 6));
+        Card: new(new("card.png", 24, 24), 6),
+        ShootingStars: [new(new("shoot.png", 16, 16), new("shoot-b.png", 16, 16))]);
 
     protected ThemeCatalog Themes { get; } = new([TestTheme]);
 
