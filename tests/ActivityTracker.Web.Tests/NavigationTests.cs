@@ -19,6 +19,15 @@ public class NavigationTests : WebTestBase
     }
 
     [Fact]
+    public void Todo_and_activities_tabs_show_Titis_pixel_art()
+    {
+        var cut = Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
+
+        Assert.EndsWith("img/tab-todo.png", cut.Find("[data-testid=tab-todo-icon]").GetAttribute("src"));
+        Assert.EndsWith("img/tab-activities.png", cut.Find("[data-testid=tab-activities-icon]").GetAttribute("src"));
+    }
+
+    [Fact]
     public void Today_opens_settings_from_its_header()
     {
         var cut = Render<Home>();
