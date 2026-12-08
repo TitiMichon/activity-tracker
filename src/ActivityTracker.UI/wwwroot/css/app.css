@@ -1165,3 +1165,14 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .sync-video { width: 100%; max-height: 50vh; border-radius: 12px; background: #000; object-fit: cover; }
 .sync-paste { display: flex; gap: 8px; margin-top: 12px; }
 .sync-paste .input { flex: 1; min-width: 0; }
+
+/* Pull to refresh (#220): an arrow that comes down from the top, turns while the sync runs. */
+.pull-refresh {
+    position: fixed; top: 0; left: 50%; z-index: 40; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 1.2rem; font-weight: 700; pointer-events: none; opacity: 0;
+    background: var(--surface); color: var(--muted); box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+    transform: translate(-50%, -48px); transition: opacity .15s;
+}
+.pull-refresh.ready { color: var(--accent); }
+.pull-refresh.spinning { opacity: 1; color: var(--accent); transform: translate(-50%, 22px); animation: pull-spin .8s linear infinite; }
+@keyframes pull-spin { to { transform: translate(-50%, 22px) rotate(360deg); } }
