@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ActivityTracker.Core.Models;
 using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
@@ -113,7 +114,7 @@ public sealed class SyncService : IDisposable
         }
 
         var envelope = await OpenAsync(key, read.Data!);
-        var json = TrackerJson.Serialize(TrackerJson.Deserialize(envelope.Json));
+        var json = ReadData(envelope).ToJsonString();
         _preview = (key, read, json);
         var data = TrackerJson.Deserialize(json);
         return new SyncPreview(data.Activities.Count, data.Entries.Count, data.Tasks.Count);
@@ -205,8 +206,8 @@ public sealed class SyncService : IDisposable
         for (var round = 0; round < 4 && _state is { } state; round++)
         {
             var key = SyncKey.Parse(state.Code) ?? throw new SyncException("The link code is damaged. Unlink and link again.");
-            var local = _tracker.Export();
-            var synced = state.Synced is null ? null : RestorePoints.Decompress(state.Synced);
+            var export = _tracker.Export();
+            var synced = state.Synced is null ? null : UnknownFields.Read(RestorePoints.Decompress(state.Synced));
             var read = await _relay.ReadAsync(key, state.Version, cancellationToken);
             NeedsUpdate = false;
 
@@ -215,26 +216,26 @@ public sealed class SyncService : IDisposable
             if (read.Status == RelayStatus.Found)
             {
                 var envelope = await OpenAsync(key, read.Data!);
-                if (envelope.IsNewerThan(AppInfo.Version))
+                var remote = ReadData(envelope);
+
+                // The fields this app doesn't know stay as last synced (or as the other device has them): untouched here.
+                var local = UnknownFields.Keep(export, synced, remote);
+                var localChanged = !JsonNode.DeepEquals(local, synced);
+                var merged = (JsonObject)DataMerge.Merge(
+                    synced,
+                    local,
+                    remote,
+                    localIsNewer: localChanged && (state.LocalChangedAt ?? DateTime.MinValue) > envelope.ChangedAt)!;
+                var mergedJson = merged.ToJsonString();
+                if (TrackerJson.Serialize(TrackerJson.Deserialize(mergedJson)) != export)
                 {
-                    NeedsUpdate = true;
-                    throw new SyncException("The other device has a newer version of the app. Update this one to sync.");
+                    await ApplyAsync(mergedJson);
                 }
 
-                var localChanged = local != synced;
-                var merged = DataMerge.Merge(
-                    synced is null ? null : TrackerJson.Deserialize(synced),
-                    TrackerJson.Deserialize(local),
-                    TrackerJson.Deserialize(envelope.Json),
-                    localIsNewer: localChanged && (state.LocalChangedAt ?? DateTime.MinValue) > envelope.ChangedAt);
-                result = TrackerJson.Serialize(merged);
-                if (result != local)
-                {
-                    await ApplyAsync(result);
-                    result = _tracker.Export(); // as the app holds it (e.g. the to-do day rolled over)
-                }
-
-                if (result == TrackerJson.Serialize(TrackerJson.Deserialize(envelope.Json)))
+                // As the app holds it (e.g. the to-do day rolled over), with the fields it doesn't know.
+                var resultNode = UnknownFields.Keep(_tracker.Export(), merged);
+                result = resultNode.ToJsonString();
+                if (JsonNode.DeepEquals(resultNode, remote))
                 {
                     version = read.Version;
                 }
@@ -255,15 +256,16 @@ public sealed class SyncService : IDisposable
             else
             {
                 // Nothing new there (or an emptied mailbox): send this device's changes, if any.
-                result = local;
+                var local = UnknownFields.Keep(export, synced);
+                result = local.ToJsonString();
                 var baseVersion = read.Status == RelayStatus.Empty ? 0 : state.Version;
-                if (local == synced && read.Status == RelayStatus.NotModified)
+                if (JsonNode.DeepEquals(local, synced) && read.Status == RelayStatus.NotModified)
                 {
                     version = state.Version;
                 }
                 else
                 {
-                    var written = await _relay.WriteAsync(key, baseVersion, await SealAsync(key, local, state.LocalChangedAt ?? Now), cancellationToken);
+                    var written = await _relay.WriteAsync(key, baseVersion, await SealAsync(key, result, state.LocalChangedAt ?? Now), cancellationToken);
                     if (!written.Written)
                     {
                         continue;
@@ -289,6 +291,25 @@ public sealed class SyncService : IDisposable
     private async Task<SyncEnvelope> OpenAsync(SyncKey key, string data) =>
         SyncEnvelope.Parse(await _cipher.DecryptAsync(key, data))
         ?? throw new SyncException("The data on the sync server can't be read with this code.");
+
+    /// <summary>The other device's data, with the fields this app doesn't know kept as they are.</summary>
+    private JsonObject ReadData(SyncEnvelope envelope)
+    {
+        try
+        {
+            return UnknownFields.Read(envelope.Json);
+        }
+        catch (FormatException) when (envelope.IsNewerThan(AppInfo.Version))
+        {
+            // Only a new data format stops the sync: new fields alone are kept and passed on.
+            NeedsUpdate = true;
+            throw new SyncException("The other device has a newer version of the app. Update this one to sync.");
+        }
+        catch (FormatException)
+        {
+            throw new SyncException("The data on the sync server can't be read.");
+        }
+    }
 
     private async Task ApplyAsync(string json)
     {
