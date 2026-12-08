@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The splash shows the logo alone on the look's color, without the indigo disk around it (Android 13+) (#190).
+
 ## [1.19.1] - 2026-12-08
 
 ### Changed
