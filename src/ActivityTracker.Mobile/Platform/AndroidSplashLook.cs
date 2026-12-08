@@ -15,8 +15,8 @@ public sealed class AndroidSplashLook : ISplashLook
             return;
         }
 
-        // 0 (no style) goes back to the manifest's splash: the app's indigo.
-        var style = lookId is null ? 0 : activity.Resources!.GetIdentifier(StyleName(lookId), "style", activity.PackageName);
+        // No look: the app's indigo (#190: a style too, so the logo shows without the launcher icon's disk).
+        var style = activity.Resources!.GetIdentifier(StyleName(lookId ?? "default"), "style", activity.PackageName);
         activity.SplashScreen.SetSplashScreenTheme(style);
     }
 

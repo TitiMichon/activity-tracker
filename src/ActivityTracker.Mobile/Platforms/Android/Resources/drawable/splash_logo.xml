@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The splash icon (#190): Titi's pixel-art check alone (art/app/LogoApp.png, on transparent: MAUI's own splash image bakes the indigo in), without the launcher icon's disk, so the look's color shows
+     all around it. Android scales it up and crops it to a circle: at 120dp the check (48×38 of the 66 grid) stays inside. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="120dp" android:height="120dp" android:gravity="center">
+        <bitmap android:gravity="fill" android:src="@drawable/splash_logo_art" android:filter="false" />
+    </item>
+</layer-list>
