@@ -78,6 +78,9 @@
     <!-- The Steps tracker (#193) reads the phone's step counter: the user allows it when adding the tracker. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+    <!-- The sync QR scanner (#214), asked for only when scanning. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Backups in Documents/Activity Tracker on Android 8 and 9; from Android 10 MediaStore needs no permission. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 </manifest>

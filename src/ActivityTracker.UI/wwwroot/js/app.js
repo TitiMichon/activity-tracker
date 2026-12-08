@@ -247,3 +247,92 @@ try {
 if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => { });
 }
+
+// ---- Sync between devices (#214) ----
+// AES-256-GCM with the linked devices' key (WebCrypto: in the browser and the Android web view), the link's QR code
+// (qrcode-generator, MIT) and a camera scanner (jsQR, Apache-2.0), both loaded only when needed.
+(() => {
+    const toBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const toBase64 = (bytes) => {
+        let text = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+            text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(text);
+    };
+    const aes = (b64) => crypto.subtle.importKey("raw", toBytes(b64), "AES-GCM", false, ["encrypt", "decrypt"]);
+    const scripts = {};
+    const load = (name) => scripts[name] ??= new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = `_content/ActivityTracker.UI/js/lib/${name}.js`;
+        s.onload = resolve;
+        s.onerror = () => { delete scripts[name]; reject(new Error(`${name} could not be loaded`)); };
+        document.head.appendChild(s);
+    });
+
+    Object.assign(window.tracker, {
+        syncEncrypt: async (keyB64, text) => {
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aes(keyB64), new TextEncoder().encode(text)));
+            const all = new Uint8Array(iv.length + sealed.length);
+            all.set(iv);
+            all.set(sealed, iv.length);
+            return toBase64(all);
+        },
+        syncDecrypt: async (keyB64, data) => {
+            try {
+                const all = toBytes(data);
+                const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(0, 12) }, await aes(keyB64), all.subarray(12));
+                return new TextDecoder().decode(plain);
+            } catch {
+                return null; // another key, or damaged
+            }
+        },
+        qrSvg: async (text) => {
+            await load("qrcode");
+            const qr = qrcode(0, "M");
+            qr.addData(text);
+            qr.make();
+            return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+        },
+        copyText: async (text) => {
+            try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+        },
+        canScan: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+        // Shows the back camera in `video` and reads QR codes until one starts with `prefix`: calls `Scanned(text)`.
+        // Returns a handle whose `dispose()` stops the camera; null when the camera can't be opened.
+        scanQr: async (video, prefix, dotnet) => {
+            await load("jsQR");
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+            } catch {
+                return null;
+            }
+            video.srcObject = stream;
+            video.setAttribute("playsinline", "");
+            await video.play().catch(() => { });
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            let done = false;
+            const stop = () => { done = true; stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; };
+            const tick = () => {
+                if (done) { return; }
+                if (video.readyState >= 2 && video.videoWidth) {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    context.drawImage(video, 0, 0);
+                    const found = jsQR(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+                    if (found && found.data.toUpperCase().startsWith(prefix.toUpperCase())) {
+                        stop();
+                        dotnet.invokeMethodAsync("Scanned", found.data);
+                        return;
+                    }
+                }
+                setTimeout(tick, 200);
+            };
+            tick();
+            return { dispose: stop };
+        },
+    });
+})();

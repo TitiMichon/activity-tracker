@@ -2,6 +2,7 @@ using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Platform;
 using ActivityTracker.UI.Services;
+using ActivityTracker.UI.Sync;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -36,6 +37,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<UpdateService>();
         services.AddSingleton<BackupService>();
         services.AddSingleton<StepSync>(); // Steps trackers (#193)
+        services.AddSingleton<ISyncRelay>(_ => new HttpSyncRelay(HttpSyncRelay.CreateClient())); // sync (#214)
+        services.AddScoped<ISyncCipher, BrowserSyncCipher>(); // JS: scoped in the Android web view
+        services.AddScoped<SyncService>();
         return services;
     }
 

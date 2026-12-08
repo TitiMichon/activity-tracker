@@ -109,7 +109,7 @@ Get-ChildItem $output -Exclude (Split-Path $apk -Leaf) | Remove-Item -Recurse -F
 
 # Debug builds get INTERNET added automatically, release builds only have what the manifest declares (#63).
 Step "Checking the APK permissions"
-$required = @("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES", "ACTIVITY_RECOGNITION")
+$required = @("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "REQUEST_INSTALL_PACKAGES", "ACTIVITY_RECOGNITION", "CAMERA")
 $sdkDirs = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Android/Sdk")) |
     Where-Object { $_ -and (Test-Path (Join-Path $_ "build-tools")) }
 $aapt2 = $sdkDirs | ForEach-Object { Get-ChildItem (Join-Path $_ "build-tools/*/aapt2*") -File -ErrorAction SilentlyContinue } |

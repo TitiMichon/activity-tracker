@@ -1,0 +1,246 @@
+@* Settings → Sync (#49, #214): link this device with others by a QR code, then their data stays the same. *@
+@using ActivityTracker.Core.Sync
+@using ActivityTracker.UI.Sync
+@implements IAsyncDisposable
+@inject SyncService Sync
+@inject IJSRuntime JS
+@inject ToastService Toasts
+
+<section class="card sync-card" data-testid="sync-card">
+    <h2>Sync</h2>
+
+    @if (_mode == Mode.Code && _code is not null)
+    {
+        <p>On the other device: <strong>Settings → Sync → Scan a code</strong>.</p>
+        <div class="sync-qr" data-testid="sync-qr">@((MarkupString)(_qr ?? ""))</div>
+        <p class="sync-code muted" data-testid="sync-code">@_code</p>
+        <div class="actions left">
+            <button type="button" class="btn" data-testid="sync-copy" @onclick="CopyAsync">Copy the code</button>
+            <button type="button" class="btn primary" data-testid="sync-done" @onclick="CloseAsync">Done</button>
+        </div>
+    }
+    else if (_mode == Mode.Scan)
+    {
+        <video class="sync-video" @ref="_video" muted playsinline data-testid="sync-video"></video>
+        <div class="actions left">
+            <button type="button" class="btn" data-testid="sync-cancel" @onclick="CloseAsync">Cancel</button>
+        </div>
+    }
+    else if (_mode == Mode.Choose && _preview is { } p)
+    {
+        <p data-testid="sync-preview">The other device has @p.Activities activities, @p.Entries entries and @p.Tasks to-dos. Which data do both keep?</p>
+        <div class="actions left">
+            <button type="button" class="btn primary" data-testid="sync-keep-theirs" @onclick="() => JoinAsync(true)">The other device's</button>
+            <button type="button" class="btn" data-testid="sync-keep-mine" @onclick="() => JoinAsync(false)">This device's</button>
+            <button type="button" class="btn ghost" data-testid="sync-cancel" @onclick="CloseAsync">Cancel</button>
+        </div>
+        <p class="muted">The data replaced stays in History, to undo.</p>
+    }
+    else if (Sync.IsLinked)
+    {
+        <p data-testid="sync-status">
+            🔗 Linked ·
+            @if (Sync.IsSyncing)
+            {
+                <text>syncing…</text>
+            }
+            else if (Sync.LastSync is { } last)
+            {
+                <text>synced @last.ToString("ddd d MMM HH:mm")</text>
+            }
+        </p>
+        <div class="actions left">
+            <button type="button" class="btn" data-testid="sync-now" disabled="@Sync.IsSyncing" @onclick="() => Sync.SyncAsync()">Sync now</button>
+            <button type="button" class="btn" data-testid="sync-add" @onclick="ShowCodeAsync">Add a device</button>
+            <ConfirmButton Text="Unlink" ConfirmText="Really unlink?" OnConfirm="Sync.UnlinkAsync" />
+        </div>
+    }
+    else
+    {
+        <p class="muted">Use the same data on your phone and your computer.</p>
+        <div class="actions left">
+            <button type="button" class="btn primary" data-testid="sync-show" disabled="@_busy" @onclick="ShowCodeAsync">Show a code</button>
+            @if (_canScan)
+            {
+                <button type="button" class="btn" data-testid="sync-scan" @onclick="ScanAsync">Scan a code</button>
+            }
+        </div>
+        <form class="sync-paste" @onsubmit="() => PreviewAsync(_typed)">
+            <input class="input" placeholder="or paste a code" @bind="_typed" @bind:event="oninput" data-testid="sync-input" />
+            <button type="submit" class="btn" disabled="@(_busy || string.IsNullOrWhiteSpace(_typed))" data-testid="sync-join">Link</button>
+        </form>
+    }
+
+    @if ((_error ?? Sync.Error) is { } error)
+    {
+        <p class="error" role="alert" data-testid="sync-error">@error</p>
+    }
+</section>
+
+@code {
+    private enum Mode { None, Code, Scan, Choose }
+
+    private Mode _mode;
+    private string? _code;
+    private string? _qr;
+    private string? _typed;
+    private string? _error;
+    private bool _busy;
+    private bool _canScan;
+    private SyncPreview? _preview;
+    private ElementReference _video;
+    private IJSObjectReference? _scanner;
+    private DotNetObjectReference<SyncCard>? _self;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sync.Changed += Refresh;
+        await Sync.LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                _canScan = await JS.InvokeAsync<bool>("tracker.canScan");
+            }
+            catch (JSException)
+            {
+                _canScan = false;
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ShowCodeAsync()
+    {
+        await RunAsync(async () =>
+        {
+            _code = Sync.Code ?? await Sync.StartLinkAsync();
+            _qr = await JS.InvokeAsync<string>("tracker.qrSvg", _code);
+            _mode = Mode.Code;
+        });
+    }
+
+    private async Task CopyAsync()
+    {
+        if (_code is not null && await JS.InvokeAsync<bool>("tracker.copyText", _code))
+        {
+            Toasts.Show("Code copied.");
+        }
+    }
+
+    private async Task ScanAsync()
+    {
+        _error = null;
+        _mode = Mode.Scan;
+        StateHasChanged();
+        await Task.Yield();
+        _self ??= DotNetObjectReference.Create(this);
+        _scanner = await JS.InvokeAsync<IJSObjectReference?>("tracker.scanQr", _video, SyncKey.Prefix, _self);
+        if (_scanner is null)
+        {
+            _mode = Mode.None;
+            _error = "The camera can't be opened. Allow it, or paste the code instead.";
+        }
+    }
+
+    [JSInvokable]
+    public async Task Scanned(string code)
+    {
+        await StopScannerAsync();
+        await InvokeAsync(() => PreviewAsync(code));
+    }
+
+    private async Task PreviewAsync(string? code)
+    {
+        await RunAsync(async () =>
+        {
+            _preview = await Sync.PreviewAsync(code ?? "");
+            if (_preview is null)
+            {
+                _mode = Mode.None;
+                _error = "This is not a link code.";
+            }
+            else
+            {
+                _mode = Mode.Choose;
+            }
+        });
+    }
+
+    private async Task JoinAsync(bool keepTheirs)
+    {
+        await RunAsync(async () =>
+        {
+            await Sync.JoinAsync(keepTheirs);
+            _mode = Mode.None;
+            _typed = null;
+            Toasts.Show("Linked: this device now syncs.");
+        });
+    }
+
+    private async Task CloseAsync()
+    {
+        await StopScannerAsync();
+        _mode = Mode.None;
+        _code = null;
+        _qr = null;
+        _preview = null;
+        _error = null;
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (SyncException ex)
+        {
+            _mode = Mode.None;
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _mode = Mode.None;
+            _error = "Can't reach the sync server. Check the connection and try again.";
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task StopScannerAsync()
+    {
+        if (_scanner is not null)
+        {
+            try
+            {
+                await _scanner.InvokeVoidAsync("dispose");
+                await _scanner.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+
+            _scanner = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Sync.Changed -= Refresh;
+        await StopScannerAsync();
+        _self?.Dispose();
+    }
+}

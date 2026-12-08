@@ -1147,3 +1147,12 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .app.themed .content :is(.card, .btn, input, textarea, select, .look-preview) { text-shadow: none; }
 .app.themed .content :is(.card, .btn, .look-preview) :is(svg, .tracker-circle) { filter: none; }
 .look-theme { overflow: hidden; }
+
+/* Settings → Sync (#214): the link's QR code (dark on white, whatever the colors, so cameras read it), the camera. */
+.sync-qr { width: min(240px, 70vw); margin: 8px 0; background: #fff; border-radius: 12px; line-height: 0; }
+.sync-qr svg { width: 100%; height: auto; }
+.sync-qr svg rect[fill="#ffffff"], .sync-qr svg path { shape-rendering: crispEdges; }
+.sync-code { font-family: ui-monospace, monospace; font-size: .8rem; word-break: break-all; user-select: all; }
+.sync-video { width: 100%; max-height: 50vh; border-radius: 12px; background: #000; object-fit: cover; }
+.sync-paste { display: flex; gap: 8px; margin-top: 12px; }
+.sync-paste .input { flex: 1; min-width: 0; }
