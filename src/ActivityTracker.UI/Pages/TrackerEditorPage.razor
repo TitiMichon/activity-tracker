@@ -99,6 +99,12 @@
             </div>
             <input class="te-plain te-amount" type="number" step="any" min="0" inputmode="decimal" @bind="_amount"
                    placeholder="@(_limitMode ? "Limit" : "Goal")" aria-label="@(_limitMode ? "Daily limit" : "Daily goal")" data-testid="tracker-amount" />
+            @if (_model.IsSteps && !_limitMode)
+            {
+                @* A second goal (#193): e.g. at least 6,000 steps, 10,000 at best. *@
+                <input class="te-plain te-amount" type="number" step="any" min="0" inputmode="decimal" @bind="_stretch"
+                       placeholder="Best" aria-label="Second daily goal" data-testid="tracker-stretch" />
+            }
         </section>
     }
     else if (_model.Kind == ActivityKind.Scale)
@@ -210,6 +216,7 @@
 
     /// <summary>Quantity: the daily goal or limit typed, see <see cref="_limitMode"/>.</summary>
     private double? _amount;
+    private double? _stretch; // a Steps tracker's second goal (#193)
     private IReadOnlyList<string> _errors = [];
     private Guid? _loadedFor;
     private bool _redirecting;
@@ -267,6 +274,7 @@
         // An older tracker with both a goal and a limit shows its goal; saving keeps only what is shown.
         _limitMode = _model?.DailyGoal is null && _model?.DailyLimit is not null;
         _amount = _limitMode ? _model?.DailyLimit : _model?.DailyGoal;
+        _stretch = _model?.DailyStretchGoal;
     }
 
     private void SetIcon(string? value) => _model!.Icon = EmojiText.LastSymbol(value);
@@ -336,6 +344,7 @@
         var quantity = model.Kind == ActivityKind.Quantity;
         model.DailyGoal = quantity && !_limitMode ? _amount : null;
         model.DailyLimit = quantity && _limitMode ? _amount : null;
+        model.DailyStretchGoal = quantity && !_limitMode && model.IsSteps ? _stretch : null;
 
         _errors = ActivityValidator.Validate(model);
         if (_errors.Count > 0)

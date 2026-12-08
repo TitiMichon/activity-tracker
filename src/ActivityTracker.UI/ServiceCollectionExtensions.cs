@@ -35,6 +35,7 @@ public static class ServiceCollectionExtensions
         });
         services.AddSingleton<UpdateService>();
         services.AddSingleton<BackupService>();
+        services.AddSingleton<StepSync>(); // Steps trackers (#193)
         return services;
     }
 
@@ -52,6 +53,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISplashLook, NoSplashLook>(); // a web app's splash comes from its manifest
         services.AddSingleton<IBackupFolder, NoBackupFolder>(); // a browser cannot write files on its own: reminder + download
         services.AddSingleton<IBackupScheduler, NoBackupScheduler>();
+        services.AddSingleton<IStepCounter, NoStepCounter>(); // no step counter in a browser
         return services;
     }
 }
