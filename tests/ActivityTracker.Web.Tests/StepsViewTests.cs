@@ -19,7 +19,7 @@ public class StepsViewTests : WebTestBase
     {
         var page = Render<ActivitiesPage>();
         Assert.Empty(page.FindAll("[data-testid=template-steps]")); // the web app: none
-        Assert.Empty(page.FindAll(".chip").Where(c => c.TextContent.Contains("Steps")));
+        Assert.DoesNotContain(page.FindAll(".chip"), c => c.TextContent.Contains("Steps"));
 
         StepCounter.IsSupported = true;
         StepCounter.Reading = new StepReading(1000, Boot);
