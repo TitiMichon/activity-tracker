@@ -1,0 +1,17 @@
+@* Today's header (#210): the level under the date, the XP gauge with notches next to it, the XP of the level under its
+   end, and the gold under the level. Small, around the app, never in front of it. *@
+@inherits TrackerComponentBase
+
+@{
+    var p = Tracker.Progress();
+    var percent = p.LevelNeeded == 0 ? 0 : 100.0 * p.LevelXp / p.LevelNeeded;
+}
+<div class="player" data-testid="player">
+    <div class="xp-bar" role="progressbar" aria-label="XP of level @p.Level" aria-valuemin="0" aria-valuemax="@p.LevelNeeded"
+         aria-valuenow="@p.LevelXp" data-testid="xp-bar">
+        <span class="xp-fill" style="width:@(percent.ToString("0.#", CultureInfo.InvariantCulture))%"></span>
+    </div>
+    <span class="player-level" data-testid="player-level">LVL.@p.Level</span>
+    <span class="player-xp" data-testid="player-xp">@p.LevelXp/@p.LevelNeeded</span>
+    <span class="player-gold" data-testid="player-gold" aria-label="@p.Gold gold">🪙 @p.Gold</span>
+</div>

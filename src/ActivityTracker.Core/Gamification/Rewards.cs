@@ -125,7 +125,7 @@ public static class Rewards
             var goldLeft = ActivitiesWithGoldPerDay;
             foreach (var activity in activities)
             {
-                if (!ScheduleCalculator.IsDue(activity, day) || !IsDone(activity, day, data.Entries, withinLimit))
+                if (!ScheduleCalculator.IsDue(activity, day) || !IsDone(activity, day, entries, withinLimit))
                 {
                     continue;
                 }
@@ -151,6 +151,7 @@ public static class Rewards
         return rewards;
     }
 
+    /// <param name="entries">The day's entries.</param>
     private static bool IsDone(Activity activity, DateOnly day, IEnumerable<Entry> entries, Dictionary<Guid, HashSet<DateOnly>> withinLimit) =>
         activity.Goal is { IsLimit: true }
             ? withinLimit[activity.Id].Contains(day)
