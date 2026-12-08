@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- The Track tab shows Titi's pixel-art icon, with a dark outline so it reads on light themes (#195).
+
 ## [1.20.0] - 2026-12-08
 
 ### Added
