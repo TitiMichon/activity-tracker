@@ -5,8 +5,18 @@
 
 @if (Icons.IsSupported)
 {
-    <section class="card" data-testid="app-icons">
-        <h2>App icon</h2>
+    @* Folded (#188): the backgrounds take room, so closed it shows only the icon in use. *@
+    <details class="card app-icon-picker" data-testid="app-icons">
+        <summary data-testid="app-icon-summary">
+            <h2>App icon</h2>
+            @if (AppIcons.All.FirstOrDefault(i => i.Id == _current) is { } current)
+            {
+                <span class="app-icon small" style="background:@AppIcons.Background(current)" data-testid="app-icon-current">
+                    <img src="_content/ActivityTracker.UI/img/logo.png" alt="" />
+                </span>
+            }
+            <span class="app-icon-chevron" aria-hidden="true"></span>
+        </summary>
         @foreach (var family in AppIcons.All.GroupBy(i => i.Family))
         {
             <div class="app-icons" role="radiogroup" aria-label="@family.Key">
@@ -21,7 +31,7 @@
                 }
             </div>
         }
-    </section>
+    </details>
 }
 
 @code {
