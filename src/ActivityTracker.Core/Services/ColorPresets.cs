@@ -55,6 +55,23 @@ public static class ColorPresets
 
     public static ColorPreset? Find(string? id) => id is null ? null : All.FirstOrDefault(p => p.Id == id);
 
+    /// <summary>The id of "My colors" with colors of your own (#225).</summary>
+    public const string MineId = "mine";
+
+    /// <summary>
+    /// Your own colors as a preset (#225). Whether the app is dark, and the text on the accent, follow from the colors
+    /// picked, so there are fewer of them to pick.
+    /// </summary>
+    public static ColorPreset Mine(MyColors colors)
+    {
+        var palette = Enumerable.Range(0, Slots)
+            .Select(i => i < colors.Palette.Count && EntryAppearance.IsHexColor(colors.Palette[i]) ? colors.Palette[i] : new MyColors().Palette[i])
+            .ToList();
+        var dark = ColorMath.FromHex(colors.Background).Lightness < .5;
+        var onAccent = ColorMath.FromHex(colors.Accent).Lightness > .62 ? "#111111" : "#ffffff";
+        return new(MineId, "My colors", "", colors.Background, colors.Surface, colors.Text, colors.Accent, onAccent, dark, palette, dark ? 0.3 : 1);
+    }
+
     /// <summary>The color of an item in <paramref name="slot"/> under <paramref name="preset"/>.</summary>
     public static string ItemColor(ColorPreset preset, int slot) => preset.Palette[Math.Abs(slot) % preset.Palette.Count];
 
