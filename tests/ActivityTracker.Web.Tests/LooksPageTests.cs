@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Services;
+using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Layout;
 using ActivityTracker.UI.Pages;
 using Bunit;
@@ -45,6 +46,30 @@ public class LooksPageTests : WebTestBase
 
         cut.Find("[data-testid=look-mine]").Click();
         Assert.Null(Tracker.Look);
+    }
+
+    [Fact]
+    public async Task My_colors_open_to_pick_your_own()
+    {
+        var cut = Render<LooksPage>();
+        Assert.Empty(cut.FindAll("[data-testid=my-colors]"));
+
+        cut.Find("[data-testid=look-mine]").Click();
+        var accent = cut.FindComponents<ColorWheel>().Single(w => w.Instance.TestId == "my-color-accent");
+        await cut.InvokeAsync(() => accent.Instance.OnPicked.InvokeAsync("#0f766e"));
+
+        Assert.Equal(ColorPresets.MineId, Tracker.Look!.Id);
+        Assert.Equal("#0f766e", Tracker.Look.Accent);
+        Assert.Equal("true", cut.Find("[data-testid=look-mine]").GetAttribute("aria-pressed"));
+
+        cut.Find("[data-testid=look-neon-green]").Click(); // another preset closes the panel and keeps yours
+        Assert.Empty(cut.FindAll("[data-testid=my-colors]"));
+        Assert.Equal("#0f766e", Tracker.MyColors!.Accent);
+
+        cut.Find("[data-testid=look-mine]").Click();
+        cut.Find("[data-testid=my-colors-reset]").Click();
+        Assert.Null(Tracker.Look);
+        Assert.Empty(cut.FindAll("[data-testid=my-colors-reset]"));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Persistence;
 
 namespace ActivityTracker.Core.Services;
 
@@ -9,8 +10,30 @@ namespace ActivityTracker.Core.Services;
 /// </summary>
 public sealed partial class TrackerService
 {
-    /// <summary>The preset in use; null for "My colors".</summary>
-    public ColorPreset? Look => ColorPresets.Find(_data.Settings.Look);
+    /// <summary>The preset in use; null for "My colors" without colors of your own.</summary>
+    public ColorPreset? Look => Preset(_data.Settings.Look);
+
+    /// <summary>The colors picked for "My colors" (#225); null for the app's own.</summary>
+    public MyColors? MyColors => _data.Settings.MyColors;
+
+    /// <summary>Makes <paramref name="colors"/> "My colors" (#225) and uses them, repainting the items that have a slot.</summary>
+    public Task SaveMyColorsAsync(MyColors colors)
+    {
+        _data.Settings.MyColors = TrackerJson.Clone(colors);
+        return ApplyAsync(ColorPresets.MineId, null);
+    }
+
+    /// <summary>Back to the app's own colors for "My colors", and uses them.</summary>
+    public Task ResetMyColorsAsync()
+    {
+        _data.Settings.MyColors = null;
+        return ApplyAsync(null, null);
+    }
+
+    private ColorPreset? Preset(string? id) =>
+        id == ColorPresets.MineId
+            ? _data.Settings.MyColors is { } mine ? ColorPresets.Mine(mine) : null
+            : ColorPresets.Find(id);
 
     /// <summary>The slot of the next new item: items take the six slots in turn.</summary>
     public int NextColorSlot() => (_data.Activities.Count + _data.Lists.Count(l => !TodoList.IsBuiltIn(l.Id))) % ColorPresets.Slots;
@@ -47,7 +70,7 @@ public sealed partial class TrackerService
     public string? ThemeId => _data.Settings.Theme;
 
     /// <summary>
-    /// Uses <paramref name="presetId"/>, or "My colors" when null, and repaints the items that have a slot. Leaves the
+    /// Uses <paramref name="presetId"/>, or "My colors" when null (with your own colors, if you picked some), and repaints the items that have a slot. Leaves the
     /// theme, if one was in use.
     /// </summary>
     /// <exception cref="ArgumentException">There is no such preset.</exception>
@@ -59,7 +82,12 @@ public sealed partial class TrackerService
 
     private async Task ApplyAsync(string? presetId, string? themeId)
     {
-        var preset = ColorPresets.Find(presetId);
+        if (presetId is null && _data.Settings.MyColors is not null)
+        {
+            presetId = ColorPresets.MineId;
+        }
+
+        var preset = Preset(presetId);
         if (presetId is not null && preset is null)
         {
             throw new ArgumentException($"No color preset named {presetId}.", nameof(presetId));

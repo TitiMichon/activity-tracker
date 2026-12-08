@@ -77,6 +77,43 @@ public class ColorPresetTests
     }
 
     [Fact]
+    public async Task My_own_colors_are_a_preset_and_reset_brings_the_items_colors_back()
+    {
+        var run = await AddAsync("Run", "#ef4444");
+        var mine = new MyColors { Background = "#101820", Surface = "#1c2733", Text = "#f0f0f0", Accent = "#ffd166" };
+        mine.Palette[0] = "#06d6a0";
+
+        await _sut.SaveMyColorsAsync(mine);
+
+        Assert.Equal(ColorPresets.MineId, _sut.Look!.Id);
+        Assert.True(_sut.Look.Dark); // from the background
+        Assert.Equal("#111111", _sut.Look.AccentText); // dark text on a light accent
+        Assert.Equal("#06d6a0", _sut.GetActivity(run.Id)!.Color);
+
+        await _sut.ApplyLookAsync(Neon.Id);
+        await _sut.ApplyLookAsync(null); // "My colors" again: yours
+        Assert.Equal("#06d6a0", _sut.GetActivity(run.Id)!.Color);
+
+        await _sut.ResetMyColorsAsync();
+
+        Assert.Null(_sut.Look);
+        Assert.Null(_sut.MyColors);
+        Assert.Equal("#ef4444", _sut.GetActivity(run.Id)!.Color);
+    }
+
+    [Fact]
+    public void My_colors_fill_a_missing_or_broken_item_color()
+    {
+        var preset = ColorPresets.Mine(new MyColors { Palette = ["#123456", "nope"] });
+
+        Assert.Equal(ColorPresets.Slots, preset.Palette.Count);
+        Assert.Equal("#123456", preset.Palette[0]);
+        Assert.Equal(new MyColors().Palette[1], preset.Palette[1]);
+        Assert.False(preset.Dark);
+        Assert.Equal("#ffffff", preset.AccentText);
+    }
+
+    [Fact]
     public async Task The_look_and_the_own_colors_are_kept_after_a_reload()
     {
         var run = await AddAsync("Run", "#ef4444");

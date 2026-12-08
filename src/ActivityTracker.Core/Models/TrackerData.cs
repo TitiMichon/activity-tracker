@@ -48,11 +48,32 @@ public sealed class TrackerSettings
     /// <summary>The Todo tab's settings (#129). An optional field: older data reads as the defaults.</summary>
     public TodoSettings Todo { get; set; } = new();
 
-    /// <summary>The color preset in use (#148, see <c>ColorPresets</c>); null for "My colors". An optional field.</summary>
+    /// <summary>
+    /// The color preset in use (#148, see <c>ColorPresets</c>); null for "My colors", <c>mine</c> for "My colors" with
+    /// colors of your own (<see cref="MyColors"/>, #225). An optional field.
+    /// </summary>
     public string? Look { get; set; }
+
+    /// <summary>The colors you picked for "My colors" (#225); null for the app's own. An optional field.</summary>
+    public MyColors? MyColors { get; set; }
 
     /// <summary>The theme in use (#150, see <c>ThemeCatalog</c>), drawn with the colors of <see cref="Look"/>; null for none.</summary>
     public string? Theme { get; set; }
+}
+
+/// <summary>Your own color preset (#225): the app's colors and the six item colors, picked on the Looks page.</summary>
+public sealed class MyColors
+{
+    public string Background { get; set; } = "#f6f6fa";
+
+    public string Surface { get; set; } = "#ffffff";
+
+    public string Text { get; set; } = "#1b1b24";
+
+    public string Accent { get; set; } = "#4f46e5";
+
+    /// <summary>The six item colors, slot 0 to 5.</summary>
+    public List<string> Palette { get; set; } = ["#ef4444", "#f59e0b", "#22c55e", "#0ea5e9", "#8b5cf6", "#ec4899"];
 }
 
 /// <summary>When the daily tracker reminder (#103) comes.</summary>

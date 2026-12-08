@@ -1116,6 +1116,16 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 }
 .look-name { font-weight: 600; font-size: .9rem; padding: 0 .2rem; }
 .look.active .look-name::after { content: " ✓"; color: var(--accent); }
+/* "My colors" (#225): your own colors, each a round swatch that opens the color wheel. */
+.my-colors {
+    grid-column: 1 / -1; display: flex; flex-direction: column; gap: .6rem; padding: .75rem; border-radius: var(--radius);
+    background: var(--surface); box-shadow: var(--shadow);
+}
+.my-colors-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .5rem; }
+.my-color { display: flex; align-items: center; gap: .5rem; font-size: .9rem; }
+.my-colors-label { font-size: .9rem; color: var(--muted); }
+.my-colors-items { display: flex; flex-wrap: wrap; gap: .5rem; }
+.my-colors-actions { display: flex; justify-content: flex-end; gap: .5rem; }
 
 /* ---------- Themes (#150): pixel-art layers under the app, scaled by whole numbers without smoothing ---------- */
 .theme-layers { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
