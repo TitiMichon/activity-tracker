@@ -55,6 +55,7 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
 
         _data = TrackerJson.Deserialize(json);
         _loaded = true;
+        _progress = null;
         RollTodoDay();
         Changed?.Invoke();
     }
@@ -277,6 +278,7 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
     private async Task PersistAsync()
     {
         await store.SaveAsync(TrackerJson.Serialize(_data));
+        _progress = null;
         Changed?.Invoke();
     }
 }
