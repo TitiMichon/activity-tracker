@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-08
+
 ### Changed
 
 - The Activities tab shows Titi's pixel-art guitar (#184).
