@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Sync between devices: Settings → Sync shows a QR code to scan (or a code to paste) on the other device. Then the phone and the computer keep the same data: each change reaches the other, encrypted on the device so the sync server can't read it, and changes made on both sides are all kept (#49, #212, #213, #214).
+
 ## [1.23.0] - 2026-12-08
 
 ### Added
