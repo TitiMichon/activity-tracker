@@ -2,7 +2,8 @@
 @inherits TrackerComponentBase
 @inject ThemeCatalog Themes
 
-@* The 🛍 of Today (#148): color presets for the whole app. A tap uses one at once; "My colors" goes back to yours. *@
+@* The 🛍 of Today (#148): color presets for the whole app. A tap uses one at once; "My colors" goes back to yours.
+   Colors first, all in one block; then the themes, which bring something more than colors (#199). *@
 
 <PageTitle>Looks · Activity Tracker</PageTitle>
 
@@ -12,6 +13,12 @@
 </div>
 
 <div class="looks" data-testid="looks">
+    <h2 class="looks-family">Colors</h2>
+    @Swatch(null, "My colors", MyColors)
+    @foreach (var preset in ColorPresets.All)
+    {
+        @Swatch(preset.Id, preset.Name, preset)
+    }
     @if (Themes.All.Count > 0)
     {
         <h2 class="looks-family">Themes</h2>
@@ -29,16 +36,6 @@
                 </span>
                 <span class="look-name">@theme.Name</span>
             </button>
-        }
-        <h2 class="looks-family">Colors</h2>
-    }
-    @Swatch(null, "My colors", MyColors)
-    @foreach (var family in ColorPresets.All.GroupBy(p => p.Family))
-    {
-        <h2 class="looks-family">@family.Key</h2>
-        @foreach (var preset in family)
-        {
-            @Swatch(preset.Id, preset.Name, preset)
         }
     }
 </div>
