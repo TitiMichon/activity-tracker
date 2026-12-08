@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-08
+
 ### Changed
 
 - Looks: all the colors first, in one block with short names (the plain Starry night colors are now Night, the Leopard ones Savanna), then the themes (#199).
