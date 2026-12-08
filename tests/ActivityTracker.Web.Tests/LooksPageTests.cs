@@ -18,7 +18,7 @@ public class LooksPageTests : WebTestBase
     }
 
     [Fact]
-    public void My_colors_come_first_among_the_colors_then_the_presets_by_family()
+    public void My_colors_come_first_then_every_preset_in_one_block()
     {
         var cut = Render<LooksPage>();
 
@@ -26,7 +26,8 @@ public class LooksPageTests : WebTestBase
         Assert.Equal(ColorPresets.All.Count + 1, looks.Count);
         Assert.Equal("look-mine", looks[0].GetAttribute("data-testid"));
         Assert.Equal("true", looks[0].GetAttribute("aria-pressed"));
-        Assert.Equal(["Pastel", "Neon", "Monochrome", "More"], cut.FindAll(".looks-family").Select(h => h.TextContent).Skip(2));
+        Assert.Equal(ColorPresets.All.Select(p => $"look-{p.Id}"), looks.Skip(1).Select(l => l.GetAttribute("data-testid"))); // no families (#199)
+        Assert.Equal("Night", cut.Find("[data-testid=look-starry-night] .look-name").TextContent);
     }
 
     [Fact]
@@ -64,11 +65,11 @@ public class LooksPageTests : WebTestBase
     }
 
     [Fact]
-    public void Themes_come_first_and_a_tap_uses_one_with_its_colors()
+    public void Themes_come_after_the_colors_and_a_tap_uses_one_with_its_colors()
     {
         var cut = Render<LooksPage>();
 
-        Assert.Equal(["Themes", "Colors", "Pastel", "Neon", "Monochrome", "More"], cut.FindAll(".looks-family").Select(h => h.TextContent));
+        Assert.Equal(["Colors", "Themes"], cut.FindAll(".looks-family").Select(h => h.TextContent));
         cut.Find("[data-testid=theme-test-night]").Click();
 
         Assert.Equal(("test-night", "starry-night"), (Tracker.ThemeId, Tracker.Look?.Id));

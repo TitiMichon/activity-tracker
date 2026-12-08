@@ -57,7 +57,7 @@ public class DataChangesTests
         Assert.Equal("Sport edited", Describe(d => d.Activities[0].Color = "#000000"));
         Assert.Equal("Day note", Describe(d => d.Notes[TestData.Monday] = "Rainy"));
         Assert.Equal("Settings", Describe(d => d.Settings.FirstDayOfWeek = DayOfWeek.Sunday));
-        Assert.Equal("Colors: Black & gold", Describe(d =>
+        Assert.Equal("Colors: Gold", Describe(d =>
         {
             d.Settings.Look = "mono-gold";
             d.Activities[0].Color = "#D4AF37";

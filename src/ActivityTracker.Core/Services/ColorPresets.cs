@@ -15,28 +15,31 @@ public static class ColorPresets
     /// <summary>Items take the slots 0 to 5 in turn.</summary>
     public const int Slots = 6;
 
-    /// <remarks>Forest, Sunset and Ocean have a tinted background, not a near-white one (#175).</remarks>
+    /// <remarks>
+    /// Forest, Sunset and Ocean have a tinted background, not a near-white one (#175). Short names, shown in one block on
+    /// the Looks page (#199); the themes' own colors are there too, under plain names (Night, Savanna).
+    /// </remarks>
     public static readonly IReadOnlyList<ColorPreset> All =
     [
-        new("pastel-lavender", "Lavender & peach", "Pastel", "#FBF7F4", "#FFFFFF", "#3D3550", "#9C82D1", "#FFFFFF", false,
+        new("pastel-lavender", "Lavender", "Pastel", "#FBF7F4", "#FFFFFF", "#3D3550", "#9C82D1", "#FFFFFF", false,
             ["#FFD8B1", "#E0C3FC", "#FFC8DD", "#FFF1B5", "#C8E7D8", "#BDE0FE"]),
-        new("pastel-mint", "Mint & rose", "Pastel", "#F5FBF7", "#FFFFFF", "#2F4038", "#5BB592", "#FFFFFF", false,
+        new("pastel-mint", "Mint", "Pastel", "#F5FBF7", "#FFFFFF", "#2F4038", "#5BB592", "#FFFFFF", false,
             ["#B8E6CF", "#FFC6D3", "#D7F2E3", "#F9B8C8", "#C9E4DE", "#FADADD"]),
-        new("pastel-sky", "Sky & butter", "Pastel", "#F6F9FD", "#FFFFFF", "#2D3A4F", "#5F9FE3", "#FFFFFF", false,
+        new("pastel-sky", "Sky", "Pastel", "#F6F9FD", "#FFFFFF", "#2D3A4F", "#5F9FE3", "#FFFFFF", false,
             ["#BDE0FE", "#FFF3B0", "#A2D2FF", "#FDE68A", "#CFE8FF", "#FFE8A3"]),
-        new("neon-green", "Acid green on black", "Neon", "#0A0A0A", "#161616", "#EDEDED", "#39FF14", "#0A0A0A", true,
+        new("neon-green", "Acid", "Neon", "#0A0A0A", "#161616", "#EDEDED", "#39FF14", "#0A0A0A", true,
             ["#39FF14", "#00F5D4", "#B8FF00", "#00FF85", "#7CFFCB", "#E6FF00"], 0.3),
-        new("neon-blue", "Electric blue on black", "Neon", "#05060F", "#0F1226", "#E6F0FF", "#00B3FF", "#05060F", true,
+        new("neon-blue", "Electric", "Neon", "#05060F", "#0F1226", "#E6F0FF", "#00B3FF", "#05060F", true,
             ["#00B3FF", "#3D5AFE", "#00E5FF", "#7C4DFF", "#18FFFF", "#2979FF"], 0.3),
-        new("neon-red", "Red on white", "Neon", "#FFFFFF", "#FFF3F4", "#1A1A1A", "#FF1744", "#FFFFFF", false,
+        new("neon-red", "Cherry", "Neon", "#FFFFFF", "#FFF3F4", "#1A1A1A", "#FF1744", "#FFFFFF", false,
             ["#FF1744", "#FF6E40", "#FF0055", "#FF4081", "#D50000", "#FF8A80"], 0.3),
-        new("neon-pink", "Pink & purple", "Neon", "#12001F", "#1F0936", "#FCE7FF", "#FF2EC4", "#12001F", true,
+        new("neon-pink", "Synthwave", "Neon", "#12001F", "#1F0936", "#FCE7FF", "#FF2EC4", "#12001F", true,
             ["#FF2EC4", "#B026FF", "#FF6AD5", "#8C1EFF", "#F72585", "#C77DFF"], 0.3),
-        new("mono-bw", "Black & white", "Monochrome", "#FFFFFF", "#F3F3F3", "#111111", "#111111", "#FFFFFF", false,
+        new("mono-bw", "Ink", "Monochrome", "#FFFFFF", "#F3F3F3", "#111111", "#111111", "#FFFFFF", false,
             ["#111111", "#3A3A3A", "#5E5E5E", "#8A8A8A", "#B5B5B5", "#DADADA"], 0.3),
-        new("mono-gold", "Black & gold", "Monochrome", "#0D0D0D", "#1A1A1A", "#F5E6C4", "#D4AF37", "#0D0D0D", true,
+        new("mono-gold", "Gold", "Monochrome", "#0D0D0D", "#1A1A1A", "#F5E6C4", "#D4AF37", "#0D0D0D", true,
             ["#D4AF37", "#E6C76A", "#B8860B", "#F0D78C", "#C9A227", "#A67C00"], 0.3),
-        new("starry-night", "Starry night", "More", "#0B1A3A", "#15274F", "#FFF6D5", "#FFD66B", "#0B1A3A", true,
+        new("starry-night", "Night", "More", "#0B1A3A", "#15274F", "#FFF6D5", "#FFD66B", "#0B1A3A", true,
             ["#FFD66B", "#8FB3FF", "#F2E8C9", "#6C8CD5", "#FFB347", "#B8C7FF"], 0.3),
         new("forest", "Forest", "More", "#DCE5CF", "#F4F2E6", "#2E3B2C", "#6B8F47", "#FFFFFF", false,
             ["#6B8F47", "#C9A66B", "#8A9A5B", "#B5651D", "#A3B18A", "#DDA15E"], 0.35),
@@ -44,7 +47,7 @@ public static class ColorPresets
             ["#FF7B54", "#FFB26B", "#FFD56F", "#E85D75", "#C8406A", "#939B62"], 0.35),
         new("ocean", "Ocean", "More", "#D2EBE9", "#F2FAF9", "#173B45", "#1F8A8A", "#FFFFFF", false,
             ["#1F8A8A", "#64C4C0", "#F2D7A7", "#2D6E7E", "#9ED9D4", "#E8B17A"], 0.35),
-        new("leopard", "Leopard", "More", "#E2B670", "#FFF6E6", "#3B2414", "#9A4E17", "#FFFFFF", false,
+        new("leopard", "Savanna", "More", "#E2B670", "#FFF6E6", "#3B2414", "#9A4E17", "#FFFFFF", false,
             ["#C8802F", "#6B4226", "#E0A84B", "#9A4E17", "#B8946A", "#D9673A"], 0.35),
     ];
 
