@@ -99,3 +99,27 @@ public sealed class FakeSplashLook : ISplashLook
 
     public void Use(string? lookId) => Used.Add(lookId);
 }
+
+/// <summary>A step counter (#193): none by default, like the web app; tests turn it on and set what it reads.</summary>
+public sealed class FakeStepCounter : IStepCounter
+{
+    public bool IsSupported { get; set; }
+
+    public bool HasAccess { get; set; }
+
+    /// <summary>What the user answers when asked.</summary>
+    public bool Allows { get; set; } = true;
+
+    public int Asked { get; private set; }
+
+    public Core.Services.StepReading? Reading { get; set; }
+
+    public Task<bool> RequestAccessAsync()
+    {
+        Asked++;
+        HasAccess |= Allows;
+        return Task.FromResult(HasAccess);
+    }
+
+    public Task<Core.Services.StepReading?> ReadAsync() => Task.FromResult(Reading);
+}

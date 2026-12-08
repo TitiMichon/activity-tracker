@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject ISplashLook Splash
 @inject ThemeCatalog Themes
+@inject StepSync Steps
 @implements IDisposable
 
 @{ var theme = Tracker.IsLoaded ? Themes.Find(Tracker.ThemeId) : null; }
@@ -90,6 +91,7 @@
             Reminders.Start();
             _ = Updates.StartAsync(); // in the background: never delays the app
             _ = Backups.StartAsync(); // writes the automatic backup when one is due
+            _ = CountStepsAsync(); // the Steps trackers (#193)
         }
         catch (FormatException ex)
         {
@@ -133,5 +135,47 @@
         }
     }
 
-    public void Dispose() => Tracker.Changed -= OnDataChanged;
+    private readonly CancellationTokenSource _closing = new();
+
+    /// <summary>The steps the phone counted (#193): now, then every half minute while the app is open.</summary>
+    private async Task CountStepsAsync()
+    {
+        if (!Steps.IsSupported)
+        {
+            return;
+        }
+
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        do
+        {
+            try
+            {
+                await Steps.SyncAsync();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("steps", "The steps could not be read", ex);
+            }
+        }
+        while (await NextTickAsync(timer));
+    }
+
+    private async Task<bool> NextTickAsync(PeriodicTimer timer)
+    {
+        try
+        {
+            return await timer.WaitForNextTickAsync(_closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Tracker.Changed -= OnDataChanged;
+        _closing.Cancel();
+        _closing.Dispose();
+    }
 }

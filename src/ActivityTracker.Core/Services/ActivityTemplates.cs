@@ -58,10 +58,21 @@ public static class ActivityTemplates
             Name = "Water", Icon = "💧", Color = "#3b82f6", Kind = ActivityKind.Quantity,
             StartDate = start, IsTracker = true, DailyGoal = 8, // a glass a tap
         }),
+        ("steps", start => new Activity
+        {
+            // The phone counts them (#193): at least 6,000 a day, 10,000 at best.
+            Name = "Steps", Icon = "👟", Color = "#22c55e", Kind = ActivityKind.Quantity, StartDate = start, IsTracker = true,
+            Source = Activity.StepsSource, DailyGoal = 6000, DailyStretchGoal = 10000,
+        }),
     ];
 
     /// <summary>Templates offered on the Track page (measured every day) rather than on Activities.</summary>
-    public static IReadOnlyList<string> TrackerKeys { get; } = ["mood", "water"];
+    public static IReadOnlyList<string> TrackerKeys { get; } = ["mood", "water", "steps"];
+
+    /// <summary>
+    /// Special templates (#193), off until picked and only where the device can feed them: Steps needs a step counter.
+    /// </summary>
+    public static IReadOnlyList<string> SpecialKeys { get; } = ["steps"];
 
     /// <summary>The levels of the Mood tracker (blue to yellow): what Reset puts back in the tracker editor.</summary>
     public static List<ActivityOption> MoodScale() =>

@@ -7,6 +7,8 @@
 @implements IAsyncDisposable
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject StepSync Steps
+@inject ToastService Toasts
 
 <div class="activity-list-page" @ref="_list">
     @if (Active.Count > 0)
@@ -39,6 +41,14 @@
                 var sample = create(Tracker.Today);
                 <button type="button" class="chip" style="--c:@sample.Color" data-testid="template-@key" @onclick="() => AddTemplateAsync(key)">
                     @sample.Icon @sample.Name
+                </button>
+            }
+            @* Special templates (#193): off until picked, and only where the phone can feed them. *@
+            @if (Steps.IsSupported && Steps.StepTrackers().Count == 0)
+            {
+                var steps = ActivityTemplates.Create("steps", Tracker.Today);
+                <button type="button" class="chip" style="--c:@steps.Color" data-testid="template-steps" @onclick="AddStepsAsync">
+                    @steps.Icon @steps.Name
                 </button>
             }
         </div>
@@ -101,6 +111,26 @@
         var activity = Tracker.PaintNewActivity(ActivityTemplates.Create(key, Tracker.Today));
         await Tracker.SaveActivityAsync(activity);
         Nav.NavigateTo(ActivityLinks.Editor(activity));
+    }
+
+    /// <summary>
+    /// The Steps tracker (#193): made from its template, then the phone asks to let the app count steps, and its editor
+    /// opens to change the goals.
+    /// </summary>
+    private async Task AddStepsAsync()
+    {
+        var steps = Tracker.PaintNewActivity(ActivityTemplates.Create("steps", Tracker.Today));
+        await Tracker.SaveActivityAsync(steps);
+        if (await Steps.RequestAccessAsync())
+        {
+            await Steps.SyncAsync();
+        }
+        else
+        {
+            Toasts.Show("To count your steps, allow Physical activity for the app in the phone's settings.");
+        }
+
+        Nav.NavigateTo(ActivityLinks.Editor(steps));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

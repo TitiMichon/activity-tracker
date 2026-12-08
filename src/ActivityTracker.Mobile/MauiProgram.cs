@@ -26,6 +26,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAppUpdater, AndroidAppUpdater>();
         builder.Services.AddSingleton<IAppIconSwitcher, AndroidAppIconSwitcher>(); // #165
         builder.Services.AddSingleton<ISplashLook, AndroidSplashLook>(); // #178
+        builder.Services.AddSingleton<IStepCounter, AndroidStepCounter>(); // Steps tracker (#193)
         builder.Services.AddSingleton<IBackupFolder, AndroidBackupFolder>(_ => new AndroidBackupFolder());
         builder.Services.AddSingleton<IBackupScheduler, AndroidBackupScheduler>();
 
