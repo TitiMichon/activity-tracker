@@ -79,7 +79,7 @@ h1:focus { outline: none; }
 .nav-link:hover { background: var(--surface-2); color: var(--text); }
 .nav-link.active { color: var(--accent); }
 /* A tab drawn in pixel art (#171): its own colors, a bit faded until it's the open tab */
-.nav-art { width: 26px; height: auto; opacity: .6; }
+.nav-art { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; opacity: .6; }
 .nav-link.active .nav-art, .nav-link:hover .nav-art { opacity: 1; }
 
 .content { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 1rem; }

@@ -1,0 +1,51 @@
+@* Titi's pixel-art calendar (#186), with the day of the month drawn in its two slots, one digit each, like a flip
+   calendar: 07, 12, 31. The digits are 5×7 pixels shown twice bigger, so they stay pixel art. *@
+<svg class="nav-icon nav-art" viewBox="0 0 32 32" aria-hidden="true" data-testid="tab-calendar-icon" data-day="@Day">
+    <image href="_content/ActivityTracker.UI/img/tab-calendar.png" width="32" height="32" style="image-rendering:pixelated" />
+    <path d="@DigitsPath(Day)" fill="#252424" shape-rendering="crispEdges" />
+</svg>
+
+@code {
+    [Parameter] public int Day { get; set; }
+
+    // Where the two slots of the image start: 12×15 pixels each, a digit 10×14 sits 1 pixel in.
+    private static readonly int[] SlotX = [4, 18];
+    private const int DigitY = 15;
+
+    private static readonly string[][] Font =
+    [
+        ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+        ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+        ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+        ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+        ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+        ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+        ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+        ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+        ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+        ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+    ];
+
+    /// <summary>The two digits of <paramref name="day"/> as 2×2 squares, one per pixel of the font.</summary>
+    public static string DigitsPath(int day)
+    {
+        var text = Math.Clamp(day, 0, 99).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+        var path = new System.Text.StringBuilder();
+        for (var i = 0; i < 2; i++)
+        {
+            var rows = Font[text[i] - '0'];
+            for (var y = 0; y < rows.Length; y++)
+            {
+                for (var x = 0; x < rows[y].Length; x++)
+                {
+                    if (rows[y][x] == '1')
+                    {
+                        path.Append($"M{SlotX[i] + 2 * x} {DigitY + 2 * y}h2v2h-2z");
+                    }
+                }
+            }
+        }
+
+        return path.ToString();
+    }
+}
