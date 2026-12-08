@@ -148,6 +148,27 @@ public sealed class Activity
     /// <summary>The default of <see cref="EditableDays"/>: a month back.</summary>
     public const int DefaultEditableDays = 30;
 
+    /// <summary>
+    /// Where the tracker's days come from instead of taps: <see cref="StepsSource"/> for the phone's step counter (#193).
+    /// Null for every other tracker. An optional field: older apps ignore it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Source { get; set; }
+
+    /// <summary>The <see cref="Source"/> of a Steps tracker (#193).</summary>
+    public const string StepsSource = "steps";
+
+    /// <summary>A Steps tracker (#193): fed by the phone's step counter.</summary>
+    [JsonIgnore]
+    public bool IsSteps => Source == StepsSource;
+
+    /// <summary>
+    /// Quantity trackers: a second, higher goal of the day (#193), e.g. 10,000 steps over a <see cref="DailyGoal"/> of
+    /// 6,000. Null: none. An optional field: older apps ignore it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? DailyStretchGoal { get; set; }
+
     public ActivityOption? FindOption(string? optionId) =>
         optionId is null ? null : Options.FirstOrDefault(o => o.Id == optionId);
 }
