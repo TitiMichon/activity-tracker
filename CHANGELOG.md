@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- The web app is online at https://titimichon.github.io/activity-tracker/, so friends on iPhone can try it from Safari (Share → Add to Home Screen) (#205).
+
 ## [1.22.0] - 2026-12-08
 
 ### Added
