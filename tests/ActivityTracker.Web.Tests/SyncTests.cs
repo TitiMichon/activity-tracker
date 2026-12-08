@@ -7,6 +7,7 @@ using ActivityTracker.UI.Platform;
 using ActivityTracker.UI.Services;
 using ActivityTracker.UI.Sync;
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ActivityTracker.Web.Tests;
@@ -206,5 +207,20 @@ public class SyncCardTests : WebTestBase
         card.Find("form.sync-paste").Submit();
 
         card.WaitForAssertion(() => Assert.Contains("not a link code", card.Find("[data-testid=sync-error]").TextContent));
+    }
+
+    [Fact]
+    public async Task A_blocked_sync_puts_a_dot_on_Todays_settings_icon()
+    {
+        var sync = Services.GetRequiredService<SyncService>();
+        await sync.StartLinkAsync();
+        var home = Render<ActivityTracker.UI.Pages.Home>();
+        Assert.Empty(home.FindAll("[data-testid=sync-dot]"));
+
+        SyncRelay.Failure = new HttpRequestException("offline");
+        await sync.SyncAsync();
+
+        home.WaitForAssertion(() => Assert.NotNull(home.Find("[data-testid=sync-dot]")));
+        Assert.Equal("Settings, sync problem", home.Find("[data-testid=settings-link]").GetAttribute("aria-label"));
     }
 }
