@@ -46,15 +46,36 @@ public static class ThemeCss
     /// The inline style of a sprite on the tab bar (#216): its place, size and rhythm (theme-sprite in app.css).
     /// </summary>
     public static string StandingSprite(Theme theme, ThemeSprite sprite) => FormattableString.Invariant(
-        $"left:{sprite.Left:0.##}%;width:{sprite.Image.Width * theme.Scale}px;height:{sprite.Image.Height * theme.Scale}px;--every:{sprite.Every:0.##}s;--delay:{(sprite.Delay == 0 ? 0 : -sprite.Delay):0.##}s");
+        $"left:{sprite.Left:0.##}%;width:{sprite.Image.Width * theme.Scale}px;height:{sprite.Image.Height * theme.Scale}px;--every:{sprite.Every:0.##}s;--delay:{(sprite.Delay == 0 ? 0 : -sprite.Delay):0.##}s{(sprite.Flip ? ";--flip:-1" : "")}");
 
     /// <summary>One of the two images of a shooting star or a sprite, filling it.</summary>
     public static string Sprite(Theme theme, ThemeImage image) => $"background-image:{Url(theme, image)}";
 
-    /// <summary>The rules for the cards and buttons; empty when the theme draws neither.</summary>
+    /// <summary>The rules for the cards and buttons, and the sprites on the cards; empty when the theme draws none.</summary>
     public static string Boxes(Theme theme)
     {
         var css = new StringBuilder();
+        var sprites = theme.CardSprites ?? [];
+        if (sprites.Count > 0)
+        {
+            css.Append(".app .card{position:relative}");
+        }
+
+        for (var i = 0; i < Math.Min(2, sprites.Count); i++)
+        {
+            // One sprite per pseudo-element: two at most. It stands on the card's top edge, and switches images.
+            var s = sprites[i];
+            var name = $"theme-card-{i}";
+            var part = i == 0 ? "before" : "after";
+            var width = Px(s.Image.Width * theme.Scale);
+            css.Append(FormattableString.Invariant(
+                $".app .card::{part}{{content:\"\";position:absolute;bottom:100%;{(s.Right ? "right" : "left")}:{Px(s.Inset * theme.Scale)};width:{width};height:{Px(s.Image.Height * theme.Scale)};"))
+                .Append($"background:{Url(theme, s.Image)} 0 0/100% 100%;image-rendering:pixelated;pointer-events:none;")
+                .Append(FormattableString.Invariant($"animation:{name} {s.Every:0.##}s steps(1,end) infinite}}"))
+                .Append($".app .card:nth-child(even)::{part}{{transform:scaleX(-1)}}")
+                .Append($"@keyframes {name}{{0%{{background-image:{Url(theme, s.Image)}}}50%{{background-image:{Url(theme, s.Twin)}}}}}");
+        }
+
         if (theme.Card is { } card)
         {
             css.Append(".app .card{").Append(Box(theme, card)).Append('}');

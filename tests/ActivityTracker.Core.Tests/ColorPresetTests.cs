@@ -163,4 +163,13 @@ public class ColorPresetTests
         Assert.Equal("#808080", ColorMath.Mix("#000000", "#ffffff", 0.5));
         Assert.Equal("#ff0000", ColorMath.Mix("#ff0000", "#0000ff", 0));
     }
+
+    [Fact]
+    public void Tab_icons_take_the_accents_hue_but_not_a_grey_one()
+    {
+        Assert.Equal("sepia(1) hue-rotate(5deg) saturate(3.4)", ColorPresets.NavTint("#FFD66B")); // Night: yellow stars
+        Assert.Contains("hue-rotate(52deg)", ColorPresets.NavTint("#6B8F47")); // Forest: green
+        Assert.Equal("none", ColorPresets.NavTint("#111111")); // Ink
+        Assert.Equal(ColorPresets.NavTint("#FFD66B"), ColorPresets.CssVariables(ColorPresets.Find("starry-night")!)["--nav-tint"]);
+    }
 }

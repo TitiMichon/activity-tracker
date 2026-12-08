@@ -83,5 +83,23 @@ public static class ColorPresets
         ["--switch-off"] = ColorMath.Mix(preset.Surface, preset.Text, 0.25),
         ["--tint-max"] = preset.Dark ? "30%" : "26%",
         ["--shadow"] = preset.Dark ? "none" : "0 1px 2px rgb(0 0 0 / 5%), 0 2px 8px rgb(0 0 0 / 4%)",
+        ["--nav-tint"] = NavTint(preset.Accent),
     };
+
+    /// <summary>
+    /// A CSS filter that tints the grey pixel-art tab icons with the accent's hue (#218): yellow stars under Night,
+    /// green under Forest. Sepia first gives the greys a hue (about 38°), turned to the accent's and saturated like it.
+    /// None for a grey accent (Ink), which would only turn them brown.
+    /// </summary>
+    public static string NavTint(string accent)
+    {
+        var color = ColorMath.FromHex(accent);
+        if (color.Saturation < .2)
+        {
+            return "none";
+        }
+
+        var turn = (int)Math.Round((color.Hue - 38 + 540) % 360 - 180);
+        return FormattableString.Invariant($"sepia(1) hue-rotate({turn}deg) saturate({1.4 + 2 * color.Saturation:0.##})");
+    }
 }

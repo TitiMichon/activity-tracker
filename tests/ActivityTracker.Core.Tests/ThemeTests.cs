@@ -67,12 +67,21 @@ public class ThemeTests
         Assert.Equal("Oak", ColorPresets.Find(theme.PresetId)!.Name);
         Assert.Equal(ThemeRepeat.Both, Assert.Single(theme.Layers).Repeat);
         var sprites = theme.Sprites!;
-        Assert.True(sprites.Count >= 6); // spread along the bottom
+        Assert.True(sprites.Count >= 12); // a small forest along the bottom
         Assert.Equal(sprites.Count, sprites.Select(s => s.Left).Distinct().Count());
         Assert.All(sprites, s => Assert.NotEqual(s.Image, s.Twin)); // two frames each
         Assert.Contains(sprites[0].Twin, theme.Images);
-        Assert.Equal("left:4%;width:22px;height:18px;--every:1.4s;--delay:0s", ThemeCss.StandingSprite(theme, sprites[0]));
-        Assert.Equal("left:15%;width:18px;height:18px;--every:1.9s;--delay:-0.5s", ThemeCss.StandingSprite(theme, sprites[1]));
+        Assert.Equal("left:3%;width:22px;height:18px;--every:1.4s;--delay:0s", ThemeCss.StandingSprite(theme, sprites[0]));
+        Assert.Equal("left:9%;width:34px;height:18px;--every:1.8s;--delay:-0.4s;--flip:-1", ThemeCss.StandingSprite(theme, sprites[1]));
+
+        // A cluster on each top corner of the cards (#218), switching images, mirrored on every other card.
+        Assert.Equal(2, theme.CardSprites!.Count);
+        var css = ThemeCss.Boxes(theme);
+        Assert.Contains(".app .card::before{content:\"\";position:absolute;bottom:100%;left:14px;width:34px;height:18px;", css);
+        Assert.Contains(".app .card::after{content:\"\";position:absolute;bottom:100%;right:18px;width:46px;", css);
+        Assert.Contains("@keyframes theme-card-1{0%{background-image:url('_content/ActivityTracker.UI/themes/mushroom/trio-1.png')}50%{background-image:url('_content/ActivityTracker.UI/themes/mushroom/trio-2.png')}}", css);
+        Assert.Contains(".app .card:nth-child(even)::before{transform:scaleX(-1)}", css);
+        Assert.Contains(theme.CardSprites[1].Twin, theme.Images);
     }
 
     [Fact]

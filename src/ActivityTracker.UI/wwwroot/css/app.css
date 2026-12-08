@@ -79,7 +79,7 @@ h1:focus { outline: none; }
 .nav-link:hover { background: var(--surface-2); color: var(--text); }
 .nav-link.active { color: var(--accent); }
 /* A tab drawn in pixel art (#171): its own colors, a bit faded until it's the open tab */
-.nav-art { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; opacity: .6; }
+.nav-art { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; opacity: .6; filter: var(--nav-tint, none); }
 .nav-link.active .nav-art, .nav-link:hover .nav-art { opacity: 1; }
 
 .content { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
@@ -1134,13 +1134,14 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 }
 @keyframes theme-twin { 0% { opacity: 1; } 50% { opacity: 0; } }
 /* Sprites standing on the tab bar (#216), switching between their two images; still under less motion. */
-.theme-sprite { position: absolute; bottom: 0; transform: translateX(-50%); pointer-events: none; }
+.theme-sprite { position: absolute; bottom: 0; transform: translateX(-50%) scaleX(var(--flip, 1)); pointer-events: none; }
 .theme-sprite span { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; animation: theme-twin var(--every) steps(1, end) var(--delay) infinite; }
 .theme-sprite span + span { animation-delay: calc(var(--delay) - var(--every) / 2); }
 @media (max-width: 720px) { .theme-sprite { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) {
     .theme-layer { animation: none !important; } .theme-shoot { display: none; }
     .theme-sprite span { animation: none; } .theme-sprite span + span { display: none; }
+    .app .card::before, .app .card::after { animation: none !important; }
 }
 /* A halo in the cards' color around texts and icons drawn straight on the theme (#191), so spots and stars don't hide
    them. Cards, buttons and fields have their own background: no halo there. */
