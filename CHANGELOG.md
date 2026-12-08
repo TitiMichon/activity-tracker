@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-08
+
 ### Added
 
 - Sync: pull the page down to sync at once; the app also syncs when it comes back to the screen, and a dot on Today's settings icon tells when the sync is blocked (e.g. the other device has a newer version) (#220).
