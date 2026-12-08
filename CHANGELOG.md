@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- A Steps tracker, a special template on Android phones with a step counter: the phone counts the steps (after you allow Physical activity), with two goals, at least 6,000 and 10,000 at best, both editable. On Today, its ring fills toward the second goal, the circle fills at the first one and a star marks the second. Steps walked while the app wasn't opened count on the day it opens next (#193).
+
 ## [1.19.2] - 2026-12-08
 
 ### Fixed
