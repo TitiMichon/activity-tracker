@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Sync works between different app versions: an older app keeps what a newer one added and passes it on untouched, and syncs everything else. Only a newer data format still asks to update (#222).
+
 ## [1.27.0] - 2026-12-08
 
 ### Added

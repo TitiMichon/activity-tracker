@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using ActivityTracker.Core.Models;
 using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
@@ -131,14 +132,13 @@ public class SyncTests
         Assert.Null(await pc.Sync.PreviewAsync("hello"));
         await Assert.ThrowsAsync<SyncException>(() => pc.Sync.PreviewAsync(SyncKey.Create().Code)); // no device behind it
 
-        // Data written by a newer app: this one must update first, and changes nothing meanwhile.
+        // Data in a newer format: this one must update first, and changes nothing meanwhile.
         var phone = await WithMusicAsync(NewDevice());
         var code = await phone.Sync.StartLinkAsync();
         await pc.Sync.PreviewAsync(code);
         await pc.Sync.JoinAsync(keepTheirs: true);
         var key = SyncKey.Parse(code)!;
-        var newer = SyncEnvelope.Of(TrackerJson.Serialize(new TrackerData()), "99.0.0", _time.GetLocalNow().DateTime).Serialize();
-        await _relay.WriteAsync(key, _relay.VersionOf(key), await new FakeSyncCipher().EncryptAsync(key, newer));
+        await WriteFromNewerAppAsync(key, """{"schemaVersion":99}""");
         var before = Data(pc);
 
         await pc.Sync.SyncAsync();
@@ -146,6 +146,62 @@ public class SyncTests
         Assert.True(pc.Sync.NeedsUpdate);
         Assert.NotNull(pc.Sync.Error);
         Assert.Equal(before, Data(pc));
+    }
+
+    [Fact]
+    public async Task An_older_app_keeps_what_a_newer_one_added_and_syncs_the_rest()
+    {
+        var pc = await WithMusicAsync(NewDevice()); // the older app
+        var code = await pc.Sync.StartLinkAsync();
+        var key = SyncKey.Parse(code)!;
+        var id = pc.Tracker.Activities.Single(a => a.Name == "Music").Id;
+
+        // A newer app adds a field to an activity and a list this app doesn't know.
+        var newer = JsonNode.Parse(Data(pc))!.AsObject();
+        Item(newer, id)["sticker"] = "cat";
+        newer["purchases"] = new JsonArray(new JsonObject { ["id"] = "p1", ["item"] = "oak" });
+        await WriteFromNewerAppAsync(key, newer.ToJsonString());
+
+        // This app changes what it knows: the rest goes on as it was.
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await pc.Sync.SyncAsync();
+        await Rename(pc, id, "Piano");
+        await pc.Sync.SyncAsync();
+
+        var box = await MailboxAsync(key);
+        Assert.Null(pc.Sync.Error);
+        Assert.False(pc.Sync.NeedsUpdate);
+        Assert.Equal("Piano", Item(box, id)["name"]!.GetValue<string>());
+        Assert.Equal("cat", Item(box, id)["sticker"]!.GetValue<string>());
+        Assert.Equal("oak", box["purchases"]![0]!["item"]!.GetValue<string>());
+
+        // The newer app changes its field while this one logs: both changes are kept.
+        Item(box, id)["sticker"] = "dog";
+        await WriteFromNewerAppAsync(key, box.ToJsonString());
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await pc.Tracker.LogAsync(id, 10);
+        await pc.Sync.SyncAsync();
+
+        box = await MailboxAsync(key);
+        Assert.Equal("dog", Item(box, id)["sticker"]!.GetValue<string>());
+        Assert.Equal(2, box["entries"]!.AsArray().Count);
+        Assert.Equal("oak", box["purchases"]![0]!["item"]!.GetValue<string>());
+    }
+
+    private static JsonObject Item(JsonObject data, Guid id) =>
+        data["activities"]!.AsArray().Single(a => a!["id"]!.GetValue<Guid>() == id)!.AsObject();
+
+    private async Task WriteFromNewerAppAsync(SyncKey key, string json)
+    {
+        var envelope = SyncEnvelope.Of(json, "99.0.0", _time.GetLocalNow().DateTime).Serialize();
+        await _relay.WriteAsync(key, _relay.VersionOf(key), await new FakeSyncCipher().EncryptAsync(key, envelope));
+    }
+
+    private async Task<JsonObject> MailboxAsync(SyncKey key)
+    {
+        var read = await _relay.ReadAsync(key, null);
+        var envelope = SyncEnvelope.Parse(await new FakeSyncCipher().DecryptAsync(key, read.Data!))!;
+        return JsonNode.Parse(envelope.Json)!.AsObject();
     }
 
     [Fact]
