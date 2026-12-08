@@ -84,14 +84,17 @@ public class LooksPageTests : WebTestBase
     {
         var cut = Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
         Assert.Empty(cut.FindAll("[data-testid=theme-layers]"));
+        Assert.Empty(cut.FindAll(".app.themed"));
 
         Sync(Tracker.ApplyThemeAsync(TestTheme));
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".theme-layers .theme-layer").Count));
+        Assert.Single(cut.FindAll(".app.themed")); // a halo around what sits on the theme (#191)
         Assert.Contains("themes/test-night/moon.png", cut.FindAll(".theme-layer")[1].GetAttribute("style"));
         Assert.Contains(".app .card{", cut.Find("[data-testid=theme-boxes]").TextContent);
 
         Sync(Tracker.ApplyLookAsync(null));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=theme-layers]")));
+        Assert.Empty(cut.FindAll(".app.themed"));
     }
 }
