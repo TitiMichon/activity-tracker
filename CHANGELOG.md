@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- Leopard theme: rosettes (orange centers in broken brown rings) instead of lone spots, like a real leopard print (#196).
 - The Track tab shows Titi's pixel-art icon, with a dark outline so it reads on light themes (#195).
 
 ## [1.20.0] - 2026-12-08
