@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.20.1] - 2026-12-08
+
 ### Changed
 
 - Leopard theme: rosettes (orange centers in broken brown rings) instead of lone spots, like a real leopard print (#196).
