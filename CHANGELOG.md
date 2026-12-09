@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Android: the dot on the settings wheel when an update is available is now pink (#278).
+
 ## [2.13.0] - 2026-12-09
 
 ### Changed
