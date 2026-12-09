@@ -1,0 +1,63 @@
+@* A number in Titi's pixel-art digits (#234, art/icons/0.png to 9.png): 7×9 pixels each, 1 pixel apart, drawn as
+   squares in the text color (currentColor), so they follow the theme and stay crisp at any size (--px, 2px by default).
+   The number stays in the text for search and assistive tools. *@
+<span class="pixel-number" data-testid="pixel-number" data-value="@Value">
+    <svg viewBox="0 0 @Width(Text) @Height" style="width:calc(var(--px, 2px) * @Width(Text));height:calc(var(--px, 2px) * @Height)" aria-hidden="true">
+        <path d="@Path(Text)" fill="currentColor" shape-rendering="crispEdges" />
+    </svg>
+    <span class="sr-only">@Text</span>
+</span>
+
+@code {
+    [Parameter] public int Value { get; set; }
+
+    private string Text => Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public const int Height = 9;
+    private const int GlyphWidth = 7, Gap = 1;
+
+    /// <summary>The digits 0 to 9, 7 pixels wide (columns 1 to 7 of the 9×9 drawings), top to bottom.</summary>
+    private static readonly string[][] Font =
+    [
+        ["0011100", "0100010", "1000001", "1001001", "1001001", "1001001", "1000001", "0100010", "0011100"],
+        ["0001100", "0010010", "0100010", "0100010", "0010010", "0010010", "0100001", "0100001", "0011110"],
+        ["0011100", "0100010", "1000001", "1001001", "0110010", "0100110", "1000001", "1000001", "0111110"],
+        ["0011100", "0100010", "1000001", "1001001", "0110010", "1001001", "1000001", "0100010", "0011100"],
+        ["0001100", "0010010", "0100010", "0100010", "1010010", "1000001", "1000001", "0110010", "0001100"],
+        ["0111110", "1000001", "1001110", "1000010", "1000001", "0111001", "1000001", "0100010", "0011100"],
+        ["0011100", "0100010", "1000001", "1001110", "1000010", "1001001", "1000001", "0100010", "0011100"],
+        ["0111110", "1000001", "1000001", "0111010", "0010010", "0010100", "0100100", "0100100", "0011000"],
+        ["0011100", "0100010", "1001001", "1000001", "0100010", "1000001", "1001001", "0100010", "0011100"],
+        ["0011100", "0100010", "1000001", "1001001", "0100001", "0111001", "1000001", "0100010", "0011100"],
+    ];
+
+    /// <summary>The width of <paramref name="digits"/> in pixels.</summary>
+    public static int Width(string digits) => digits.Length * (GlyphWidth + Gap) - Gap;
+
+    /// <summary><paramref name="digits"/> as 1×1 squares, one per pixel of the drawings.</summary>
+    public static string Path(string digits)
+    {
+        var path = new System.Text.StringBuilder();
+        for (var i = 0; i < digits.Length; i++)
+        {
+            if (digits[i] is < '0' or > '9')
+            {
+                continue;
+            }
+
+            var rows = Font[digits[i] - '0'];
+            for (var y = 0; y < rows.Length; y++)
+            {
+                for (var x = 0; x < rows[y].Length; x++)
+                {
+                    if (rows[y][x] == '1')
+                    {
+                        path.Append(System.Globalization.CultureInfo.InvariantCulture, $"M{i * (GlyphWidth + Gap) + x} {y}h1v1h-1z");
+                    }
+                }
+            }
+        }
+
+        return path.ToString();
+    }
+}

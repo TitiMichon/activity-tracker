@@ -46,7 +46,7 @@
                 <button type="button" class="week-col card @(isToday ? "today" : "")" aria-current="@(isToday ? "date" : null)"
                         data-date="@day.ToString("yyyy-MM-dd")" data-testid="week-day" @onclick="() => OpenDay(day)">
                     <span class="week-head">
-                        <span class="muted">@day.ToString("ddd")</span> <strong>@day.Day</strong>
+                        <span class="muted">@day.ToString("ddd")</span> <strong><PixelNumber Value="day.Day" /></strong>
                         @if (hasNote)
                         {
                             <span class="cal-note" title="Note" data-testid="calendar-note"><NavIcon Name="note" /><span class="sr-only">Note</span></span>
@@ -107,7 +107,7 @@
                             aria-label="@day.ToString("dddd d MMMM"): @items.Where(i => !i.Planned).Sum(i => i.Count) entries@(MarksLabel(marks, tint) + NoteLabel(hasNote))" data-date="@day.ToString("yyyy-MM-dd")"
                             @onclick="() => _selected = day" @oncontextmenu="() => OpenDay(day)" @oncontextmenu:preventDefault="true">
                         <span class="month-head">
-                            <span class="month-num">@day.Day</span>
+                            <span class="month-num"><PixelNumber Value="day.Day" /></span>
                             @if (hasNote)
                             {
                                 <span class="cal-note" data-testid="calendar-note"><NavIcon Name="note" /></span>
