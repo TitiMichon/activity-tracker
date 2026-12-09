@@ -17,6 +17,26 @@ public sealed partial class TrackerService
     /// <summary>Whether the theme <paramref name="themeId"/> can be used: bought, or in use.</summary>
     public bool OwnsTheme(string themeId) => _data.Settings.Theme == themeId || Bought(ShopItems.Theme(themeId));
 
+    /// <summary>The shop's items that came since it was last opened (#269); none before the first note.</summary>
+    public IReadOnlyList<string> NewInShop(IEnumerable<string> items) =>
+        _data.Shop?.Seen is { } seen ? items.Except(seen).ToList() : [];
+
+    /// <summary>
+    /// Notes the shop's items as seen (#269): all of them when the shop opens; only the first time
+    /// (<paramref name="firstTime"/>) when the app starts, so what is there already isn't new.
+    /// </summary>
+    public async Task SeeShopAsync(IReadOnlyCollection<string> items, bool firstTime = false)
+    {
+        var seen = _data.Shop?.Seen;
+        if (firstTime ? seen is not null : seen is not null && seen.ToHashSet().SetEquals(items))
+        {
+            return;
+        }
+
+        (_data.Shop ??= new()).Seen = [.. items];
+        await PersistAsync();
+    }
+
     /// <summary>Whether the prop <paramref name="propId"/> was bought (#262).</summary>
     public bool OwnsProp(string propId) => Bought(ShopItems.PropItem(propId));
 

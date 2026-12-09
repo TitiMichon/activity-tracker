@@ -23,7 +23,7 @@ public sealed partial class TrackerService
     public CoinState TrackerWeekCoin(Activity tracker, DateOnly weekStart) => Coins.TrackerWeek(_data, tracker.Id, weekStart, Today);
 
     /// <summary>The gold an activity planned today can still give (#235).</summary>
-    public CoinState ActivityCoin(Activity activity) => Coins.ActivityToday(activity, Game().Rewards, Today);
+    public CoinState ActivityCoin(Activity activity) => Coins.ActivityToday(_data, activity, Game().Rewards, Today);
 
     /// <summary>The gold an activity's weekly objective can still give this week (#235).</summary>
     public CoinState ObjectiveCoin(Activity activity) => Coins.Objective(_data, activity, Game().Rewards, Today);

@@ -54,18 +54,21 @@ public static class Coins
 
     /// <summary>
     /// An activity today (#249): earned once logged (or a planned day done), still possible until then. Not for a limit
-    /// ("at most"): logging it gives nothing.
+    /// ("at most"): logging it gives nothing; nor once its weekly objective was met earlier in the week (#269).
     /// </summary>
-    public static CoinState ActivityToday(Activity activity, IReadOnlyList<Reward> rewards, DateOnly today)
+    public static CoinState ActivityToday(TrackerData data, Activity activity, IReadOnlyList<Reward> rewards, DateOnly today)
     {
         if (activity.IsTracker || activity.Archived || today < activity.StartDate || activity.Goal is { IsLimit: true })
         {
             return CoinState.None;
         }
 
-        return rewards.Any(r => r.Date == today && r.Source == RewardSource.Activity && r.ActivityId == activity.Id)
-            ? CoinState.Earned
-            : CoinState.Possible;
+        if (rewards.Any(r => r.Date == today && r.Source == RewardSource.Activity && r.ActivityId == activity.Id && r.Gold > 0))
+        {
+            return CoinState.Earned;
+        }
+
+        return Rewards.ObjectiveMetBefore(data, activity, today) ? CoinState.None : CoinState.Possible;
     }
 
     /// <summary>An activity's weekly objective this week: earned once met, still possible until then.</summary>
