@@ -647,26 +647,26 @@ span.todo-title { cursor: default; }
 .day-log-panel .qa-panel { margin-top: 0; }
 
 /* ---------- Tracker row (top of Today, #97) ---------- */
-/* Circles wrap instead of scrolling sideways. A filled circle takes --fill (the tracker's or the level's color) and --ink,
+/* Squares wrap instead of scrolling sideways (pixel squares since #254, the class keeps its old name). A filled square takes --fill (the tracker's or the level's color) and --ink,
    black or white, whichever reads best on it; an empty one is outlined in the tracker's color. */
 .tracker-row { display: flex; flex-wrap: wrap; gap: .6rem .7rem; padding: .25rem .1rem .5rem; }
 .tracker { display: flex; flex-direction: column; align-items: center; gap: .25rem; flex-shrink: 0; width: 60px; min-width: 0; }
 .tracker-circle {
-    position: relative; width: 52px; height: 52px; border-radius: 50%; padding: 0; cursor: pointer;
+    position: relative; width: 46px; height: 46px; border-radius: 0; padding: 0; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; gap: 0;
-    border: 2.5px solid var(--fill, var(--c)); background: var(--fill, var(--c)); color: var(--ink, #fff);
+    border: 3px solid var(--fill, var(--c)); background: var(--fill, var(--c)); color: var(--ink, #fff);
     font: inherit; font-weight: 700; text-decoration: none;
     -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
     transition: background-color .15s ease, border-color .15s ease;
 }
 .tracker-circle.empty { background: var(--surface); }
 /* a scheduled check due today and not done (#155): a second ring in its color */
-.tracker-circle.due { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--c); }
+.tracker-circle.due { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--c); }
 .tracker-circle.over { --ink: #fff; background: var(--danger); border-color: var(--danger); } /* over its daily limit */
 .tracker-circle.add { border: 2px dashed var(--border); background: var(--surface); color: var(--muted); }
 .tracker-circle.add .nav-icon { width: 20px; height: 20px; }
 .tracker-icon { font-size: 1.6rem; line-height: 1; }
-.tracker-check .nav-icon { display: block; width: 28px; height: 28px; stroke-width: 3; }
+.tracker-check img { display: block; width: 30px; height: auto; image-rendering: pixelated; } /* Titi's check, 24×19 pixels drawn at 2× */
 .tracker-total { position: relative; font-size: 1.15rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .tracker-total.long { font-size: .8rem; }
 .tracker-total.longer { font-size: .66rem; }
