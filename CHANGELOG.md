@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Events in the calendar (#248): made from a day's panel, with a time, a color, a note, and repeating every week, month or year. A small calendar in their color next to the day, on top of the day in the week.
+- An event's to-dos (#248): on the day or some days before, they come in Today in the event's color with a small clock and the days left; a repeating event brings them again each time. All done by the event: a coin.
+
 ## [2.2.0] - 2026-12-09
 
 ### Changed
