@@ -162,4 +162,38 @@ public class ShopTests : WebTestBase
         Assert.DoesNotContain(".app .card", css);
         Assert.Contains(".mini-app .mini-card", css);
     }
+
+    [Fact]
+    public void Something_new_in_the_shop_shows_new_on_today_until_the_shop_opens()
+    {
+        var all = LooksPage.AllItems(Themes);
+        Sync(Tracker.SeeShopAsync(all, firstTime: true));
+        Assert.Empty(RenderToday().FindAll("[data-testid=shop-new]")); // what was there isn't new
+
+        Sync(Tracker.SeeShopAsync(all.Where(i => i != ShopItems.PropItem("khadgar")).ToList(), firstTime: false)); // as before an update
+        Assert.Single(Tracker.NewInShop(all));
+        Assert.Equal("NEW!", RenderToday().Find("[data-testid=looks-link] [data-testid=shop-new]").TextContent);
+
+        var looks = Render<LooksPage>();
+        Tab(looks, "props");
+        Assert.NotNull(looks.Find("[data-testid=prop-khadgar] [data-testid=shop-new-item]")); // tagged while the shop is open
+        Assert.Empty(looks.FindAll("[data-testid=prop-tino] [data-testid=shop-new-item]"));
+        Assert.Empty(Tracker.NewInShop(all));
+        Assert.Empty(RenderToday().FindAll("[data-testid=shop-new]"));
+    }
+
+    [Fact]
+    public void A_tap_on_the_gold_tells_how_to_earn_it_and_what_is_left()
+    {
+        Add(WebTestBase.Check("Run", ActivityTracker.Core.Models.Frequency.None));
+        var looks = Render<LooksPage>();
+        Assert.Empty(looks.FindAll("[data-testid=gold-recap]"));
+
+        looks.Find("[data-testid=looks-gold]").Click();
+
+        Assert.Contains("weekly objective", looks.Find("[data-testid=gold-recap]").TextContent);
+        Assert.Contains($"{Rewards.ActivityGold} today", looks.Find("[data-testid=gold-recap-left]").TextContent);
+        looks.Find(".gold-recap-backdrop").Click();
+        Assert.Empty(looks.FindAll("[data-testid=gold-recap]"));
+    }
 }
