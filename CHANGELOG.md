@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- A NEW! over the shop's icon on Today when an update brings something to the shop, and a New tag on it in the shop (#269).
+- A tap on your gold in the shop tells how to earn gold, and what is still to earn today and this week (#269).
+
+### Changed
+
+- An activity with a weekly objective gives its coin each session until the objective is met; then its objective's coin is collected, and no more gold until next week (#269).
+- No grey coin in the Track tab's week once a day is missed: it looked like a coin already earned (#269).
+
 ## [2.9.1] - 2026-12-09
 
 ### Changed
