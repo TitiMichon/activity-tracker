@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-09
+
 ### Added
 
 - A NEW! over the shop's icon on Today when an update brings something to the shop, and a New tag on it in the shop (#269).
