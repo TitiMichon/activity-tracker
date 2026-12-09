@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-09
+
 ### Changed
 
 - Every activity done gives its gold, an activity without a schedule too (once a day); every tracker's streak and every weekly objective too: no more caps (#240).
