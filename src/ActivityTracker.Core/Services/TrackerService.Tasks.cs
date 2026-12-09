@@ -66,6 +66,11 @@ public sealed partial class TrackerService
             return;
         }
 
+        if (done && await RunCommandAsync(task))
+        {
+            return; // a test command of the shop (#236)
+        }
+
         task.DoneAt = done ? Now : null;
         await PersistAsync();
     }
