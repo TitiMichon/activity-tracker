@@ -1284,22 +1284,13 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .look-price .coin { width: 18px; height: 18px; }
 /* The window to buy or try a look (#252). */
 .shop-offer { width: min(380px, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: .6rem; }
-.shop-offer-preview .look-preview { height: 150px; }
+.shop-offer-preview { display: flex; justify-content: center; }
+.shop-offer-preview .look-preview { height: 150px; flex: 1; }
 .shop-offer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .shop-offer-head h2 { margin: 0; }
 .shop-offer-price { display: flex; align-items: center; gap: 3px; font-weight: 700; }
 .shop-offer-missing { margin: 0; font-size: .85rem; }
 /* The folds of the Looks page (#252), one per family. */
-.looks-fold { grid-column: 1 / -1; }
-.looks-fold > summary { cursor: pointer; list-style: revert; }
-.looks-fold-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .75rem; margin-top: .6rem; }
-/* While a look is tried (#252): over the tabs. */
-.trial-bar {
-    position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
-    bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom)); width: min(92vw, 420px);
-    display: flex; align-items: center; gap: .5rem; padding: .6rem .8rem; box-shadow: 0 8px 28px rgb(0 0 0 / .25);
-}
-.trial-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- Events (#248): a small pixel calendar in their color, their to-dos' countdown ---- */
 .cal-event-icon { display: inline-flex; color: var(--c); line-height: 0; }
@@ -1332,3 +1323,50 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .look-prop { justify-content: center; align-items: flex-end; padding-bottom: .3rem; }
 .look-prop img { width: 60px; height: 60px; image-rendering: pixelated; }
 .shop-offer-preview .look-prop img { width: 120px; height: 120px; }
+
+/* The shop's tabs (#264): Owned, then what is for sale. Pill tabs that stay on top while the items scroll. */
+.shop-tabs {
+    position: sticky; top: 0; z-index: 5; display: flex; gap: .3rem; padding: .3rem; margin-bottom: .25rem;
+    border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border);
+}
+.shop-tab {
+    flex: 1; padding: .5rem .4rem; border: none; border-radius: 999px; background: none; color: var(--muted);
+    font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer;
+}
+.shop-tab.active { background: var(--accent); color: var(--accent-text); }
+.looks-empty { grid-column: 1 / -1; margin: 1rem 0; text-align: center; }
+
+/* A look's preview (#264): a small Today in its colors, drawn at 360x640 and scaled down like a screenshot. */
+.mini-frame { width: 180px; height: 320px; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px rgb(127 127 127 / 30%), 0 6px 20px rgb(0 0 0 / 20%); }
+.mini-app {
+    position: relative; width: 360px; height: 640px; transform: scale(.5); transform-origin: 0 0; overflow: hidden;
+    display: flex; flex-direction: column; gap: 14px; padding: 18px 16px; background: var(--bg); color: var(--text);
+    isolation: isolate; pointer-events: none; text-shadow: none;
+}
+.mini-layers { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.mini-head { display: flex; align-items: center; gap: 12px; font-size: 26px; }
+.mini-bar { flex: 1; height: 10px; border-radius: 99px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.mini-bar i { display: block; width: 35%; height: 100%; border-radius: inherit; background: var(--accent); }
+.mini-trackers { display: flex; gap: 14px; }
+.mini-square { width: 46px; height: 46px; background: var(--c); box-shadow: 0 3px color-mix(in srgb, var(--c) 62%, #000); }
+.mini-card {
+    position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius);
+    background: var(--surface); box-shadow: 0 0 0 1px var(--border);
+}
+.mini-title { display: block; width: 45%; height: 14px; border-radius: 99px; background: var(--text); opacity: .8; }
+.mini-title.short { width: 25%; }
+.mini-row { display: flex; align-items: center; gap: 12px; }
+.mini-row i { width: 22px; height: 22px; border-radius: 6px; }
+.mini-row i.box { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+.mini-row b { flex: 1; height: 10px; border-radius: 99px; background: var(--muted); opacity: .6; }
+.mini-row b.short { flex: .6; }
+.mini-btn {
+    align-self: center; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px;
+    background: var(--accent); color: var(--accent-text); font-size: 30px; font-weight: 700;
+}
+.mini-nav {
+    position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 14px 10px 20px;
+    background: var(--surface); box-shadow: 0 -1px 0 var(--border);
+}
+.mini-nav i { width: 30px; height: 30px; border-radius: 8px; background: var(--muted); opacity: .45; }
+.mini-nav i.on { background: var(--accent); opacity: 1; }

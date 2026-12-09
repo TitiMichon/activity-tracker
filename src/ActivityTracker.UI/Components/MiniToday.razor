@@ -1,0 +1,68 @@
+@using ActivityTracker.Core.Gamification
+@* A preview of a look in the shop (#264): a small Today in its colors, and a theme's background and boxes, like a
+   screenshot. It is drawn full size and scaled down, so a theme's patterns keep their size against the app. Nothing
+   in it is the app: the app keeps its own look. Its boxes are .mini-card, not .card, so the app's own theme leaves
+   them alone, and the theme's box rules are rewritten for them. *@
+
+<div class="mini-frame" aria-hidden="true" data-testid="mini-today">
+    <div class="mini-app" style="@Variables">
+        @if (Theme is not null)
+        {
+            <div class="mini-layers">
+                @foreach (var layer in Theme.Layers)
+                {
+                    <div class="theme-layer" style="@ThemeCss.Layer(Theme, layer)"></div>
+                }
+            </div>
+            @if (Boxes(Theme) is { Length: > 0 } boxes)
+            {
+                <style>@boxes</style>
+            }
+        }
+        <div class="mini-head">
+            <strong>@DateTime.Today.ToString("d MMM", CultureInfo.InvariantCulture)</strong>
+            <span class="mini-bar"><i></i></span>
+        </div>
+        <div class="mini-trackers">
+            @foreach (var c in Preset.Palette.Take(4))
+            {
+                <span class="mini-square" style="--c:@c"></span>
+            }
+        </div>
+        <div class="mini-card">
+            <span class="mini-title"></span>
+            @foreach (var c in Preset.Palette.Skip(4).Take(3))
+            {
+                <span class="mini-row"><i style="background:@c"></i><b></b></span>
+            }
+        </div>
+        <div class="mini-card">
+            <span class="mini-title short"></span>
+            <span class="mini-row"><i class="box"></i><b></b></span>
+            <span class="mini-row"><i class="box"></i><b class="short"></b></span>
+        </div>
+        <div class="mini-btn">+</div>
+        <div class="mini-nav">
+            @for (var i = 0; i < 5; i++)
+            {
+                <i class="@(i == 0 ? "on" : "")"></i>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ColorPreset Preset { get; set; } = default!;
+
+    /// <summary>A theme to draw under it; its <see cref="Preset"/> is the theme's.</summary>
+    [Parameter] public Theme? Theme { get; set; }
+
+    private string Variables =>
+        string.Concat(ColorPresets.CssVariables(Preset).Select(v => $"{v.Key}:{v.Value};"));
+
+    /// <summary>The theme's boxes, for the preview's boxes only, with their own animation names.</summary>
+    public static string Boxes(Theme theme) => ThemeCss.Boxes(theme)
+        .Replace(".app .card", ".mini-app .mini-card", StringComparison.Ordinal)
+        .Replace(".app .btn", ".mini-app .mini-btn", StringComparison.Ordinal)
+        .Replace("theme-card-", "mini-card-", StringComparison.Ordinal);
+}
