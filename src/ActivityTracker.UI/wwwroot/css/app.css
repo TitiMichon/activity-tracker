@@ -1308,5 +1308,3 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .event-todo, .event-todo-add { display: flex; gap: .35rem; align-items: center; }
 .event-todo .input:first-child, .event-todo-add .input { flex: 1; min-width: 0; }
 .event-todo select.input { width: auto; flex-shrink: 0; }
-.event-days { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .75rem; } /* "Every…": the days of the week (#256) */
-.event-days .chip { padding: .3rem .55rem; font-size: .85rem; }
