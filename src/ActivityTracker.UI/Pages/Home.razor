@@ -18,7 +18,8 @@
             @if (shopNews)
             {
                 @* An update brought something to the shop (#269). *@
-                <span class="shop-new" data-testid="shop-new">NEW!</span>
+                @* Drawn in pixels and tilted (#276). *@
+                <svg class="shop-new" data-testid="shop-new" viewBox="0 0 20 9" width="40" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#991b1b" d="M1 1h18v1h1v6h-1v1h-18v-1h-1v-6h1z"/><path fill="#ef4444" d="M1 0h18v1h1v6h-1v1h-18v-1h-1v-6h1z"/><path fill="#fff" d="M2 2h1v1h-1zM5 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM11 2h1v1h-1zM15 2h1v1h-1zM11 3h1v1h-1zM15 3h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM17 2h1v1h-1zM17 3h1v1h-1zM17 4h1v1h-1zM17 6h1v1h-1z"/></svg>
             }
         </a>
         <a class="icon-btn settings-link" href="settings" aria-label="@SettingsLabel" data-testid="settings-link">

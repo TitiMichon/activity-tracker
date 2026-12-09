@@ -173,7 +173,7 @@ public class ShopTests : WebTestBase
 
         Sync(Tracker.SeeShopAsync(all.Where(i => i != ShopItems.PropItem("khadgar")).ToList(), firstTime: false)); // as before an update
         Assert.Single(Tracker.NewInShop(all));
-        Assert.Equal("NEW!", RenderToday().Find("[data-testid=looks-link] [data-testid=shop-new]").TextContent);
+        Assert.Equal("svg", RenderToday().Find("[data-testid=looks-link] [data-testid=shop-new]").TagName.ToLowerInvariant()); // drawn in pixels (#276)
 
         var looks = Render<LooksPage>();
         Tab(looks, "props");
@@ -207,14 +207,16 @@ public class ShopTests : WebTestBase
 
         Sync(Tracker.BuyPropAsync("grass"));
         Sync(Tracker.BuyPropAsync("mushrooms"));
+        Sync(Tracker.BuyPropAsync("brown-mushrooms"));
         Sync(Tracker.BuyPropAsync("tino"));
 
         layout.Render();
         Assert.Equal(
-            ShopItems.FindProp("grass")!.Bar!.Count + ThemeCatalog.MushroomForest.Count,
+            new[] { "grass", "mushrooms", "brown-mushrooms" }.Sum(id => ShopItems.FindProp(id)!.Bar!.Count),
             layout.FindAll("[data-testid=prop-scenery] .theme-sprite").Count);
         Assert.Contains("img/props/grass/grass-1.png", layout.Find("[data-prop=grass] span").GetAttribute("style"));
-        Assert.Contains("themes/mushroom/", layout.Find("[data-prop=mushrooms] span").GetAttribute("style"));
+        Assert.Contains("themes/mushroom/red-1.png", layout.Find("[data-prop=mushrooms] span").GetAttribute("style")); // red or brown (#276)
+        Assert.Contains("themes/mushroom/brown-1.png", layout.Find("[data-prop=brown-mushrooms] span").GetAttribute("style"));
         var cats = System.Text.Json.JsonSerializer.Serialize(JSInterop.Invocations.Last(i => i.Identifier == "tracker.setProps").Arguments[0]);
         Assert.Contains("tino", cats);
         Assert.DoesNotContain("grass", cats); // only the characters sit on the page

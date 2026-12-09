@@ -30,14 +30,35 @@ public static class ShopItems
     private static ThemeSprite Tuft(double left, double every, double delay, bool flip = false) =>
         new(new("grass-1.png", 10, 9), new("grass-2.png", 10, 9), left, every, delay, flip);
 
+    // The Mushroom theme's mushrooms, one color each (#276); before Props too.
+    private static readonly IReadOnlyList<ThemeSprite> RedMushrooms =
+    [
+        Red(4, 1.4, 0), Red(13, 1.8, .7, flip: true), Red(24, 1.5, 1.1), Red(31, 1.9, .3, flip: true), Red(42, 1.3, .9),
+        Red(53, 1.7, .2, flip: true), Red(61, 1.6, 1.2), Red(72, 1.4, .5, flip: true), Red(81, 2, .8), Red(92, 1.5, .1, flip: true),
+    ];
+
+    private static readonly IReadOnlyList<ThemeSprite> BrownMushrooms =
+    [
+        Brown(8, 1.6, .4), Brown(18, 1.3, 1, flip: true), Brown(28, 1.9, .1), Brown(37, 1.5, .8, flip: true), Brown(48, 1.7, .3),
+        Brown(57, 1.4, 1.3, flip: true), Brown(67, 1.8, .6), Brown(76, 1.5, 0, flip: true), Brown(86, 1.6, .9), Brown(97, 1.3, .5, flip: true),
+    ];
+
+    private static ThemeSprite Red(double left, double every, double delay, bool flip = false) =>
+        new(new("red-1.png", 11, 9), new("red-2.png", 11, 9), left, every, delay, flip);
+
+    private static ThemeSprite Brown(double left, double every, double delay, bool flip = false) =>
+        new(new("brown-1.png", 9, 9), new("brown-2.png", 9, 9), left, every, delay, flip);
+
     /// <summary>The props for sale (#262), each drawn from the front and from the side.</summary>
     public static IReadOnlyList<Prop> Props { get; } =
     [
         new("tino", "Tino"),
         new("khadgar", "Khadgar"),
-        // Scenery (#274): Titi's grass, here and there on the tab bar, and the Mushroom theme's forest.
+        // Scenery (#274): Titi's grass, here and there on the tab bar, and the Mushroom theme's mushrooms, red or brown
+        // (#276; "mushrooms" was both, it keeps its id for those who bought it).
         new("grass", "Grass", "img/props/grass", "grass-1.png", Grass),
-        new("mushrooms", "Mushrooms", "themes/mushroom", "trio-1.png", ThemeCatalog.MushroomForest),
+        new("mushrooms", "Red mushrooms", "themes/mushroom", "red-1.png", RedMushrooms),
+        new("brown-mushrooms", "Brown mushrooms", "themes/mushroom", "brown-1.png", BrownMushrooms),
     ];
 
 
