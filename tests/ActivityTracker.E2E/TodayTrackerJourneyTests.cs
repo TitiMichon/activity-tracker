@@ -53,7 +53,7 @@ public class TodayTrackerJourneyTests(AppFixture app)
         foreach (var circle in await page.Locator(".tracker-circle:not(.add)").AllAsync())
         {
             var box = await circle.BoundingBoxAsync();
-            Assert.True(box is { Width: > 50 and < 54, Height: > 50 and < 54 }, $"A circle is {box?.Width}x{box?.Height}.");
+            Assert.True(box is { Width: > 44 and < 48, Height: > 44 and < 48 }, $"A square is {box?.Width}x{box?.Height}."); // pixel squares (#254)
         }
 
         foreach (var number in await page.Locator(".tracker-total").AllAsync())
