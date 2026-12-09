@@ -114,7 +114,7 @@ public class ThemeTests
     {
         var css = ThemeCss.Boxes(Night with { Card = null });
 
-        Assert.Equal(".app .card:not(.modal,.day-panel,.shop-offer){position:relative}.app .card{background:transparent}.app .card::before{content:\"\";position:absolute;"
+        Assert.Equal(".app .card:not(.modal,.day-panel,.shop-offer,.trial-bar){position:relative}.app .card{background:transparent}.app .card::before{content:\"\";position:absolute;"
             + "inset:-1px;z-index:-1;border-radius:inherit;pointer-events:none;background:color-mix(in srgb,var(--surface) 90%,transparent);"
             + "-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}", css);
         Assert.StartsWith(".app .card{background-color:color-mix(in srgb,var(--surface) 90%,transparent)}",

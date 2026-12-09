@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Gamification;
+using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
 using Bunit;
 
@@ -87,5 +88,40 @@ public class ShopTests : WebTestBase
 
         Assert.True(Tracker.OwnsLook("ocean"));
         Assert.False(Tracker.OwnsLook("sunset"));
+    }
+
+    [Fact]
+    public void Trying_a_look_shows_it_without_saving_and_the_bar_buys_it()
+    {
+        var looks = Render<LooksPage>();
+        looks.Find("[data-testid=look-ocean]").Click();
+        Assert.NotNull(looks.Find("[data-testid=shop-offer] .look-preview")); // its preview in the window (#252)
+
+        looks.Find("[data-testid=shop-try]").Click();
+
+        Assert.Equal("ocean", Tracker.ShownLook?.Id);
+        Assert.Null(Tracker.Look); // nothing saved
+        var bar = Render<TrialBar>();
+        Assert.Contains("Ocean", bar.Find("[data-testid=trial-bar]").TextContent);
+        Assert.True(bar.Find("[data-testid=trial-buy]").HasAttribute("disabled")); // no gold yet
+
+        Check("give me credit");
+        bar.Find("[data-testid=trial-buy]").Click();
+
+        Assert.Equal("ocean", Tracker.Look?.Id);
+        Assert.Null(Tracker.Trial);
+        Assert.Empty(bar.FindAll("[data-testid=trial-bar]"));
+    }
+
+    [Fact]
+    public void Stopping_a_try_brings_the_look_back()
+    {
+        Tracker.TryTheme(TestTheme);
+        Assert.Equal(TestTheme.Id, Tracker.ShownThemeId);
+
+        Render<TrialBar>().Find("[data-testid=trial-stop]").Click();
+
+        Assert.Null(Tracker.ShownThemeId);
+        Assert.Null(Tracker.ShownLook);
     }
 }
