@@ -7,6 +7,9 @@ public enum EventRepeat
     EveryWeek,
     EveryMonth,
     EveryYear,
+
+    /// <summary>Each week on the chosen <see cref="CalendarEvent.Days"/> (#256), e.g. every Wednesday.</summary>
+    EveryDays,
 }
 
 /// <summary>
@@ -31,11 +34,17 @@ public sealed class CalendarEvent
     /// <summary>Its time; null for the whole day.</summary>
     public TimeOnly? Time { get; set; }
 
+    /// <summary>When it ends, if said (#256); only with a <see cref="Time"/>. Shown, not drawn on the calendar.</summary>
+    public TimeOnly? EndTime { get; set; }
+
     public string Color { get; set; } = DefaultColor;
 
     public string? Note { get; set; }
 
     public EventRepeat Repeat { get; set; }
+
+    /// <summary>The days of the week for <see cref="EventRepeat.EveryDays"/>; empty otherwise.</summary>
+    public List<DayOfWeek> Days { get; set; } = [];
 
     /// <summary>What to do for it, each with its day.</summary>
     public List<EventTodo> Todos { get; set; } = [];

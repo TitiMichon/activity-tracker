@@ -26,6 +26,10 @@ public sealed partial class TrackerService
         clean.Todos = clean.Todos.Where(t => !string.IsNullOrWhiteSpace(t.Title))
             .Select(t => new EventTodo { Id = t.Id, Title = t.Title.Trim(), DaysBefore = Math.Clamp(t.DaysBefore, 0, CalendarEvent.MaxDaysBefore) })
             .ToList();
+        clean.EndTime = clean.Time is null ? null : clean.EndTime;
+        clean.Days = clean.Repeat != EventRepeat.EveryDays ? []
+            : clean.Days.Where(Enum.IsDefined).Distinct().Order().ToList() is { Count: > 0 } days ? days
+            : [clean.Date.DayOfWeek];
         if (clean.Title.Length == 0)
         {
             throw new ArgumentException("An event needs a name.", nameof(ev));

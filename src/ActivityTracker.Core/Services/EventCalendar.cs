@@ -16,6 +16,7 @@ public static class EventCalendar
         return ev.Repeat switch
         {
             EventRepeat.EveryWeek => (day.DayNumber - ev.Date.DayNumber) % 7 == 0,
+            EventRepeat.EveryDays => ev.Days.Count == 0 ? day.DayOfWeek == ev.Date.DayOfWeek : ev.Days.Contains(day.DayOfWeek),
             EventRepeat.EveryMonth => day.Day == Math.Min(ev.Date.Day, DateTime.DaysInMonth(day.Year, day.Month)),
             EventRepeat.EveryYear => day.Month == ev.Date.Month
                 && day.Day == Math.Min(ev.Date.Day, DateTime.DaysInMonth(day.Year, day.Month)), // 29 Feb: the 28th
