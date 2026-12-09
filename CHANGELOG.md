@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Every activity done gives its gold, an activity without a schedule too (once a day); every tracker's streak and every weekly objective too: no more caps (#240).
+- A tracker's streak gives 1, 2 or 3 gold (3, 5 or 7 days in a row) instead of 3, 7 or 10; its XP stays (#240).
+- The coin is on the top right corner of the activity's card, bigger, and no more on Today; it spins a little slower (#240).
+- A weekly objective met: its gold flies up from its card on the Activities tab, not on Today (#240).
+- On Today, an activity done stays where it is until the tab is left, to tap it again (#240).
+
 ## [2.1.3] - 2026-12-09
 
 ### Changed

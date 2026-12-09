@@ -53,27 +53,22 @@ public static class Coins
     }
 
     /// <summary>
-    /// An activity planned on <paramref name="today"/>: earned once done with its gold, still possible while not done
-    /// and the day's gold isn't all given yet.
+    /// An activity planned on <paramref name="today"/>, or without a schedule (#240): earned once done, still possible
+    /// until then.
     /// </summary>
     public static CoinState ActivityToday(TrackerData data, Activity activity, IReadOnlyList<Reward> rewards, DateOnly today)
     {
-        if (activity.IsTracker || !ScheduleCalculator.IsDue(activity, today))
+        if (activity.IsTracker || !(ScheduleCalculator.IsDue(activity, today) || Rewards.IsUnplanned(activity, today)))
         {
             return CoinState.None;
         }
 
-        var withGold = rewards.Where(r => r.Date == today && r.Source == RewardSource.Activity && r.Gold > 0).ToList();
-        if (withGold.Any(r => r.ActivityId == activity.Id))
-        {
-            return CoinState.Earned;
-        }
-
-        var done = DayProgress.Of(activity, data.Entries.Where(e => e.Date == today), today).IsDone;
-        return !done && withGold.Count < Rewards.ActivitiesWithGoldPerDay ? CoinState.Possible : CoinState.None;
+        return rewards.Any(r => r.Date == today && r.Source == RewardSource.Activity && r.ActivityId == activity.Id)
+            ? CoinState.Earned
+            : CoinState.Possible;
     }
 
-    /// <summary>An activity's weekly objective this week: earned once met, still possible while the week's gold for objectives is left.</summary>
+    /// <summary>An activity's weekly objective this week: earned once met, still possible until then.</summary>
     public static CoinState Objective(TrackerData data, Activity activity, IReadOnlyList<Reward> rewards, DateOnly today)
     {
         if (activity.IsTracker || activity.Goal is not { Period: GoalPeriod.Week })
@@ -82,12 +77,8 @@ public static class Coins
         }
 
         var weekStart = CalendarMath.StartOfWeek(today, data.Settings.FirstDayOfWeek);
-        var met = rewards.Where(r => r.Date >= weekStart && r.Source == RewardSource.WeeklyObjective).ToList();
-        if (met.Any(r => r.ActivityId == activity.Id))
-        {
-            return CoinState.Earned;
-        }
-
-        return met.Count < Rewards.WeeklyObjectivesPerWeek ? CoinState.Possible : CoinState.None;
+        return rewards.Any(r => r.Date >= weekStart && r.Source == RewardSource.WeeklyObjective && r.ActivityId == activity.Id)
+            ? CoinState.Earned
+            : CoinState.Possible;
     }
 }

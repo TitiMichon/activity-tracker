@@ -9,6 +9,7 @@
 @inject IJSRuntime JS
 @inject StepSync Steps
 @inject ToastService Toasts
+@inject IKeyValueStorage Storage
 
 <div class="activity-list-page" @ref="_list">
     @if (Active.Count > 0)
@@ -17,6 +18,16 @@
             @foreach (var (a, index) in Active.Select((a, i) => (a, i)))
             {
                 <li class="card activity-row" style="--c:@a.Color" @key="a.Id" data-sort-id="@a.Id" data-testid="activity-row">
+                    @if (_collecting.TryGetValue(a.Id, out var collected))
+                    {
+                        @* The week's objective met: its gold is collected here, not on Today (#240). *@
+                        <span class="activity-coin collect" data-testid="coin-collect"><Coin Spin="true" Label="@($"{a.Name}: objective met")" /><b>+@collected</b></span>
+                    }
+                    else if (Gold(a) is { } gold)
+                    {
+                        @* On the card's corner, a little over its edge (#240): gold still to earn today or this week. *@
+                        <span class="activity-coin"><Coin Label="@gold" /></span>
+                    }
                     <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="lg" />
                     <a class="activity-info" href="@ActivityLinks.Editor(a)">
                         <strong>@a.Name</strong>
@@ -72,12 +83,51 @@
 </div>
 
 @code {
+    private const string CollectedKey = "collected-objectives";
+
+    /// <summary>The objectives met this week whose gold flies up on this visit (#240), by activity.</summary>
+    private Dictionary<Guid, int> _collecting = [];
+
+    /// <summary>
+    /// Once per objective and week, on this device: the gold of the objectives met this week flies up from their card
+    /// the first time the tab opens after.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        var week = CalendarMath.StartOfWeek(Tracker.Today, Tracker.FirstDayOfWeek).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        HashSet<string> collected;
+        try
+        {
+            collected = (await Storage.GetAsync(CollectedKey))?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet() ?? [];
+        }
+        catch (Exception)
+        {
+            return; // nothing to celebrate rather than a broken tab
+        }
+
+        _collecting = Tracker.ObjectivesMetThisWeek().Where(r => r.ActivityId is { } id && !collected.Contains($"{id}:{week}"))
+            .ToDictionary(r => r.ActivityId!.Value, r => r.Gold);
+        if (_collecting.Count > 0)
+        {
+            // Only this week's are kept: the list stays short.
+            var kept = collected.Where(c => c.EndsWith(week, StringComparison.Ordinal)).Concat(_collecting.Keys.Select(id => $"{id}:{week}"));
+            await Storage.SetAsync(CollectedKey, string.Join(',', kept));
+        }
+    }
+
     private ElementReference _list;
     private DotNetObjectReference<ActivityList>? _self;
     private IJSObjectReference? _sort;
 
     /// <summary>The planned activities (trackers have their own tab), active ones in the user's order.</summary>
     private List<Activity> Active => Tracker.Activities.Where(a => !a.IsTracker && !a.Archived).ToList();
+
+    /// <summary>What the activity's coin is for, while it can still give gold (#240); null otherwise.</summary>
+    private string? Gold(Activity a) =>
+        Tracker.ActivityCoin(a) == ActivityTracker.Core.Gamification.CoinState.Possible ? $"{a.Name}: gold to earn today"
+        : Tracker.ObjectiveCoin(a) == ActivityTracker.Core.Gamification.CoinState.Possible ? $"{a.Name}: gold for the week's objective"
+        : null;
 
     private List<Activity> Archived => Tracker.Activities.Where(a => !a.IsTracker && a.Archived).ToList();
 
@@ -96,11 +146,6 @@
                 <span class="progress" role="progressbar" aria-label="@($"{a.Name} objective")" aria-valuemin="0" aria-valuemax="100"
                       aria-valuenow="@percent"><span class="progress-fill" style="width:@(percent)%"></span></span>
                 <span class="activity-goal-numbers">@Numbers(a, progress)@(progress != first ? " ✓" : "")</span>
-                @if (Tracker.ObjectiveCoin(a) == ActivityTracker.Core.Gamification.CoinState.Possible)
-                {
-                    @* The objective can still give gold this week (#235). *@
-                    <Coin Label="@($"{a.Name}: gold for the week's objective")" />
-                }
             </span>
         }
     };

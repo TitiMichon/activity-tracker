@@ -13,11 +13,7 @@
     </div>
 
     <ul class="todo-list">
-        @foreach (var a in Activities.Where(a => !IsDone(a)))
-        {
-            @ActivityRow(a)
-        }
-        @foreach (var a in Activities.Where(IsDone))
+        @foreach (var a in Ordered())
         {
             @ActivityRow(a)
         }
@@ -39,14 +35,20 @@
 
     private bool IsDone(Activity a) => Tracker.ProgressOn(a, Tracker.Today).IsDone;
 
-    /// <summary>A coin while the activity can still give gold today (#235).</summary>
-    private RenderFragment GoldHint(Activity a) => __builder =>
+    /// <summary>The order the list opened with: open first, done last.</summary>
+    private List<Guid>? _order;
+
+    /// <summary>
+    /// Open first, done last, but an activity done stays where it is until the tab is left (#240): it can be tapped
+    /// again, e.g. for one more job application. New ones go at the end.
+    /// </summary>
+    private List<Activity> Ordered()
     {
-        if (Tracker.ActivityCoin(a) == ActivityTracker.Core.Gamification.CoinState.Possible)
-        {
-            <Coin Label="@($"{a.Name}: gold to earn today")" />
-        }
-    };
+        var sorted = Activities.Where(a => !IsDone(a)).Concat(Activities.Where(IsDone)).ToList();
+        _order = (_order ?? []).Where(id => sorted.Any(a => a.Id == id))
+            .Concat(sorted.Select(a => a.Id).Where(id => _order?.Contains(id) != true)).ToList();
+        return _order.Select(id => sorted.First(a => a.Id == id)).ToList();
+    }
 
     private RenderFragment ActivityRow(Activity a) =>
         a.IsSteps ? StepsRow(a) : a.Kind == ActivityKind.Quantity ? QuantityRow(a) : OtherRow(a);
@@ -65,7 +67,6 @@
             <div class="todo-row">
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>
-                @GoldHint(a)
                 @if (progress is not null)
                 {
                     var percent = Math.Round(progress.Ratio * 100);
@@ -111,7 +112,6 @@
             <div class="todo-row">
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>
-                @GoldHint(a)
                 @if (progress.Required > 1)
                 {
                     <span class="todo-tag" data-testid="activity-detail">@progress.Text</span>
@@ -170,7 +170,6 @@
                 </button>
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>
-                @GoldHint(a)
                 @if (detail is not null)
                 {
                     <span class="todo-tag" data-testid="activity-detail">@detail</span>
