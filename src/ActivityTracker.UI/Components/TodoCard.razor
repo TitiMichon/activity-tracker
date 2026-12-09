@@ -20,15 +20,15 @@
         @if (!List.Locked)
         {
             <button type="button" class="icon-btn today-todo-add @(_adding ? "open" : "")" aria-label="@(_adding ? "Close" : $"Add to {List.Name}")"
-                    aria-expanded="@(_adding ? "true" : "false")" data-testid="@Prefix-add" @onclick="() => _adding = !_adding"><NavIcon Name="plus" /></button>
+                    aria-expanded="@(_adding ? "true" : "false")" data-testid="@Prefix-add" @onclick="ToggleAdding"><NavIcon Name="plus" /></button>
         }
     </div>
 
     @if (_adding && !List.Locked)
     {
         <form class="todo-add" @onsubmit="AddAsync">
-            <input class="input" placeholder="Add an item" aria-label="New item for @List.Name" maxlength="@TaskItem.MaxTitleLength" autofocus
-                   data-testid="@Prefix-add-input" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown" />
+            <input class="input" placeholder="Add an item" aria-label="New item for @List.Name" maxlength="@TaskItem.MaxTitleLength"
+                   data-testid="@Prefix-add-input" @ref="_input" @bind="_draft" @bind:event="oninput" @onkeydown="OnKeyDown" />
             <button type="submit" class="btn primary round" aria-label="Add" disabled="@string.IsNullOrWhiteSpace(_draft)"><NavIcon Name="plus" /></button>
         </form>
     }
@@ -60,7 +60,26 @@
     private HashSet<Guid>? _doneBefore;
 
     private bool _adding;
+    private bool _focus;
     private string _draft = "";
+    private ElementReference _input;
+
+    /// <summary>The + shows the field and puts the cursor in it, so the keyboard opens (#257).</summary>
+    private void ToggleAdding()
+    {
+        _adding = !_adding;
+        _focus = _adding;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (_focus)
+        {
+            _focus = false;
+            await _input.FocusAsync();
+        }
+    }
 
     private async Task AddAsync()
     {
