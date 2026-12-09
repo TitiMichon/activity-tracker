@@ -267,7 +267,7 @@
     /// every day without being "planned".
     /// </summary>
     private IEnumerable<Activity> Missing(DateOnly day, IReadOnlyCollection<Entry> entries) =>
-        Tracker.DueOn(day).Where(a => !a.IsTracker && (Filter is null ? IsShown(a) : a.Id == Filter) && !DayProgress.Of(a, entries, day).IsDone);
+        Tracker.DueOn(day).Where(a => !a.IsTracker && (Filter is null ? IsShown(a) : a.Id == Filter) && DayProgress.StillPlanned(a, entries, day));
 
     /// <summary>
     /// Trackers on the calendar: every one but those hidden from it. The activity filter leaves them alone, since it lists

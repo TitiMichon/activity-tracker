@@ -61,7 +61,7 @@
         get
         {
             var entries = Tracker.EntriesOn(Date).ToList();
-            return Tracker.DueOn(Date).Where(a => a is { IsTracker: false, HideFromCalendar: false } && !DayProgress.Of(a, entries, Date).IsDone).ToList();
+            return Tracker.DueOn(Date).Where(a => a is { IsTracker: false, HideFromCalendar: false } && DayProgress.StillPlanned(a, entries, Date)).ToList();
         }
     }
 

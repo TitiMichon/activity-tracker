@@ -14,6 +14,14 @@ public sealed record DayProgress(int Count, int Required)
 
     public static int RequiredFor(Activity activity) => Math.Max(1, activity.Schedule.TimesPerDay);
 
+    /// <summary>
+    /// Whether a planned activity still shows as planned that day: not done, and not the Steps activity with its day's
+    /// steps already shown (#241: it showed twice, the steps and "planned", under its objective).
+    /// </summary>
+    public static bool StillPlanned(Activity activity, IEnumerable<Entry> entries, DateOnly date) =>
+        !Of(activity, entries, date).IsDone
+        && !(activity.IsSteps && entries.Any(e => e.ActivityId == activity.Id && e.Date == date));
+
     /// <remarks>The Steps activity (#198) is done once the day's steps reach its objective, not when it has an entry.</remarks>
     public static DayProgress Of(Activity activity, IEnumerable<Entry> entries, DateOnly date)
     {
