@@ -55,9 +55,12 @@ public static class Rewards
     /// <summary>The reward of a streak of <paramref name="days"/> days in a row in a week (XP and gold alike): 3, 7 or 10.</summary>
     public static int StreakReward(int days) => days >= 7 ? 10 : days >= 5 ? 7 : days >= 3 ? 3 : 0;
 
-    public static PlayerProgress Progress(TrackerData data, DateOnly today, int goldSpent = 0)
+    public static PlayerProgress Progress(TrackerData data, DateOnly today, int goldSpent = 0) =>
+        Progress(Compute(data, today), goldSpent);
+
+    /// <summary>The progress from rewards already worked out.</summary>
+    public static PlayerProgress Progress(IReadOnlyList<Reward> rewards, int goldSpent = 0)
     {
-        var rewards = Compute(data, today);
         var total = rewards.Sum(r => r.Xp);
         var (level, into) = LevelOf(total);
         return new PlayerProgress(total, level, into, Needed(level), rewards.Sum(r => r.Gold), goldSpent);
