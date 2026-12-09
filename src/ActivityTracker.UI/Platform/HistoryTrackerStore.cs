@@ -40,7 +40,10 @@ public sealed class HistoryTrackerStore(KeyValueTrackerStore inner, RestorePoint
             {
                 var before = _lastData ?? TrackerJson.Deserialize(previous);
                 data = TrackerJson.Deserialize(json);
-                await points.AddAsync(previous, RestorePointKind.Change, time.GetLocalNow().DateTime, label ?? DataChanges.Describe(before, data), before);
+                if (!DataChanges.OnlyNotes(before, data)) // the shop's items seen are no change to undo (#272)
+                {
+                    await points.AddAsync(previous, RestorePointKind.Change, time.GetLocalNow().DateTime, label ?? DataChanges.Describe(before, data), before);
+                }
             }
         }
         catch (Exception ex)

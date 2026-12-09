@@ -7,6 +7,30 @@ namespace ActivityTracker.Core.Services;
 /// <summary>A few words on what one change of the data was, for the change history (#128): "Mood logged", "Task added".</summary>
 public static class DataChanges
 {
+    /// <summary>
+    /// Whether only the app's own notes changed, not the user's data: the shop's items seen (#269, #272). No change to
+    /// undo then.
+    /// </summary>
+    public static bool OnlyNotes(TrackerData before, TrackerData after)
+    {
+        static string WithoutNotes(TrackerData data)
+        {
+            var copy = TrackerJson.Clone(data);
+            if (copy.Shop is { } shop)
+            {
+                shop.Seen = null;
+                if (shop is { Bought.Count: 0, Bonus: 0, Shown.Count: 0 })
+                {
+                    copy.Shop = null; // made only to hold the items seen
+                }
+            }
+
+            return TrackerJson.Serialize(copy);
+        }
+
+        return WithoutNotes(before) == WithoutNotes(after);
+    }
+
     /// <summary>The change from <paramref name="before"/> to <paramref name="after"/>, in a few words.</summary>
     public static string Describe(TrackerData before, TrackerData after)
     {
