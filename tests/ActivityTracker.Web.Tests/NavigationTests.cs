@@ -42,17 +42,18 @@ public class NavigationTests : WebTestBase
     }
 
     [Fact]
-    public void Day_digits_sit_in_the_two_slots_of_the_calendar()
+    public void Day_digits_fill_the_page_of_the_calendar()
     {
-        // "1" is 10 pixels of the font, "2" is 14: each a 2×2 square, the first in the left slot, the second in the right.
+        // Titi's pixel digits (#238), each pixel a 2×2 square: the first on the left half of the page, the second on the right.
         var squares = CalendarTabIcon.DigitsPath(12).Split('M', StringSplitOptions.RemoveEmptyEntries)
             .Select(s => s[..s.IndexOf('h')].Split(' ').Select(int.Parse).ToArray()).ToList();
+        var one = PixelNumber.Path("1").Split('M', StringSplitOptions.RemoveEmptyEntries).Length;
 
-        Assert.Equal(24, squares.Count);
-        Assert.All(squares, s => Assert.InRange(s[1], 15, 27));
-        Assert.All(squares.Take(10), s => Assert.InRange(s[0], 4, 12));
-        Assert.All(squares.Skip(10), s => Assert.InRange(s[0], 18, 26));
-        Assert.StartsWith("M8 15h2v2h-2z", CalendarTabIcon.DigitsPath(12));
+        Assert.Equal(PixelNumber.Path("12").Split('M', StringSplitOptions.RemoveEmptyEntries).Length, squares.Count);
+        Assert.All(squares, s => Assert.InRange(s[1], 12, 28));
+        Assert.All(squares.Take(one), s => Assert.InRange(s[0], 1, 13));
+        Assert.All(squares.Skip(one), s => Assert.InRange(s[0], 17, 29));
+        Assert.StartsWith("M7 12h2v2h-2z", CalendarTabIcon.DigitsPath(12));
         Assert.NotEqual(CalendarTabIcon.DigitsPath(7), CalendarTabIcon.DigitsPath(70));
     }
 
