@@ -427,3 +427,119 @@ window.tracker.watchSync = (dotnet) => {
         setTimeout(() => pop.remove(), 3000);
     };
 })();
+
+// ---- Props (#262): Titi's cats live on the app. Each sits on top of a box with room above it, or on the tab bar, one
+// place each; it faces front ~15 s, then turns ~10-14 s, and moves now and then, or when the page changes. ----
+(() => {
+    const SIZE = 60; // the 30-pixel drawings at 2x
+    const cats = new Map();
+    const rand = (min, max) => min + Math.random() * (max - min);
+    let path = location.pathname;
+
+    window.tracker.setProps = (list) => {
+        const ids = new Set(list.map((p) => p.id));
+        for (const [id, cat] of cats) {
+            if (!ids.has(id)) { cat.el.remove(); cats.delete(id); }
+        }
+        for (const p of list) {
+            if (cats.has(p.id)) { continue; }
+            const el = document.createElement("div");
+            el.className = "prop";
+            el.setAttribute("aria-hidden", "true");
+            el.dataset.prop = p.id;
+            const img = document.createElement("img");
+            img.alt = "";
+            img.src = p.front;
+            el.append(img);
+            new Image().src = p.side; // ready for its first turn
+            cats.set(p.id, { front: p.front, side: p.side, el, img, turned: false, turnAt: Date.now() + rand(4000, 15000), moveAt: 0, away: 0 });
+        }
+    };
+
+    // Where a cat may sit: the top of a box of the page, or the tab bar when it is at the bottom.
+    function perches() {
+        const list = [];
+        const nav = document.querySelector(".nav");
+        const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
+        for (const card of document.querySelectorAll(".content .card")) {
+            if (card.closest(".modal, .day-panel, .shop-offer, .trial-bar, details:not([open])")) { continue; }
+            const r = card.getBoundingClientRect();
+            if (r.width < SIZE + 24 || r.top - SIZE < 0 || r.top > navTop - 8) { continue; }
+            const style = getComputedStyle(card);
+            if (style.overflow !== "visible" || style.visibility === "hidden") { continue; }
+            list.push({ el: card, rect: r, free: true });
+        }
+        if (nav) {
+            const r = nav.getBoundingClientRect();
+            if (r.width > r.height && r.width > SIZE) { list.push({ el: nav, rect: r, free: false }); } // a bar, not the side rail
+        }
+        return list;
+    }
+
+    // Room above a box: at each point, the page around it or the bare part of a box (no text, control or picture), and no other cat.
+    function roomAbove(perch, x, others) {
+        const left = perch.rect.left + x, top = perch.rect.top - SIZE;
+        for (const o of others) {
+            const r = o.getBoundingClientRect();
+            if (r.left < left + SIZE && r.right > left && r.top < top + SIZE && r.bottom > top) { return false; }
+        }
+        if (!perch.free) { return true; }
+        for (let i = 0; i <= 4; i++) {
+            for (let j = 0; j <= 4; j++) {
+                const px = left + 6 + i * (SIZE - 12) / 4, py = top + 6 + j * (SIZE - 12) / 4;
+                const hit = document.elementsFromPoint(px, py).find((e) => !e.closest(".prop"));
+                if (!hit || !(hit.contains(perch.el) || empty(hit))) { return false; }
+            }
+        }
+        return true;
+    }
+
+    // The bare part of a box, or of a see-through layout block (a page head): no text, control or picture at that
+    // point, and no other drawn block (a group of buttons has a background).
+    function empty(el) {
+        if (el.matches("button, a, input, select, textarea, label, img, svg, svg *, canvas, video, [role=button], li, p, h1, h2, h3, span")) { return false; }
+        if ([...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim() !== "")) { return false; }
+        if (el.matches(".card")) { return true; }
+        const style = getComputedStyle(el);
+        const clear = style.backgroundImage === "none" && /^(transparent|rgba\(.*,\s*0\))$/.test(style.backgroundColor);
+        return clear && parseFloat(style.borderTopWidth) === 0 && parseFloat(style.borderLeftWidth) === 0;
+    }
+
+    function place(cat) {
+        const others = [...cats.values()].filter((c) => c !== cat && c.el.isConnected).map((c) => c.el);
+        const list = perches();
+        cat.moveAt = Date.now() + rand(60000, 120000);
+        cat.away = 0;
+        for (let tries = 0; tries < 40 && list.length > 0; tries++) {
+            const perch = list[Math.floor(Math.random() * list.length)];
+            const x = Math.round(rand(10, perch.rect.width - SIZE - 10));
+            if (!roomAbove(perch, x, others)) { continue; }
+            if (getComputedStyle(perch.el).position === "static") { perch.el.style.position = "relative"; }
+            cat.el.style.left = `${x}px`;
+            cat.el.classList.toggle("flip", Math.random() < .5);
+            perch.el.append(cat.el);
+            return;
+        }
+        cat.el.remove(); // no room anywhere: away for now
+        cat.moveAt = Date.now() + 5000;
+    }
+
+    setInterval(() => {
+        if (cats.size === 0) { return; }
+        const now = Date.now();
+        const moved = location.pathname !== path;
+        path = location.pathname;
+        for (const cat of cats.values()) {
+            if (now >= cat.turnAt) {
+                cat.turned = !cat.turned;
+                cat.img.src = cat.turned ? cat.side : cat.front;
+                cat.turnAt = now + (cat.turned ? rand(10000, 14000) : rand(14000, 16000));
+            }
+            if (moved) { cat.moveAt = now + 500; continue; } // placed again once the new page is drawn
+            const r = cat.el.isConnected ? cat.el.getBoundingClientRect() : null;
+            const seen = r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+            cat.away = seen ? 0 : cat.away + 1;
+            if (!cat.el.isConnected || now >= cat.moveAt || cat.away >= 3) { place(cat); }
+        }
+    }, 1000);
+})();

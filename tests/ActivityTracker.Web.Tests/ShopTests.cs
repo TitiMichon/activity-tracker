@@ -68,12 +68,41 @@ public class ShopTests : WebTestBase
     }
 
     [Fact]
+    public void A_prop_bought_is_shown_and_a_tap_hides_it_or_shows_it_again()
+    {
+        Check("give me credit");
+        var cut = Render<LooksPage>();
+        Assert.Equal($"{ShopItems.PropPrice}", cut.Find("[data-testid=prop-tino] [data-testid=price]").TextContent);
+
+        cut.Find("[data-testid=prop-tino]").Click();
+        Assert.Empty(cut.FindAll("[data-testid=shop-try]")); // a prop has no Try
+        Assert.Equal("_content/ActivityTracker.UI/img/props/tino-front.png", cut.Find("[data-testid=shop-offer] img").GetAttribute("src"));
+        cut.Find("[data-testid=shop-buy]").Click();
+
+        Assert.Equal(["tino"], Tracker.ShownProps.Select(p => p.Id));
+        Assert.Equal(ShopItems.CreditGift - ShopItems.PropPrice, Tracker.Progress().Gold);
+        Assert.Equal("true", cut.Find("[data-testid=prop-tino]").GetAttribute("aria-pressed"));
+
+        cut.Find("[data-testid=prop-tino]").Click(); // owned: hidden, not bought again
+        Assert.Empty(Tracker.ShownProps);
+        Assert.Equal("false", cut.Find("[data-testid=prop-tino]").GetAttribute("aria-pressed"));
+        cut.Find("[data-testid=prop-tino]").Click();
+        Assert.Equal(["tino"], Tracker.ShownProps.Select(p => p.Id));
+        Assert.Equal(ShopItems.CreditGift - ShopItems.PropPrice, Tracker.Progress().Gold);
+
+        Sync(Tracker.ShowPropAsync("khadgar", true)); // not bought: not shown
+        Assert.Equal(["tino"], Tracker.ShownProps.Select(p => p.Id));
+    }
+
+    [Fact]
     public void Reset_shop_takes_back_the_gold_and_what_was_bought()
     {
         Check("give me credit");
         Sync(Tracker.BuyThemeAsync(TestTheme));
 
+        Sync(Tracker.BuyPropAsync("tino"));
         Check("reset shop");
+        Assert.Empty(Tracker.ShownProps);
 
         Assert.Equal(0, Tracker.Progress().Gold);
         Assert.Null(Tracker.ThemeId);

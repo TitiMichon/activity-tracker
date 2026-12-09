@@ -17,6 +17,49 @@ public sealed partial class TrackerService
     /// <summary>Whether the theme <paramref name="themeId"/> can be used: bought, or in use.</summary>
     public bool OwnsTheme(string themeId) => _data.Settings.Theme == themeId || Bought(ShopItems.Theme(themeId));
 
+    /// <summary>Whether the prop <paramref name="propId"/> was bought (#262).</summary>
+    public bool OwnsProp(string propId) => Bought(ShopItems.PropItem(propId));
+
+    /// <summary>The props shown on the app, in the shop's order (#262).</summary>
+    public IReadOnlyList<Prop> ShownProps =>
+        ShopItems.Props.Where(p => OwnsProp(p.Id) && _data.Shop!.Shown.Contains(p.Id)).ToList();
+
+    /// <summary>Buys a prop and shows it; false without enough gold.</summary>
+    /// <exception cref="ArgumentException">There is no such prop.</exception>
+    public async Task<bool> BuyPropAsync(string propId)
+    {
+        if (ShopItems.FindProp(propId) is null)
+        {
+            throw new ArgumentException($"No prop named {propId}.", nameof(propId));
+        }
+
+        if (!OwnsProp(propId) && !Pay(ShopItems.PropItem(propId), ShopItems.PropPrice))
+        {
+            return false;
+        }
+
+        await ShowPropAsync(propId, true);
+        return true;
+    }
+
+    /// <summary>Shows or hides a prop bought (#262).</summary>
+    public async Task ShowPropAsync(string propId, bool shown)
+    {
+        if (!OwnsProp(propId))
+        {
+            return;
+        }
+
+        var list = _data.Shop!.Shown;
+        list.Remove(propId);
+        if (shown)
+        {
+            list.Add(propId);
+        }
+
+        await PersistAsync();
+    }
+
     private bool Bought(string item) => _data.Shop?.Bought.Any(p => p.Id == item) == true;
 
     /// <summary>Buys a preset and uses it; false without enough gold.</summary>

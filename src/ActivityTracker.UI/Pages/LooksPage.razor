@@ -79,6 +79,21 @@
             </div>
         </details>
     }
+    <details class="looks-fold" open="@(Tracker.ShownProps.Count > 0)" data-testid="looks-fold">
+        <summary class="looks-family">Props</summary>
+        <div class="looks-fold-items">
+            @foreach (var prop in ShopItems.Props)
+            {
+                var owned = Tracker.OwnsProp(prop.Id);
+                var shown = owned && Tracker.ShownProps.Contains(prop);
+                <button type="button" class="look @(shown ? "active" : "")" aria-pressed="@(shown ? "true" : "false")"
+                        data-testid="prop-@prop.Id" @onclick="() => UsePropAsync(prop)">
+                    @PropPreview(prop)
+                    <span class="look-name">@prop.Name@Price(owned, ShopItems.PropPrice)</span>
+                </button>
+            }
+        </div>
+    </details>
 </div>
 
 @if (_offer is { } offer)
@@ -98,7 +113,10 @@
         <div class="actions">
             <button type="button" class="btn ghost" data-testid="shop-cancel" @onclick="() => _offer = null">Cancel</button>
             <span class="spacer"></span>
-            <button type="button" class="btn" data-testid="shop-try" @onclick="() => TryOffer(offer)">Try</button>
+            @if (offer.Try is not null)
+            {
+                <button type="button" class="btn" data-testid="shop-try" @onclick="() => TryOffer(offer)">Try</button>
+            }
             <button type="button" class="btn primary" data-testid="shop-buy" disabled="@(gold < offer.Price)" @onclick="() => BuyAsync(offer)">Buy</button>
         </div>
     </div>
@@ -182,12 +200,33 @@
     }
 
     /// <summary>What a tap offers to buy (#236).</summary>
-    private sealed record Offer(string Name, int Price, Func<Task<bool>> BuyAsync, Action Try, RenderFragment Preview);
+    private sealed record Offer(string Name, int Price, Func<Task<bool>> BuyAsync, Action? Try, RenderFragment Preview);
+
+    /// <summary>A prop (#262): a tap on one bought shows or hides it; on one not bought, offers it (no Try).</summary>
+    private async Task UsePropAsync(Prop prop)
+    {
+        _offer = null;
+        if (!Tracker.OwnsProp(prop.Id))
+        {
+            _offer = new(prop.Name, ShopItems.PropPrice, () => Tracker.BuyPropAsync(prop.Id), null, PropPreview(prop));
+            return;
+        }
+
+        await Tracker.ShowPropAsync(prop.Id, !Tracker.ShownProps.Contains(prop));
+    }
+
+    private static RenderFragment PropPreview(Prop prop) => __builder =>
+    {
+        <span class="look-preview look-prop"><img src="@PropImage(prop, "front")" alt="" /></span>
+    };
+
+    /// <summary>A prop's image: "front" or "side".</summary>
+    public static string PropImage(Prop prop, string view) => $"_content/ActivityTracker.UI/img/props/{prop.Id}-{view}.png";
 
     /// <summary>Try: the look on the app, and Today to see it (#252); the bar there buys it or stops.</summary>
     private void TryOffer(Offer offer)
     {
-        offer.Try();
+        offer.Try?.Invoke();
         _offer = null;
         Nav.NavigateTo("");
     }
