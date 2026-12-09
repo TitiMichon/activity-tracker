@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-09
+
 ### Fixed
 
 - Under a theme, the calendar's day panel and the other windows open over the page again, not at its end (#241).
