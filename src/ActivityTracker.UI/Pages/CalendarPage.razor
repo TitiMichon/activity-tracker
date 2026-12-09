@@ -52,6 +52,14 @@
                             <span class="cal-note" title="Note" data-testid="calendar-note"><NavIcon Name="note" /><span class="sr-only">Note</span></span>
                         }
                     </span>
+                    @foreach (var ev in Tracker.EventsOn(day))
+                    {
+                        @* Events first (#248), in their color. *@
+                        <span class="week-item cal-event" style="--c:@ev.Color" data-testid="calendar-event">
+                            <span class="cal-event-icon"><PixelGlyph /></span>
+                            <span class="week-item-text">@ev.Title <small>@ev.Time?.ToString("HH:mm")</small></span>
+                        </span>
+                    }
                     @foreach (var e in entries)
                     {
                         if (Tracker.GetActivity(e.ActivityId) is not { IsTracker: false } a)
@@ -104,10 +112,15 @@
                     @* A tap selects the day for the summary below; a long press (or right click / context menu key) opens its panel. *@
                     <button type="button" class="month-day @(day.Month != Current.Month ? "other" : "") @(day == Tracker.Today ? "today" : "") @(tint is null ? "" : "tinted") @(selected ? "selected" : "")"
                             style="@TintStyle(tint)" aria-pressed="@(selected ? "true" : "false")"
-                            aria-label="@day.ToString("dddd d MMMM"): @items.Where(i => !i.Planned).Sum(i => i.Count) entries@(MarksLabel(marks, tint) + NoteLabel(hasNote))" data-date="@day.ToString("yyyy-MM-dd")"
+                            aria-label="@day.ToString("dddd d MMMM"): @items.Where(i => !i.Planned).Sum(i => i.Count) entries@(MarksLabel(marks, tint) + NoteLabel(hasNote) + EventsLabel(day))" data-date="@day.ToString("yyyy-MM-dd")"
                             @onclick="() => _selected = day" @oncontextmenu="() => OpenDay(day)" @oncontextmenu:preventDefault="true">
                         <span class="month-head">
                             <span class="month-num"><PixelNumber Value="day.Day" /></span>
+                            @foreach (var ev in Tracker.EventsOn(day).Take(2))
+                            {
+                                @* A small calendar in the event's color next to the day (#248). *@
+                                <span class="cal-event-icon" style="--c:@ev.Color" title="@ev.Title" data-testid="calendar-event"><PixelGlyph /></span>
+                            }
                             @if (hasNote)
                             {
                                 <span class="cal-note" data-testid="calendar-note"><NavIcon Name="note" /></span>
@@ -240,6 +253,10 @@
         !activity.HideFromCalendar;
 
     /// <summary>One badge per activity and look: repeated check-ins (e.g. water) show a count.</summary>
+    /// <summary>", events: Drawing evening, Birthday" (#248).</summary>
+    private string EventsLabel(DateOnly day) =>
+        Tracker.EventsOn(day) is { Count: > 0 } events ? $", events: {string.Join(", ", events.Select(e => e.Title))}" : "";
+
     private List<DayItem> DayItems(DateOnly day)
     {
         var entries = VisibleEntries(day);

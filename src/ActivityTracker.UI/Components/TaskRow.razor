@@ -4,7 +4,7 @@
 @inject TrackerService Tracker
 @inject ToastService Toasts
 
-<li class="todo @(Item.IsDone ? "done" : "") @UrgencyClass @(Linked is null ? "" : "linked") @(Selected ? "selected" : "") @(FromList is null ? "" : "from-list")"
+<li class="todo @(Item.IsDone ? "done" : "") @UrgencyClass @(Linked is null ? "" : "linked") @(Selected ? "selected" : "") @(FromList is null && Event is null ? "" : "from-list")"
     style="@Style" data-testid="@TestId" data-swipe-id="@(Swipeable ? Item.Id.ToString() : null)" @key="Item.Id"
     @oncontextmenu="OnContextMenuAsync" @oncontextmenu:preventDefault="@OnLongPress.HasDelegate">
     <div class="todo-row">
@@ -111,9 +111,18 @@
             <span class="todo-chip @(SubtaskProgress.AllDone(Item) ? "full" : "")" data-testid="subtask-progress"
                   title="Steps done">@progress</span>
         }
-        @foreach (var tag in Tags.Where(t => t is not null))
+        @if (Event is not null && EventCalendar.DaysLeft(Item, Tracker.Today) is { } left)
         {
-            <span class="todo-tag" data-testid="task-tag">@tag</span>
+            @* An event's to-do (#248): a small clock and the days left before it. *@
+            <span class="todo-countdown" title="@Event.Title" data-testid="task-countdown"
+                  aria-label="@(left == 0 ? $"{Event.Title} today" : $"{Event.Title} in {left} days")"><PixelGlyph Name="clock" />@(left == 0 ? "today" : $"{left}d")</span>
+        }
+        else
+        {
+            @foreach (var tag in Tags.Where(t => t is not null))
+            {
+                <span class="todo-tag" data-testid="task-tag">@tag</span>
+            }
         }
     };
 
@@ -137,9 +146,13 @@
     private TodoList? FromList => ShownIn is { } shown && Item.ListId != shown && Tracker.GetList(Item.ListId) is { } list
         && (list.Color is not null || list.TextColor is not null) ? list : null;
 
+    /// <summary>The event of an event's to-do (#248): its color, and its countdown instead of the dates.</summary>
+    private CalendarEvent? Event => Tracker.EventOf(Item);
+
     private string? Style => string.Join(";", new[]
     {
         Linked is { } a ? $"--c:{a.Color}" : null,
+        Event is { } ev ? $"--lc:{ev.Color}" : null,
         FromList?.TextColor is { } text ? $"--lt:{text}" : null,
         FromList?.Color is { } color ? $"--lc:{color}" : null,
     }.Where(x => x is not null)) is { Length: > 0 } style ? style : null;

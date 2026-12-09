@@ -1,0 +1,66 @@
+@* A small 9×9 pixel drawing in the text color (#248): the calendar of an event, the clock of its countdown. Drawn as
+   squares like the pixel digits (#234), so it stays crisp; Titi's own drawings can take their place. *@
+<svg class="pixel-glyph" viewBox="0 0 9 9" style="width:calc(var(--px, 2px) * 9);height:calc(var(--px, 2px) * 9)"
+     aria-hidden="true" data-glyph="@Name">
+    <path d="@Path(Name)" fill="currentColor" shape-rendering="crispEdges" />
+    @if (Fill(Name) is { Length: > 0 } fill)
+    {
+        <path d="@fill" fill="currentColor" opacity=".25" shape-rendering="crispEdges" />
+    }
+</svg>
+
+@code {
+    /// <summary><c>calendar</c> or <c>clock</c>.</summary>
+    [Parameter] public string Name { get; set; } = "calendar";
+
+    // '#' is the line, '+' the inside, a little lighter.
+    private static readonly Dictionary<string, string[]> Glyphs = new()
+    {
+        ["calendar"] =
+        [
+            ".#.....#.",
+            "#########",
+            "#########",
+            "#+++++++#",
+            "#+#+#+#+#",
+            "#+++++++#",
+            "#+#+#+++#",
+            "#+++++++#",
+            "#########",
+        ],
+        ["clock"] =
+        [
+            "..#####..",
+            ".#+++++#.",
+            "#+++#+++#",
+            "#+++#+++#",
+            "#+++##++#",
+            "#+++++++#",
+            "#+++++++#",
+            ".#+++++#.",
+            "..#####..",
+        ],
+    };
+
+    public static string Path(string name) => Squares(name, '#');
+
+    private static string Fill(string name) => Squares(name, '+');
+
+    private static string Squares(string name, char mark)
+    {
+        var rows = Glyphs.GetValueOrDefault(name) ?? Glyphs["calendar"];
+        var path = new System.Text.StringBuilder();
+        for (var y = 0; y < rows.Length; y++)
+        {
+            for (var x = 0; x < rows[y].Length; x++)
+            {
+                if (rows[y][x] == mark)
+                {
+                    path.Append(System.Globalization.CultureInfo.InvariantCulture, $"M{x} {y}h1v1h-1z");
+                }
+            }
+        }
+
+        return path.ToString();
+    }
+}
