@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- The Looks page is in folds: Pastel, Neon, Classic, Elements and Themes (#252).
+- A tap on a look not owned opens a window with its preview, its price, Cancel, Try and Buy. Try shows it on the whole app without saving it, with a bar to buy it or stop (#252).
+
 ## [2.3.0] - 2026-12-09
 
 ### Fixed
