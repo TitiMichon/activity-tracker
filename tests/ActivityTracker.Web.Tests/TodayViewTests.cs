@@ -23,6 +23,7 @@ public class TodayViewTests : WebTestBase
         Assert.Empty(cut.FindAll("[data-testid=day-add-input]")); // behind the little +
 
         cut.Find("[data-testid=day-add]").Click();
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(cut.Find("[data-testid=day-add-input]")); // the keyboard opens (#257)
         cut.Find("[data-testid=day-add-input]").Input("  Groceries ");
         cut.Find("form.todo-add").Submit();
 
