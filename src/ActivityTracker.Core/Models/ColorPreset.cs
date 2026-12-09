@@ -5,7 +5,7 @@ namespace ActivityTracker.Core.Models;
 /// activities, trackers and lists, so they stay coherent. See <c>Services.ColorPresets</c> for the list.
 /// </summary>
 /// <param name="Id">Saved in <see cref="TrackerSettings.Look"/>: never change it.</param>
-/// <param name="Family">Pastel, Neon, Monochrome or More: the groups of the Looks page.</param>
+/// <param name="Family">Pastel, Neon, Classic or Elements: the folds of the Looks page (#252).</param>
 /// <param name="Dark">Light text on a dark background: the app draws its controls for it.</param>
 /// <param name="Palette">The six item colors, slot 0 to 5.</param>
 /// <param name="ListTint">How much of an item color a list's card takes (1: all of it; 0.3: a tint of the cards' color).</param>

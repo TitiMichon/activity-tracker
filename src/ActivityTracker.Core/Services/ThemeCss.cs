@@ -67,7 +67,7 @@ public static class ThemeCss
     /// The cards that hold their pseudo-elements: not the windows, which are cards too but stay fixed over the page
     /// (#241: the day panel opened at the end of the page).
     /// </summary>
-    private const string Placed = ".app .card:not(.modal,.day-panel,.shop-offer)";
+    private const string Placed = ".app .card:not(.modal,.day-panel,.shop-offer,.trial-bar)";
 
     public static string Boxes(Theme theme)
     {
