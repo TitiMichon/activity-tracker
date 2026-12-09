@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Props in the shop: Tino and Khadgar, two pixel cats. One bought sits on top of a box with room above it or on the tab bar, turns now and then, and moves around; a tap in the shop hides it or shows it again (#262).
+
 ## [2.7.0] - 2026-12-09
 
 ### Changed
