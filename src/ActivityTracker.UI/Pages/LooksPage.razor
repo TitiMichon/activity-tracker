@@ -2,13 +2,11 @@
 @using ActivityTracker.Core.Persistence
 @inherits TrackerComponentBase
 @inject ThemeCatalog Themes
-@inject NavigationManager Nav
 
-@* The 🛍 of Today (#148): color presets for the whole app. A tap uses one at once; "My colors" goes back to yours.
-   Colors first, all in one block; then the themes, which bring something more than colors (#199).
-   A tap on "My colors" also opens its colors, to make your own preset from them (#225).
-   The shop (#236): a preset or a theme not owned yet shows its price; a tap opens a window to buy it or try it on the
-   app first (#252). The presets are in folds by family, the one in use open (#252). *@
+@* The 🛍 of Today (#148), a shop since #236. Tabs (#264): Owned holds what is yours, a tap uses it ("My colors" also
+   opens its colors to make your own, #225; a prop shows or hides, several at once, #262); Colors (by family), Themes
+   and Props hold what is for sale, with its price. A tap there opens a window with a preview, a small Today in that
+   look, and Buy; what is bought is used at once and goes to Owned. *@
 @using ActivityTracker.Core.Gamification
 
 <PageTitle>Looks · Activity Tracker</PageTitle>
@@ -19,10 +17,162 @@
     <span class="looks-gold" data-testid="looks-gold" aria-label="@Tracker.Progress().Gold gold"><Coin />@Tracker.Progress().Gold</span>
 </div>
 
+<nav class="shop-tabs" role="tablist" aria-label="Shop" data-testid="shop-tabs">
+    @foreach (var (key, label) in Tabs)
+    {
+        <button type="button" role="tab" class="shop-tab @(_tab == key ? "active" : "")" aria-selected="@(_tab == key ? "true" : "false")"
+                data-testid="shop-tab-@key" @onclick="() => _tab = key">@label</button>
+    }
+</nav>
+
 <div class="looks" data-testid="looks">
-    <h2 class="looks-family">Colors</h2>
-    @Swatch(null, "My colors", Mine)
-    @if (_editing)
+    @switch (_tab)
+    {
+        case "colors":
+            var forSale = ColorPresets.All.Where(p => !Tracker.OwnsLook(p.Id)).GroupBy(p => p.Family).ToList();
+            @foreach (var family in forSale)
+            {
+                <h2 class="looks-family">@family.Key</h2>
+                @foreach (var preset in family)
+                {
+                    @Swatch(preset.Id, preset.Name, preset)
+                }
+            }
+            @if (forSale.Count == 0)
+            {
+                @AllYours
+            }
+            break;
+        case "themes":
+            var themes = Themes.All.Where(t => !Tracker.OwnsTheme(t.Id)).ToList();
+            @foreach (var theme in themes)
+            {
+                @ThemeItem(theme)
+            }
+            @if (themes.Count == 0)
+            {
+                @AllYours
+            }
+            break;
+        case "props":
+            var props = ShopItems.Props.Where(p => !Tracker.OwnsProp(p.Id)).ToList();
+            @foreach (var prop in props)
+            {
+                @PropItem(prop)
+            }
+            @if (props.Count == 0)
+            {
+                @AllYours
+            }
+            break;
+        default:
+            @* What is yours (#264): a tap uses a look, or shows or hides a prop (several at once). *@
+            <h2 class="looks-family">Colors</h2>
+            @Swatch(null, "My colors", Mine)
+            @if (_editing)
+            {
+                @MyColorsPanel
+            }
+            @foreach (var preset in ColorPresets.All.Where(p => Tracker.OwnsLook(p.Id)))
+            {
+                @Swatch(preset.Id, preset.Name, preset)
+            }
+            var ownedThemes = Themes.All.Where(t => Tracker.OwnsTheme(t.Id)).ToList();
+            @if (ownedThemes.Count > 0)
+            {
+                <h2 class="looks-family">Themes</h2>
+                @foreach (var theme in ownedThemes)
+                {
+                    @ThemeItem(theme)
+                }
+            }
+            var ownedProps = ShopItems.Props.Where(p => Tracker.OwnsProp(p.Id)).ToList();
+            @if (ownedProps.Count > 0)
+            {
+                <h2 class="looks-family">Props</h2>
+                @foreach (var prop in ownedProps)
+                {
+                    @PropItem(prop)
+                }
+            }
+            break;
+    }
+</div>
+
+@if (_offer is { } offer)
+{
+    var gold = Tracker.Progress().Gold;
+    <div class="modal-backdrop" @onclick="() => _offer = null"></div>
+    <div class="modal card shop-offer" role="dialog" aria-modal="true" aria-label="Buy @offer.Name" data-testid="shop-offer">
+        <div class="shop-offer-preview">@offer.Preview</div>
+        <div class="shop-offer-head">
+            <h2>@offer.Name</h2>
+            <span class="shop-offer-price"><Coin />@offer.Price</span>
+        </div>
+        @if (gold < offer.Price)
+        {
+            <p class="muted shop-offer-missing" data-testid="shop-missing">@(offer.Price - gold) more</p>
+        }
+        <div class="actions">
+            <button type="button" class="btn ghost" data-testid="shop-cancel" @onclick="() => _offer = null">Cancel</button>
+            <span class="spacer"></span>
+            <button type="button" class="btn primary" data-testid="shop-buy" disabled="@(gold < offer.Price)" @onclick="() => BuyAsync(offer)">Buy</button>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly (string Key, string Label)[] Tabs = [("owned", "Owned"), ("colors", "Colors"), ("themes", "Themes"), ("props", "Props")];
+
+    private string _tab = "owned";
+    private bool _editing;
+    private Offer? _offer;
+
+    /// <summary>What a tap offers to buy (#236), with its preview (#264).</summary>
+    private sealed record Offer(string Name, int Price, Func<Task<bool>> BuyAsync, RenderFragment Preview);
+
+    /// <summary>"My colors" drawn like a preset: your own colors, or the app's.</summary>
+    private ColorPreset Mine => Tracker.MyColors is { } mine
+        ? ColorPresets.Mine(mine)
+        : new("", "My colors", "", "#f6f6fa", "#ffffff", "#1b1b24", "#4f46e5", "#ffffff", false, ColorPresets.DefaultPalette.Take(ColorPresets.Slots).ToList());
+
+    private static readonly RenderFragment AllYours = __builder =>
+    {
+        <p class="muted looks-empty" data-testid="shop-all-yours">All yours.</p>
+    };
+
+    private RenderFragment Swatch(string? id, string name, ColorPreset colors) => __builder =>
+    {
+        var active = Tracker.ThemeId is null && (id is null ? Tracker.Look is null || Tracker.Look.Id == ColorPresets.MineId : Tracker.Look?.Id == id);
+        <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                data-testid="look-@(id ?? "mine")" @onclick="() => UseAsync(id)">
+            @PresetPreview(colors)
+            <span class="look-name">@name@Price(Tracker.OwnsLook(id), ShopItems.PresetPrice)</span>
+        </button>
+    };
+
+    private RenderFragment ThemeItem(Theme theme) => __builder =>
+    {
+        var active = Tracker.ThemeId == theme.Id;
+        <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                data-testid="theme-@theme.Id" @onclick="() => UseThemeAsync(theme)">
+            @ThemePreview(theme)
+            <span class="look-name">@theme.Name@Price(Tracker.OwnsTheme(theme.Id), ShopItems.ThemePrice)</span>
+        </button>
+    };
+
+    private RenderFragment PropItem(Prop prop) => __builder =>
+    {
+        var owned = Tracker.OwnsProp(prop.Id);
+        var shown = owned && Tracker.ShownProps.Contains(prop);
+        <button type="button" class="look @(shown ? "active" : "")" aria-pressed="@(shown ? "true" : "false")"
+                data-testid="prop-@prop.Id" @onclick="() => UsePropAsync(prop)">
+            @PropPreview(prop)
+            <span class="look-name">@prop.Name@Price(owned, ShopItems.PropPrice)</span>
+        </button>
+    };
+
+    private RenderFragment MyColorsPanel => __builder =>
     {
         var mine = Tracker.MyColors ?? new MyColors();
         <section class="my-colors" aria-label="My colors" data-testid="my-colors">
@@ -49,95 +199,6 @@
                 <button type="button" class="btn primary" data-testid="my-colors-done" @onclick="() => _editing = false">Done</button>
             </div>
         </section>
-    }
-    @foreach (var family in ColorPresets.All.GroupBy(p => p.Family))
-    {
-        <details class="looks-fold" open="@(family.Any(p => Tracker.ThemeId is null && Tracker.Look?.Id == p.Id))" data-testid="looks-fold">
-            <summary class="looks-family">@family.Key</summary>
-            <div class="looks-fold-items">
-                @foreach (var preset in family)
-                {
-                    @Swatch(preset.Id, preset.Name, preset)
-                }
-            </div>
-        </details>
-    }
-    @if (Themes.All.Count > 0)
-    {
-        <details class="looks-fold" open="@(Tracker.ThemeId is not null)" data-testid="looks-fold">
-            <summary class="looks-family">Themes</summary>
-            <div class="looks-fold-items">
-                @foreach (var theme in Themes.All)
-                {
-                    var active = Tracker.ThemeId == theme.Id;
-                    <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
-                            data-testid="theme-@theme.Id" @onclick="() => UseThemeAsync(theme)">
-                        @ThemePreview(theme)
-                        <span class="look-name">@theme.Name@Price(Tracker.OwnsTheme(theme.Id), ShopItems.ThemePrice)</span>
-                    </button>
-                }
-            </div>
-        </details>
-    }
-    <details class="looks-fold" open="@(Tracker.ShownProps.Count > 0)" data-testid="looks-fold">
-        <summary class="looks-family">Props</summary>
-        <div class="looks-fold-items">
-            @foreach (var prop in ShopItems.Props)
-            {
-                var owned = Tracker.OwnsProp(prop.Id);
-                var shown = owned && Tracker.ShownProps.Contains(prop);
-                <button type="button" class="look @(shown ? "active" : "")" aria-pressed="@(shown ? "true" : "false")"
-                        data-testid="prop-@prop.Id" @onclick="() => UsePropAsync(prop)">
-                    @PropPreview(prop)
-                    <span class="look-name">@prop.Name@Price(owned, ShopItems.PropPrice)</span>
-                </button>
-            }
-        </div>
-    </details>
-</div>
-
-@if (_offer is { } offer)
-{
-    var gold = Tracker.Progress().Gold;
-    <div class="modal-backdrop" @onclick="() => _offer = null"></div>
-    <div class="modal card shop-offer" role="dialog" aria-modal="true" aria-label="Buy @offer.Name" data-testid="shop-offer">
-        <div class="shop-offer-preview">@offer.Preview</div>
-        <div class="shop-offer-head">
-            <h2>@offer.Name</h2>
-            <span class="shop-offer-price"><Coin />@offer.Price</span>
-        </div>
-        @if (gold < offer.Price)
-        {
-            <p class="muted shop-offer-missing" data-testid="shop-missing">@(offer.Price - gold) more</p>
-        }
-        <div class="actions">
-            <button type="button" class="btn ghost" data-testid="shop-cancel" @onclick="() => _offer = null">Cancel</button>
-            <span class="spacer"></span>
-            @if (offer.Try is not null)
-            {
-                <button type="button" class="btn" data-testid="shop-try" @onclick="() => TryOffer(offer)">Try</button>
-            }
-            <button type="button" class="btn primary" data-testid="shop-buy" disabled="@(gold < offer.Price)" @onclick="() => BuyAsync(offer)">Buy</button>
-        </div>
-    </div>
-}
-
-@code {
-    private bool _editing;
-
-    /// <summary>"My colors" drawn like a preset: your own colors, or the app's.</summary>
-    private ColorPreset Mine => Tracker.MyColors is { } mine
-        ? ColorPresets.Mine(mine)
-        : new("", "My colors", "", "#f6f6fa", "#ffffff", "#1b1b24", "#4f46e5", "#ffffff", false, ColorPresets.DefaultPalette.Take(ColorPresets.Slots).ToList());
-
-    private RenderFragment Swatch(string? id, string name, ColorPreset colors) => __builder =>
-    {
-        var active = Tracker.ThemeId is null && (id is null ? Tracker.Look is null || Tracker.Look.Id == ColorPresets.MineId : Tracker.Look?.Id == id);
-        <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
-                data-testid="look-@(id ?? "mine")" @onclick="() => UseAsync(id)">
-            @PresetPreview(colors)
-            <span class="look-name">@name@Price(Tracker.OwnsLook(id), ShopItems.PresetPrice)</span>
-        </button>
     };
 
     private static RenderFragment PresetPreview(ColorPreset colors) => __builder =>
@@ -155,6 +216,24 @@
             <span class="look-accent"></span>
         </span>
     };
+
+    private RenderFragment ThemePreview(Theme theme) => __builder =>
+    {
+        <span class="look-preview look-theme" style="--lb:@ColorPresets.Find(theme.PresetId)?.Background">
+            @foreach (var layer in theme.Layers)
+            {
+                <span class="theme-layer" style="@ThemeCss.Layer(theme, layer)"></span>
+            }
+        </span>
+    };
+
+    private static RenderFragment PropPreview(Prop prop) => __builder =>
+    {
+        <span class="look-preview look-prop"><img src="@PropImage(prop, "front")" alt="" /></span>
+    };
+
+    /// <summary>A prop's image: "front" or "side".</summary>
+    public static string PropImage(Prop prop, string view) => $"_content/ActivityTracker.UI/img/props/{prop.Id}-{view}.png";
 
     /// <summary>The price of what isn't owned yet.</summary>
     private static RenderFragment Price(bool owned, int price) => __builder =>
@@ -179,7 +258,7 @@
         if (!Tracker.OwnsLook(id))
         {
             var preset = ColorPresets.Find(id)!;
-            _offer = new(preset.Name, ShopItems.PresetPrice, () => Tracker.BuyLookAsync(id!), () => Tracker.TryLook(id!), PresetPreview(preset));
+            _offer = new(preset.Name, ShopItems.PresetPrice, () => Tracker.BuyLookAsync(id!), Preview(preset, null));
             return;
         }
 
@@ -192,63 +271,41 @@
         _offer = null;
         if (!Tracker.OwnsTheme(theme.Id))
         {
-            _offer = new(theme.Name, ShopItems.ThemePrice, () => Tracker.BuyThemeAsync(theme), () => Tracker.TryTheme(theme), ThemePreview(theme));
+            _offer = new(theme.Name, ShopItems.ThemePrice, () => Tracker.BuyThemeAsync(theme),
+                Preview(ColorPresets.Find(theme.PresetId) ?? Mine, theme));
             return;
         }
 
         await Tracker.ApplyThemeAsync(theme);
     }
 
-    /// <summary>What a tap offers to buy (#236).</summary>
-    private sealed record Offer(string Name, int Price, Func<Task<bool>> BuyAsync, Action? Try, RenderFragment Preview);
-
-    /// <summary>A prop (#262): a tap on one bought shows or hides it; on one not bought, offers it (no Try).</summary>
+    /// <summary>A prop (#262): a tap on one bought shows or hides it; on one not bought, offers it.</summary>
     private async Task UsePropAsync(Prop prop)
     {
         _offer = null;
         if (!Tracker.OwnsProp(prop.Id))
         {
-            _offer = new(prop.Name, ShopItems.PropPrice, () => Tracker.BuyPropAsync(prop.Id), null, PropPreview(prop));
+            _offer = new(prop.Name, ShopItems.PropPrice, () => Tracker.BuyPropAsync(prop.Id), PropPreview(prop));
             return;
         }
 
         await Tracker.ShowPropAsync(prop.Id, !Tracker.ShownProps.Contains(prop));
     }
 
-    private static RenderFragment PropPreview(Prop prop) => __builder =>
+    /// <summary>A small Today in the look, like a screenshot (#264).</summary>
+    private static RenderFragment Preview(ColorPreset preset, Theme? theme) => __builder =>
     {
-        <span class="look-preview look-prop"><img src="@PropImage(prop, "front")" alt="" /></span>
+        <MiniToday Preset="preset" Theme="theme" />
     };
 
-    /// <summary>A prop's image: "front" or "side".</summary>
-    public static string PropImage(Prop prop, string view) => $"_content/ActivityTracker.UI/img/props/{prop.Id}-{view}.png";
-
-    /// <summary>Try: the look on the app, and Today to see it (#252); the bar there buys it or stops.</summary>
-    private void TryOffer(Offer offer)
-    {
-        offer.Try?.Invoke();
-        _offer = null;
-        Nav.NavigateTo("");
-    }
-
-    private RenderFragment ThemePreview(Theme theme) => __builder =>
-    {
-        <span class="look-preview look-theme" style="--lb:@ColorPresets.Find(theme.PresetId)?.Background">
-            @foreach (var layer in theme.Layers)
-            {
-                <span class="theme-layer" style="@ThemeCss.Layer(theme, layer)"></span>
-            }
-        </span>
-    };
-
-    private Offer? _offer;
-
+    /// <summary>Buys, uses it, and shows it in Owned.</summary>
     private async Task BuyAsync(Offer offer)
     {
         if (await offer.BuyAsync())
         {
             _offer = null;
             _editing = false;
+            _tab = "owned";
         }
     }
 

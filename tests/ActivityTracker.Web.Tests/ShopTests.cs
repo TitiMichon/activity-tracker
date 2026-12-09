@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Gamification;
+using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
 using Bunit;
@@ -8,6 +9,9 @@ namespace ActivityTracker.Web.Tests;
 /// <summary>The shop (#236): presets for 10 gold, themes for 70, and the test commands.</summary>
 public class ShopTests : WebTestBase
 {
+    /// <summary>Opens a tab of the shop (#264): owned, colors, themes or props.</summary>
+    private static void Tab(IRenderedComponent<LooksPage> cut, string tab) => cut.Find($"[data-testid=shop-tab-{tab}]").Click();
+
     private void Check(string title)
     {
         var task = Sync(Tracker.AddTaskAsync(title));
@@ -30,7 +34,9 @@ public class ShopTests : WebTestBase
         var cut = Render<LooksPage>();
 
         Assert.Empty(cut.FindAll("[data-testid=look-mine] [data-testid=price]"));
+        Tab(cut, "colors");
         Assert.Equal($"{ShopItems.PresetPrice}", cut.Find("[data-testid=look-ocean] [data-testid=price]").TextContent);
+        Tab(cut, "themes");
         Assert.Equal($"{ShopItems.ThemePrice}", cut.Find("[data-testid=theme-test-night] [data-testid=price]").TextContent);
     }
 
@@ -38,6 +44,7 @@ public class ShopTests : WebTestBase
     public void Without_enough_gold_nothing_is_bought()
     {
         var cut = Render<LooksPage>();
+        Tab(cut, "colors");
 
         cut.Find("[data-testid=look-ocean]").Click();
 
@@ -52,14 +59,19 @@ public class ShopTests : WebTestBase
     {
         Check("give me credit");
         var cut = Render<LooksPage>();
+        Tab(cut, "colors");
 
         cut.Find("[data-testid=look-ocean]").Click();
         cut.Find("[data-testid=shop-buy]").Click();
 
         Assert.Equal("ocean", Tracker.Look?.Id);
+        Assert.Equal("true", cut.Find("[data-testid=shop-tab-owned]").GetAttribute("aria-selected")); // to Owned (#264)
         Assert.Equal(ShopItems.CreditGift - ShopItems.PresetPrice, Tracker.Progress().Gold);
         Assert.Empty(cut.FindAll("[data-testid=shop-offer]"));
         Assert.Empty(cut.FindAll("[data-testid=look-ocean] [data-testid=price]"));
+        Tab(cut, "colors");
+        Assert.Empty(cut.FindAll("[data-testid=look-ocean]")); // no longer for sale
+        Tab(cut, "owned");
 
         cut.Find("[data-testid=look-mine]").Click();
         cut.Find("[data-testid=look-ocean]").Click(); // owned: used at once, paid once
@@ -72,10 +84,10 @@ public class ShopTests : WebTestBase
     {
         Check("give me credit");
         var cut = Render<LooksPage>();
+        Tab(cut, "props");
         Assert.Equal($"{ShopItems.PropPrice}", cut.Find("[data-testid=prop-tino] [data-testid=price]").TextContent);
 
         cut.Find("[data-testid=prop-tino]").Click();
-        Assert.Empty(cut.FindAll("[data-testid=shop-try]")); // a prop has no Try
         Assert.Equal("_content/ActivityTracker.UI/img/props/tino-front.png", cut.Find("[data-testid=shop-offer] img").GetAttribute("src"));
         cut.Find("[data-testid=shop-buy]").Click();
 
@@ -92,6 +104,9 @@ public class ShopTests : WebTestBase
 
         Sync(Tracker.ShowPropAsync("khadgar", true)); // not bought: not shown
         Assert.Equal(["tino"], Tracker.ShownProps.Select(p => p.Id));
+
+        Sync(Tracker.BuyPropAsync("khadgar")); // several at once (#264)
+        Assert.Equal(["tino", "khadgar"], Tracker.ShownProps.Select(p => p.Id));
     }
 
     [Fact]
@@ -120,37 +135,31 @@ public class ShopTests : WebTestBase
     }
 
     [Fact]
-    public void Trying_a_look_shows_it_without_saving_and_the_bar_buys_it()
+    public void The_buy_window_previews_the_look_on_a_small_today_and_the_app_keeps_its_own()
     {
         var looks = Render<LooksPage>();
+        looks.Find("[data-testid=shop-tab-colors]").Click();
         looks.Find("[data-testid=look-ocean]").Click();
-        Assert.NotNull(looks.Find("[data-testid=shop-offer] .look-preview")); // its preview in the window (#252)
 
-        looks.Find("[data-testid=shop-try]").Click();
+        var mini = looks.Find("[data-testid=shop-offer] [data-testid=mini-today] .mini-app");
+        Assert.Contains($"--bg:{ColorPresets.Find("ocean")!.Background}", mini.GetAttribute("style"));
+        Assert.Empty(looks.FindAll("[data-testid=shop-try]")); // no more trying it on the app (#264)
+        Assert.Null(Tracker.Look);
 
-        Assert.Equal("ocean", Tracker.ShownLook?.Id);
-        Assert.Null(Tracker.Look); // nothing saved
-        var bar = Render<TrialBar>();
-        Assert.Contains("Ocean", bar.Find("[data-testid=trial-bar]").TextContent);
-        Assert.True(bar.Find("[data-testid=trial-buy]").HasAttribute("disabled")); // no gold yet
-
-        Check("give me credit");
-        bar.Find("[data-testid=trial-buy]").Click();
-
-        Assert.Equal("ocean", Tracker.Look?.Id);
-        Assert.Null(Tracker.Trial);
-        Assert.Empty(bar.FindAll("[data-testid=trial-bar]"));
+        looks.Find("[data-testid=shop-cancel]").Click();
+        looks.Find("[data-testid=shop-tab-themes]").Click();
+        looks.Find($"[data-testid=theme-{TestTheme.Id}]").Click();
+        var theme = looks.Find("[data-testid=shop-offer] [data-testid=mini-today]");
+        Assert.Equal(TestTheme.Layers.Count, theme.QuerySelectorAll(".mini-layers .theme-layer").Length);
+        Assert.Null(Tracker.ThemeId);
     }
 
     [Fact]
-    public void Stopping_a_try_brings_the_look_back()
+    public void A_themes_boxes_are_rewritten_for_the_preview_only()
     {
-        Tracker.TryTheme(TestTheme);
-        Assert.Equal(TestTheme.Id, Tracker.ShownThemeId);
+        var css = MiniToday.Boxes(TestTheme);
 
-        Render<TrialBar>().Find("[data-testid=trial-stop]").Click();
-
-        Assert.Null(Tracker.ShownThemeId);
-        Assert.Null(Tracker.ShownLook);
+        Assert.DoesNotContain(".app .card", css);
+        Assert.Contains(".mini-app .mini-card", css);
     }
 }

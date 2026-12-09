@@ -21,6 +21,8 @@ public class LooksPageTests : WebTestBase
     /// <summary>A tap on a look not owned yet, then Buy (#236).</summary>
     private static void Buy(IRenderedComponent<LooksPage> cut, string testId)
     {
+        var tab = testId.StartsWith("theme-", StringComparison.Ordinal) ? "themes" : "colors"; // for sale in its tab (#264)
+        cut.Find($"[data-testid=shop-tab-{tab}]").Click();
         cut.Find($"[data-testid={testId}]").Click();
         cut.Find("[data-testid=shop-buy]").Click();
     }
@@ -34,15 +36,19 @@ public class LooksPageTests : WebTestBase
     }
 
     [Fact]
-    public void My_colors_come_first_then_every_preset_in_one_block()
+    public void Owned_comes_first_with_my_colors_then_the_tabs_for_sale()
     {
         var cut = Render<LooksPage>();
 
-        var looks = cut.FindAll("[data-testid^=look-]");
-        Assert.Equal(ColorPresets.All.Count + 1, looks.Count);
-        Assert.Equal("look-mine", looks[0].GetAttribute("data-testid"));
-        Assert.Equal("true", looks[0].GetAttribute("aria-pressed"));
-        Assert.Equal(ColorPresets.All.Select(p => $"look-{p.Id}"), looks.Skip(1).Select(l => l.GetAttribute("data-testid"))); // no families (#199)
+        Assert.Equal(["Owned", "Colors", "Themes", "Props"], cut.FindAll("[role=tab]").Select(t => t.TextContent));
+        Assert.Equal("true", cut.Find("[data-testid=shop-tab-owned]").GetAttribute("aria-selected"));
+        var owned = cut.FindAll("[data-testid^=look-]");
+        Assert.Equal("look-mine", Assert.Single(owned).GetAttribute("data-testid"));
+        Assert.Equal("true", owned[0].GetAttribute("aria-pressed"));
+
+        cut.Find("[data-testid=shop-tab-colors]").Click();
+        Assert.Equal(ColorPresets.All.Select(p => p.Family).Distinct(), cut.FindAll(".looks-family").Select(h => h.TextContent)); // by family
+        Assert.Equal(ColorPresets.All.Select(p => $"look-{p.Id}"), cut.FindAll("[data-testid^=look-]").Select(l => l.GetAttribute("data-testid")));
         Assert.Equal($"Night{ShopItems.PresetPrice}", cut.Find("[data-testid=look-starry-night] .look-name").TextContent); // and its price (#236)
     }
 
@@ -107,17 +113,15 @@ public class LooksPageTests : WebTestBase
     }
 
     [Fact]
-    public void Themes_come_after_the_colors_and_a_tap_uses_one_with_its_colors()
+    public void A_theme_bought_is_used_with_its_colors_and_a_preset_drops_it()
     {
         GiveCredit();
         var cut = Render<LooksPage>();
 
-        Assert.Equal(["Colors", "Pastel", "Neon", "Classic", "Elements", "Themes", "Props"], cut.FindAll(".looks-family").Select(h => h.TextContent)); // folds (#252), props last (#262)
         Buy(cut, "theme-test-night");
 
         Assert.Equal(("test-night", "starry-night"), (Tracker.ThemeId, Tracker.Look?.Id));
         Assert.Equal("true", cut.Find("[data-testid=theme-test-night]").GetAttribute("aria-pressed"));
-        Assert.Equal("false", cut.Find("[data-testid=look-starry-night]").GetAttribute("aria-pressed")); // the theme, not the preset
 
         Buy(cut, "look-starry-night");
         Assert.Null(Tracker.ThemeId);
