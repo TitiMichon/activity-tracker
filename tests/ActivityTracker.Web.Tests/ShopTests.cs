@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Gamification;
+using ActivityTracker.Core.Models;
 using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Pages;
@@ -195,5 +196,27 @@ public class ShopTests : WebTestBase
         Assert.Contains($"{Rewards.ActivityGold} today", looks.Find("[data-testid=gold-recap-left]").TextContent);
         looks.Find(".gold-recap-backdrop").Click();
         Assert.Empty(looks.FindAll("[data-testid=gold-recap]"));
+    }
+
+    [Fact]
+    public void Scenery_props_stand_on_the_tab_bar_and_cats_go_to_the_page()
+    {
+        Check("give me credit");
+        var layout = Render<ActivityTracker.UI.Layout.MainLayout>(p => p.Add(l => l.Body, (Microsoft.AspNetCore.Components.RenderFragment)(b => b.AddContent(0, "page"))));
+        Assert.Empty(layout.FindAll("[data-testid=prop-scenery]"));
+
+        Sync(Tracker.BuyPropAsync("grass"));
+        Sync(Tracker.BuyPropAsync("mushrooms"));
+        Sync(Tracker.BuyPropAsync("tino"));
+
+        layout.Render();
+        Assert.Equal(
+            ShopItems.FindProp("grass")!.Bar!.Count + ThemeCatalog.MushroomForest.Count,
+            layout.FindAll("[data-testid=prop-scenery] .theme-sprite").Count);
+        Assert.Contains("img/props/grass/grass-1.png", layout.Find("[data-prop=grass] span").GetAttribute("style"));
+        Assert.Contains("themes/mushroom/", layout.Find("[data-prop=mushrooms] span").GetAttribute("style"));
+        var cats = System.Text.Json.JsonSerializer.Serialize(JSInterop.Invocations.Last(i => i.Identifier == "tracker.setProps").Arguments[0]);
+        Assert.Contains("tino", cats);
+        Assert.DoesNotContain("grass", cats); // only the characters sit on the page
     }
 }
