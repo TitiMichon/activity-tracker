@@ -42,10 +42,10 @@ public class CoinsTests
     {
         var sport = Check("Sport", Frequency.Daily);
         var data = new TrackerData { Activities = [sport] };
-        Assert.Equal(CoinState.Possible, Coins.ActivityToday(sport, Rewards.Compute(data, Monday), Monday));
+        Assert.Equal(CoinState.Possible, Coins.ActivityToday(data, sport, Rewards.Compute(data, Monday), Monday));
 
         data.Entries.Add(Log(sport, Monday));
-        Assert.Equal(CoinState.Earned, Coins.ActivityToday(sport, Rewards.Compute(data, Monday), Monday));
+        Assert.Equal(CoinState.Earned, Coins.ActivityToday(data, sport, Rewards.Compute(data, Monday), Monday));
     }
 
     [Fact]
@@ -53,11 +53,11 @@ public class CoinsTests
     {
         var reading = Check("Reading");
         var data = new TrackerData { Activities = [reading] };
-        Assert.Equal(CoinState.Possible, Coins.ActivityToday(reading, Rewards.Compute(data, Monday), Monday));
+        Assert.Equal(CoinState.Possible, Coins.ActivityToday(data, reading, Rewards.Compute(data, Monday), Monday));
 
         data.Entries.Add(Log(reading, Monday));
         var rewards = Rewards.Compute(data, Monday);
-        Assert.Equal(CoinState.Earned, Coins.ActivityToday(reading, rewards, Monday));
+        Assert.Equal(CoinState.Earned, Coins.ActivityToday(data, reading, rewards, Monday));
         Assert.Equal((0, Rewards.ActivityGold), (rewards.Where(r => r.Source == RewardSource.Activity).Sum(r => r.Xp), rewards.Sum(r => r.Gold)));
     }
 
@@ -73,6 +73,37 @@ public class CoinsTests
         data.Claims.Add(new Claim { Id = Rewards.ClaimId(gym.Id, Monday) });
         var today = Monday.AddDays(1);
         Assert.Equal(CoinState.Earned, Coins.Objective(data, gym, Rewards.Compute(data, today), today));
+    }
+
+    [Fact]
+    public void Sessions_give_gold_until_the_weekly_objective_is_met_then_none_until_next_week()
+    {
+        var monday = new DateOnly(2026, 12, 14); // after the rule came (#269)
+        var gym = Check("Gym");
+        gym.StartDate = monday.AddDays(-30);
+        gym.Goal = new Goal { Period = GoalPeriod.Week, Target = 2 };
+        var data = new TrackerData { Activities = [gym], Entries = [Log(gym, monday), Log(gym, monday.AddDays(1))] };
+        int Gold(DateOnly day) => Rewards.Compute(data, day).Where(r => r.Source == RewardSource.Activity && r.Date == day).Sum(r => r.Gold);
+
+        Assert.Equal(Rewards.ActivityGold, Gold(monday));
+        Assert.Equal(Rewards.ActivityGold, Gold(monday.AddDays(1))); // the session that meets it still gives its coin
+        var wednesday = monday.AddDays(2);
+        Assert.Equal(CoinState.None, Coins.ActivityToday(data, gym, Rewards.Compute(data, wednesday), wednesday));
+        data.Entries.Add(Log(gym, wednesday));
+        Assert.Equal(0, Gold(wednesday));
+
+        var next = monday.AddDays(7);
+        Assert.Equal(CoinState.Possible, Coins.ActivityToday(data, gym, Rewards.Compute(data, next), next));
+    }
+
+    [Fact]
+    public void Gold_earned_before_the_rule_stays()
+    {
+        var gym = Check("Gym");
+        gym.Goal = new Goal { Period = GoalPeriod.Week, Target = 1 };
+        var data = new TrackerData { Activities = [gym], Entries = [Log(gym, Monday), Log(gym, Monday.AddDays(1))] };
+
+        Assert.Equal(2 * Rewards.ActivityGold, Rewards.Compute(data, Monday.AddDays(1)).Where(r => r.Source == RewardSource.Activity).Sum(r => r.Gold));
     }
 
     [Fact]

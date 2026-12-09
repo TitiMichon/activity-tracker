@@ -14,7 +14,40 @@
 <div class="page-head settings-head">
     <a class="icon-btn" href="" aria-label="Back to Today" data-testid="looks-back"><NavIcon Name="prev" /></a>
     <h1>Looks</h1>
-    <span class="looks-gold" data-testid="looks-gold" aria-label="@Tracker.Progress().Gold gold"><Coin />@Tracker.Progress().Gold</span>
+    <button type="button" class="looks-gold" data-testid="looks-gold" aria-label="@Tracker.Progress().Gold gold, how to earn more"
+            aria-expanded="@(_recap ? "true" : "false")" @onclick="() => _recap = !_recap"><Coin />@Tracker.Progress().Gold</button>
+    @if (_recap)
+    {
+        @* How to earn gold (#269), and what can still be earned now. *@
+        <div class="gold-recap-backdrop" @onclick="() => _recap = false"></div>
+        <div class="card gold-recap" role="dialog" aria-label="How to earn gold" data-testid="gold-recap">
+            <h2>Earn gold</h2>
+            <ul>
+                <li><span class="gold-recap-amount"><Coin />@Rewards.ActivityGold</span>An activity logged, each day; with a weekly objective, until it's met</li>
+                <li><span class="gold-recap-amount"><Coin />@Rewards.WeeklyObjectiveGold</span>A weekly objective met: tap its coin in Activities</li>
+                <li><span class="gold-recap-amount"><Coin />@Rewards.StreakGold(3)-@Rewards.StreakGold(7)</span>A tracker logged 3, 5 or 7 days in a row</li>
+            </ul>
+            @{ var (today, collect, week) = StillToEarn(); }
+            @if (today + collect + week > 0)
+            {
+                <p class="gold-recap-left" data-testid="gold-recap-left">
+                    Still to earn:
+                    @if (collect > 0)
+                    {
+                        <span><Coin />@collect to collect</span>
+                    }
+                    @if (today > 0)
+                    {
+                        <span><Coin />@today today</span>
+                    }
+                    @if (week > 0)
+                    {
+                        <span><Coin />@week this week</span>
+                    }
+                </p>
+            }
+        </div>
+    }
 </div>
 
 <nav class="shop-tabs" role="tablist" aria-label="Shop" data-testid="shop-tabs">
@@ -125,6 +158,44 @@
     private static readonly (string Key, string Label)[] Tabs = [("owned", "Owned"), ("colors", "Colors"), ("themes", "Themes"), ("props", "Props")];
 
     private string _tab = "owned";
+    private bool _recap;
+
+    /// <summary>Gold still to earn (#269): objectives met to collect, activities not logged today, objectives to meet.</summary>
+    private (int Today, int Collect, int Week) StillToEarn()
+    {
+        var activities = Tracker.Activities.Where(a => !a.IsTracker && !a.Archived).ToList();
+        var collect = activities.Count(a => Tracker.ObjectiveToCollect(a) is not null) * Rewards.WeeklyObjectiveGold;
+        var today = activities.Count(a => Tracker.ActivityCoin(a) == CoinState.Possible) * Rewards.ActivityGold;
+        var week = activities.Count(a => Tracker.ObjectiveToCollect(a) is null && Tracker.ObjectiveCoin(a) == CoinState.Possible) * Rewards.WeeklyObjectiveGold;
+        return (today, collect, week);
+    }
+
+    /// <summary>The items new since the shop was last opened (#269), tagged "New" while it's open.</summary>
+    private HashSet<string> _new = [];
+
+    /// <summary>Every item of the shop, by its purchase id (#269).</summary>
+    public static IReadOnlyList<string> AllItems(ThemeCatalog themes) =>
+    [
+        .. ColorPresets.All.Select(p => ShopItems.Look(p.Id)),
+        .. themes.All.Select(t => ShopItems.Theme(t.Id)),
+        .. ShopItems.Props.Select(p => ShopItems.PropItem(p.Id)),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        var all = AllItems(Themes);
+        _new = [.. Tracker.NewInShop(all)];
+        await Tracker.SeeShopAsync(all);
+    }
+
+    private RenderFragment NewTag(string item) => __builder =>
+    {
+        if (_new.Contains(item))
+        {
+            <span class="look-new" data-testid="shop-new-item">New</span>
+        }
+    };
     private bool _editing;
     private Offer? _offer;
 
@@ -147,7 +218,7 @@
         <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
                 data-testid="look-@(id ?? "mine")" @onclick="() => UseAsync(id)">
             @PresetPreview(colors)
-            <span class="look-name">@name@Price(Tracker.OwnsLook(id), ShopItems.PresetPrice)</span>
+            <span class="look-name">@name@Price(Tracker.OwnsLook(id), ShopItems.PresetPrice)@NewTag(ShopItems.Look(id ?? ""))</span>
         </button>
     };
 
@@ -157,7 +228,7 @@
         <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
                 data-testid="theme-@theme.Id" @onclick="() => UseThemeAsync(theme)">
             @ThemePreview(theme)
-            <span class="look-name">@theme.Name@Price(Tracker.OwnsTheme(theme.Id), ShopItems.ThemePrice)</span>
+            <span class="look-name">@theme.Name@Price(Tracker.OwnsTheme(theme.Id), ShopItems.ThemePrice)@NewTag(ShopItems.Theme(theme.Id))</span>
         </button>
     };
 
@@ -168,7 +239,7 @@
         <button type="button" class="look @(shown ? "active" : "")" aria-pressed="@(shown ? "true" : "false")"
                 data-testid="prop-@prop.Id" @onclick="() => UsePropAsync(prop)">
             @PropPreview(prop)
-            <span class="look-name">@prop.Name@Price(owned, ShopItems.PropPrice)</span>
+            <span class="look-name">@prop.Name@Price(owned, ShopItems.PropPrice)@NewTag(ShopItems.PropItem(prop.Id))</span>
         </button>
     };
 

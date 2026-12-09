@@ -2,6 +2,7 @@
 @inherits TrackerComponentBase
 @inject UpdateService Updates
 @inject ActivityTracker.UI.Sync.SyncService Sync
+@inject ThemeCatalog Themes
 
 <PageTitle>Today · Activity Tracker</PageTitle>
 
@@ -11,7 +12,15 @@
     </div>
     <PlayerBar />
     <div class="today-icons">
-        <a class="icon-btn settings-link" href="looks" aria-label="Looks" data-testid="looks-link"><NavIcon Name="shop" /></a>
+        @{ var shopNews = Tracker.NewInShop(LooksPage.AllItems(Themes)).Count > 0; }
+        <a class="icon-btn settings-link" href="looks" aria-label="@(shopNews ? "Looks, something new" : "Looks")" data-testid="looks-link">
+            <NavIcon Name="shop" />
+            @if (shopNews)
+            {
+                @* An update brought something to the shop (#269). *@
+                <span class="shop-new" data-testid="shop-new">NEW!</span>
+            }
+        </a>
         <a class="icon-btn settings-link" href="settings" aria-label="@SettingsLabel" data-testid="settings-link">
             <NavIcon Name="settings" />
             @if (Updates.Available is not null)

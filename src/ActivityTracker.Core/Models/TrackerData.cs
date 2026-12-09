@@ -64,6 +64,12 @@ public sealed class ShopData
     /// <summary>Gold given on top of the gold earned (the <c>give me credit</c> test command).</summary>
     public int Bonus { get; set; }
 
+    /// <summary>
+    /// The shop's items already seen (#269), e.g. <c>look:ocean</c>: one not in it came with an update and is new. Null
+    /// until the app first notes them, so what was there before isn't new.
+    /// </summary>
+    public List<string>? Seen { get; set; }
+
     /// <summary>The props bought that are shown on the app (#262), by id.</summary>
     public List<string> Shown { get; set; } = [];
 }

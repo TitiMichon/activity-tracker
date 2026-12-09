@@ -108,6 +108,7 @@
             _ = Tracker.Progress(); // what is earned from now on floats up (#235)
             await ShowLookAsync();
             await ShowPropsAsync();
+            await Tracker.SeeShopAsync(ActivityTracker.UI.Pages.LooksPage.AllItems(Themes), firstTime: true); // what's there now isn't new (#269)
             Reminders.Start();
             _ = Updates.StartAsync(); // in the background: never delays the app
             _ = Backups.StartAsync(); // writes the automatic backup when one is due

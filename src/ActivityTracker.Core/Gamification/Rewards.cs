@@ -49,6 +49,12 @@ public static class Rewards
     public const int ActiveDayXp = 2;
     public const int ActivityXp = 50, ActivityXpPerDay = 100;
     public const int ActivityGold = 5;
+
+    /// <summary>
+    /// From this day (#269), an activity with a weekly objective gives no more gold once the objective is met that week:
+    /// a coin a session until then. Before it, the gold earned stays as it was.
+    /// </summary>
+    public static readonly DateOnly SessionGoldUntilObjectiveSince = new(2026, 12, 10);
     public const int WeeklyObjectiveGold = 25, WeeklyObjectiveXp = 20;
     /// <summary>An event's to-dos all done by its day (#248): XP only since #265, no gold.</summary>
     public const int EventReadyGold = 0, EventReadyXp = 5;
@@ -148,7 +154,11 @@ public static class Rewards
 
                 var xp = done ? Math.Min(ActivityXp, xpLeft) : 0;
                 xpLeft -= xp;
-                rewards.Add(new Reward(day, RewardSource.Activity, xp, ActivityGold, activity.Id));
+                var gold = ObjectiveMetBefore(data, activity, day) ? 0 : ActivityGold;
+                if (xp > 0 || gold > 0)
+                {
+                    rewards.Add(new Reward(day, RewardSource.Activity, xp, gold, activity.Id));
+                }
             }
 
             // Once a week is over (or on today), its streaks and objectives.
@@ -222,6 +232,28 @@ public static class Rewards
             && (goal.IsLimit
                 ? weekOver && withinLimit.TryGetValue(a.Id, out var within) && within.Contains(start.AddDays(6))
                 : GoalCalculator.Progress(a, inWeek, end, data.Settings.FirstDayOfWeek)!.IsMet));
+    }
+
+    /// <summary>
+    /// Whether the activity's weekly objective ("3 times a week", "150 min a week") was met earlier in the week of
+    /// <paramref name="day"/> (#269): its sessions give no more gold then. Never before <see cref="SessionGoldUntilObjectiveSince"/>.
+    /// </summary>
+    public static bool ObjectiveMetBefore(TrackerData data, Activity activity, DateOnly day)
+    {
+        if (day < SessionGoldUntilObjectiveSince || activity.Goal is not { Period: GoalPeriod.Week, IsLimit: false })
+        {
+            return false;
+        }
+
+        var firstDay = data.Settings.FirstDayOfWeek;
+        var start = CalendarMath.StartOfWeek(day, firstDay);
+        if (day == start)
+        {
+            return false;
+        }
+
+        var before = data.Entries.Where(e => e.ActivityId == activity.Id && e.Date >= start && e.Date < day).ToList();
+        return GoalCalculator.Progress(activity, before, day.AddDays(-1), firstDay)?.IsMet == true;
     }
 
     /// <summary>The claim of an activity's objective for the week from <paramref name="weekStart"/> (#249).</summary>
