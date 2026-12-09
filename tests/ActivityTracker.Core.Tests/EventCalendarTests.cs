@@ -111,7 +111,7 @@ public class EventCalendarTests
     }
 
     [Fact]
-    public void Every_to_do_done_by_the_day_gives_a_coin()
+    public void Every_to_do_done_by_the_day_gives_xp_and_no_coin()
     {
         var data = new TrackerData { Events = [Prefecture(Monday.AddDays(2))] };
         EventCalendar.Update(data, Monday, Now);
@@ -122,6 +122,8 @@ public class EventCalendarTests
         data.Tasks[1].DoneAt = Monday.AddDays(2).ToDateTime(new TimeOnly(8, 0));
 
         var ready = Assert.Single(Rewards.Compute(data, Monday.AddDays(2)), r => r.Source == RewardSource.EventReady);
-        Assert.Equal((Monday.AddDays(2), Rewards.EventReadyGold), (ready.Date, ready.Gold));
+        Assert.Equal((Monday.AddDays(2), 0, Rewards.EventReadyXp), (ready.Date, ready.Gold, ready.Xp)); // XP only (#265)
+        var todo = Assert.Single(Rewards.Compute(data, Monday.AddDays(2)), r => r.Source == RewardSource.Todo && r.Date == Monday.AddDays(2));
+        Assert.Equal(Rewards.EventTodoWeight * Rewards.TodoXp, todo.Xp); // the ID card counts double
     }
 }
