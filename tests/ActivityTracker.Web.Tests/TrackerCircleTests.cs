@@ -36,7 +36,7 @@ public class TrackerCircleTests : WebTestBase
         Tap(cut);
 
         var circle = Circle(cut);
-        Assert.NotNull(circle.QuerySelector("[data-testid=tracker-check-mark]"));
+        Assert.Equal("_content/ActivityTracker.UI/img/tab-todo.png", circle.QuerySelector("[data-testid=tracker-check-mark] img")?.GetAttribute("src")); // the pixel check (#254)
         Assert.Equal("", circle.TextContent.Trim()); // only the mark
         Assert.Equal("--fill:#4f46e5;--ink:#ffffff", circle.GetAttribute("style"));
         Assert.Equal("Stretch: done", circle.GetAttribute("aria-label"));

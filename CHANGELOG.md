@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- On Today, the trackers are pixel squares instead of circles, a bit smaller, with the pixel check when done (#254).
+
 ## [2.4.0] - 2026-12-09
 
 ### Changed
