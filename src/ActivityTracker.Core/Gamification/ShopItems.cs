@@ -73,14 +73,31 @@ public static class ShopItems
 
     public static string PropItem(string propId) => $"prop:{propId}";
 
-    /// <summary>A test command, as a to-do checked.</summary>
+    /// <summary>Everything the shop has: presets, themes and props.</summary>
+    public static IReadOnlyList<string> All(ThemeCatalog themes) =>
+    [
+        .. ColorPresets.All.Select(p => Look(p.Id)),
+        .. themes.All.Select(t => Theme(t.Id)),
+        .. Props.Select(p => PropItem(p.Id)),
+    ];
+
+    /// <summary>A test command, as a to-do checked (listed in docs/COMMANDS.md).</summary>
     public enum Command
     {
-        /// <summary><c>give me credit</c>: 1000 gold more.</summary>
+        /// <summary><c>give me credit</c> or <c>give me money</c>: 1000 gold more.</summary>
         GiveCredit,
 
-        /// <summary><c>reset shop</c>: the extra gold and everything bought taken back.</summary>
+        /// <summary><c>reset shop</c>: the extra gold and XP and everything bought taken back.</summary>
         ResetShop,
+
+        /// <summary><c>level up</c>: the XP missing to reach the next level (#280).</summary>
+        LevelUp,
+
+        /// <summary><c>unlock everything</c>: every item of the shop, for free (#280).</summary>
+        UnlockAll,
+
+        /// <summary><c>new in shop</c>: every item of the shop new again, with its NEW! tags (#280).</summary>
+        NewInShop,
     }
 
     /// <summary>The command a to-do's title is, whatever the case, spaces and final punctuation; null for none.</summary>
@@ -89,8 +106,11 @@ public static class ShopItems
         var words = string.Join(' ', title.Trim().TrimEnd('.', '!', '?').Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
         return words switch
         {
-            "give me credit" or "give me credits" => Command.GiveCredit,
+            "give me credit" or "give me credits" or "give me money" or "show me the money" => Command.GiveCredit,
             "reset shop" or "reset the shop" => Command.ResetShop,
+            "level up" => Command.LevelUp,
+            "unlock everything" or "unlock all" => Command.UnlockAll,
+            "new in shop" or "new in the shop" => Command.NewInShop,
             _ => null,
         };
     }

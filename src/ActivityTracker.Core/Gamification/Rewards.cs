@@ -75,9 +75,9 @@ public static class Rewards
         Progress(Compute(data, today), goldSpent);
 
     /// <summary>The progress from rewards already worked out.</summary>
-    public static PlayerProgress Progress(IReadOnlyList<Reward> rewards, int goldSpent = 0)
+    public static PlayerProgress Progress(IReadOnlyList<Reward> rewards, int goldSpent = 0, int bonusXp = 0)
     {
-        var total = rewards.Sum(r => r.Xp);
+        var total = rewards.Sum(r => r.Xp) + bonusXp;
         var (level, into) = LevelOf(total);
         return new PlayerProgress(total, level, into, Needed(level), rewards.Sum(r => r.Gold), goldSpent);
     }

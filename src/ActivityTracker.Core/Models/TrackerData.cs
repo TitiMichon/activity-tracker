@@ -64,6 +64,9 @@ public sealed class ShopData
     /// <summary>Gold given on top of the gold earned (the <c>give me credit</c> test command).</summary>
     public int Bonus { get; set; }
 
+    /// <summary>XP given on top of the XP earned (the <c>level up</c> test command, #280).</summary>
+    public int BonusXp { get; set; }
+
     /// <summary>
     /// The shop's items already seen (#269), e.g. <c>look:ocean</c>: one not in it came with an update and is new. Null
     /// until the app first notes them, so what was there before isn't new.
