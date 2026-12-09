@@ -29,6 +29,56 @@ public class ShopTests : WebTestBase
         Assert.Equal(0, Tracker.Progress().TotalXp); // not a to-do done
     }
 
+    [Theory]
+    [InlineData("give me money")]
+    [InlineData("Show me the money!")]
+    public void Give_me_money_is_give_me_credit(string title)
+    {
+        Check(title);
+
+        Assert.Equal(ShopItems.CreditGift, Tracker.Progress().Gold);
+    }
+
+    [Fact]
+    public void Level_up_gives_the_xp_to_the_next_level()
+    {
+        Check("level up");
+        Assert.Equal(2, Tracker.Progress().Level);
+        Assert.Equal(0, Tracker.Progress().LevelXp);
+
+        Check("Level up!");
+        Assert.Equal(3, Tracker.Progress().Level);
+        Assert.Empty(Tracker.Tasks);
+
+        Check("reset shop");
+        Assert.Equal(1, Tracker.Progress().Level);
+    }
+
+    [Fact]
+    public void Unlock_everything_owns_the_whole_shop_for_free()
+    {
+        Check("unlock everything");
+
+        Assert.All(ShopItems.Props, p => Assert.True(Tracker.OwnsProp(p.Id)));
+        Assert.All(ThemeCatalog.Default.All, t => Assert.True(Tracker.OwnsTheme(t.Id)));
+        Assert.All(ColorPresets.All, p => Assert.True(Tracker.OwnsLook(p.Id)));
+        Assert.Equal(0, Tracker.Progress().Gold); // nothing paid, nothing given
+        Assert.Empty(Tracker.ShownProps); // owned, not shown yet
+    }
+
+    [Fact]
+    public void New_in_shop_makes_every_item_new_again()
+    {
+        var all = LooksPage.AllItems(Themes);
+        Sync(Tracker.SeeShopAsync(all, firstTime: true));
+        Assert.Empty(Tracker.NewInShop(all));
+
+        Check("new in shop");
+
+        Assert.Equal(all.Count, Tracker.NewInShop(all).Count);
+        Assert.NotEmpty(RenderToday().FindAll("[data-testid=shop-new]"));
+    }
+
     [Fact]
     public void Prices_show_on_what_is_not_owned_and_my_colors_is_free()
     {
