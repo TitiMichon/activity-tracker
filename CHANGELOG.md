@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-09
+
 ### Fixed
 
 - The Calendar tab's digits no longer touch the band at the top of its page (#250).
