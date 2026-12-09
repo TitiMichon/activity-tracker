@@ -65,7 +65,7 @@ public class RewardsTests
     }
 
     [Fact]
-    public void Planned_activities_done_give_50_XP_up_to_100_a_day_and_5_gold_up_to_3()
+    public void Activities_done_give_5_gold_each_and_planned_ones_50_XP_up_to_100_a_day()
     {
         var daily = Enumerable.Range(0, 4).Select(i => TestData.Check($"A{i}", Frequency.Daily)).ToList();
         var anytime = TestData.Check("Anytime");
@@ -76,7 +76,7 @@ public class RewardsTests
         };
 
         Assert.Equal(100 + Rewards.ActiveDayXp, Xp(data, Monday));
-        Assert.Equal(15, Gold(data, Monday));
+        Assert.Equal(5 * Rewards.ActivityGold, Gold(data, Monday)); // every one, the one without a schedule too (#240)
 
         // Not done: no reward. Undone (the entries removed): the reward goes too.
         data.Entries.Clear();
@@ -97,7 +97,7 @@ public class RewardsTests
     }
 
     [Fact]
-    public void Tracker_streaks_give_3_7_or_10_for_the_2_best_trackers_of_the_week()
+    public void Tracker_streaks_give_3_7_or_10_XP_and_1_2_or_3_gold_for_every_tracker()
     {
         var water = Tracker("Water");
         var mood = Tracker("Mood");
@@ -111,14 +111,14 @@ public class RewardsTests
             [
                 .. week.Take(5).Select(d => Log(water, d)), // 5 in a row: 7
                 .. week.Select(d => Log(mood, d)), // 7: 10
-                .. week.Take(3).Select(d => Log(steps, d)), // 3: 3, but only the 2 best count
+                .. week.Take(3).Select(d => Log(steps, d)), // 3: 3
                 Log(reading, Monday), Log(reading, Monday.AddDays(2)), // never 3 in a row
             ],
         };
 
         var streaks = Rewards.Compute(data, Sunday).Where(r => r.Source == RewardSource.TrackerStreak).ToList();
 
-        Assert.Equal([(mood.Id, 10, 10), (water.Id, 7, 7)], streaks.Select(r => (r.ActivityId!.Value, r.Xp, r.Gold)));
+        Assert.Equal([(mood.Id, 10, 3), (water.Id, 7, 2), (steps.Id, 3, 1)], streaks.Select(r => (r.ActivityId!.Value, r.Xp, r.Gold)));
     }
 
     [Fact]
@@ -127,12 +127,12 @@ public class RewardsTests
         var water = Tracker("Water");
         var data = new TrackerData { Activities = [water], Entries = [.. Enumerable.Range(0, 3).Select(i => Log(water, Monday.AddDays(i)))] };
 
-        Assert.Equal(3, Gold(data, Monday.AddDays(2)));
+        Assert.Equal(1, Gold(data, Monday.AddDays(2)));
         Assert.Equal(0, Gold(data, Monday.AddDays(1)));
     }
 
     [Fact]
-    public void Weekly_objectives_met_give_25_gold_for_2_activities_a_week()
+    public void Weekly_objectives_met_give_25_gold_each()
     {
         var activities = Enumerable.Range(0, 3).Select(i =>
         {
@@ -146,8 +146,10 @@ public class RewardsTests
             Entries = [.. activities.SelectMany(a => new[] { Log(a, Monday), Log(a, Monday.AddDays(1)) })],
         };
 
-        Assert.Equal(2 * Rewards.WeeklyObjectiveGold, Gold(data, Sunday));
-        Assert.Equal(0, Gold(data, Monday)); // not met yet on Monday
+        var objectives = Rewards.Compute(data, Sunday).Where(r => r.Source == RewardSource.WeeklyObjective).ToList();
+        Assert.Equal(3, objectives.Count);
+        Assert.All(objectives, r => Assert.Equal(Rewards.WeeklyObjectiveGold, r.Gold));
+        Assert.DoesNotContain(Rewards.Compute(data, Monday), r => r.Source == RewardSource.WeeklyObjective); // not met yet on Monday
     }
 
     [Fact]

@@ -49,13 +49,16 @@ public class CoinsTests
     }
 
     [Fact]
-    public void Once_the_day_s_gold_is_given_other_activities_have_no_coin()
+    public void An_activity_without_a_schedule_gives_gold_once_done_any_day()
     {
-        var done = Enumerable.Range(0, Rewards.ActivitiesWithGoldPerDay).Select(i => Check($"A{i}", Frequency.Daily)).ToList();
-        var last = Check("Last", Frequency.Daily);
-        var data = new TrackerData { Activities = [.. done, last], Entries = done.Select(a => Log(a, Monday)).ToList() };
+        var reading = Check("Reading");
+        var data = new TrackerData { Activities = [reading] };
+        Assert.Equal(CoinState.Possible, Coins.ActivityToday(data, reading, Rewards.Compute(data, Monday), Monday));
 
-        Assert.Equal(CoinState.None, Coins.ActivityToday(data, last, Rewards.Compute(data, Monday), Monday));
+        data.Entries.Add(Log(reading, Monday));
+        var rewards = Rewards.Compute(data, Monday);
+        Assert.Equal(CoinState.Earned, Coins.ActivityToday(data, reading, rewards, Monday));
+        Assert.Equal((0, Rewards.ActivityGold), (rewards.Where(r => r.Source == RewardSource.Activity).Sum(r => r.Xp), rewards.Sum(r => r.Gold)));
     }
 
     [Fact]

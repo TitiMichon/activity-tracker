@@ -22,13 +22,15 @@ public class RewardFeedbackTests : WebTestBase
     }
 
     [Fact]
-    public void An_activity_planned_today_shows_the_gold_it_can_give()
+    public void An_activity_s_card_shows_the_gold_it_can_give_and_today_does_not()
     {
-        Add(new Activity { Name = "Sport", Kind = ActivityKind.Check, StartDate = Today.AddDays(-30), Schedule = new Schedule { Frequency = Frequency.Daily } });
+        var sport = Add(new Activity { Name = "Sport", Kind = ActivityKind.Check, StartDate = Today.AddDays(-30), Schedule = new Schedule { Frequency = Frequency.Daily } });
 
-        var cut = Render<DayList>();
+        Assert.Single(Render<ActivityList>().FindAll("[data-testid=activity-row] .activity-coin [data-testid=coin]"));
+        Assert.Empty(Render<DayList>().FindAll("[data-testid=coin]"));
 
-        Assert.Single(cut.FindAll("[data-testid=day-activity] [data-testid=coin]"));
+        Sync(Tracker.LogAsync(sport.Id));
+        Assert.Empty(Render<ActivityList>().FindAll("[data-testid=coin]")); // earned
     }
 
     [Fact]
@@ -41,5 +43,32 @@ public class RewardFeedbackTests : WebTestBase
 
         var pop = JSInterop.Invocations.Single(i => i.Identifier == "tracker.popReward");
         Assert.Equal(new object[] { Rewards.TodoXp + Rewards.ActiveDayXp, 0 }, pop.Arguments);
+    }
+
+    [Fact]
+    public async Task An_objective_met_flies_its_gold_on_the_activities_tab_not_on_today()
+    {
+        Render<MainLayout>(p => p.Add(l => l.Body, (Microsoft.AspNetCore.Components.RenderFragment)(b => b.AddContent(0, "page"))));
+        var gym = Add(new Activity { Name = "Gym", Kind = ActivityKind.Check, StartDate = Today.AddDays(-30), Goal = new Goal { Period = GoalPeriod.Week, Target = 1 } });
+
+        await Tracker.LogAsync(gym.Id);
+
+        var pop = JSInterop.Invocations.Last(i => i.Identifier == "tracker.popReward");
+        Assert.Equal(Rewards.ActivityGold, pop.Arguments[1]); // the activity's gold, not the objective's
+        var collect = Render<ActivityList>().Find("[data-testid=coin-collect]");
+        Assert.Contains($"+{Rewards.WeeklyObjectiveGold}", collect.TextContent);
+    }
+
+    [Fact]
+    public void An_activity_done_on_today_stays_where_it_is()
+    {
+        var first = Add(new Activity { Name = "Apply", Kind = ActivityKind.Check, StartDate = Today.AddDays(-30), SortOrder = 0, Schedule = new Schedule { Frequency = Frequency.Daily } });
+        Add(new Activity { Name = "Read", Kind = ActivityKind.Check, StartDate = Today.AddDays(-30), SortOrder = 1, Schedule = new Schedule { Frequency = Frequency.Daily } });
+        var cut = Render<DayList>();
+
+        Sync(Tracker.LogAsync(first.Id));
+
+        cut.WaitForAssertion(() => Assert.Equal(["Apply", "Read"], cut.FindAll(".day-activity-name").Select(n => n.TextContent)));
+        Assert.Equal(["Read", "Apply"], Render<DayList>().FindAll(".day-activity-name").Select(n => n.TextContent)); // back on the tab: done last
     }
 }
