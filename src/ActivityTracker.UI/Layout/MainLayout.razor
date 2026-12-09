@@ -11,7 +11,7 @@
 @inject ActivityTracker.UI.Sync.SyncService Sync
 @implements IDisposable
 
-@{ var theme = Tracker.IsLoaded ? Themes.Find(Tracker.ThemeId) : null; }
+@{ var theme = Tracker.IsLoaded ? Themes.Find(Tracker.ShownThemeId) : null; }
 @* A theme draws a busy background: "themed" gives what sits on it a halo (#191). *@
 <div class="app @(theme is null ? "" : "themed")">
     @if (theme is not null)
@@ -84,6 +84,7 @@
         }
     </main>
 
+    <TrialBar />
     <ToastHost />
 </div>
 
@@ -143,7 +144,7 @@
     /// <summary>Gives the page the colors of the preset in use (#148), when it changed.</summary>
     private async Task ShowLookAsync()
     {
-        var look = Tracker.Look;
+        var look = Tracker.ShownLook; // a look tried shows too (#252)
         if (look?.Id == _shownLook)
         {
             return;
@@ -152,7 +153,10 @@
         _shownLook = look?.Id;
         try
         {
-            Splash.Use(look?.Id); // the next splash in these colors (#178)
+            if (Tracker.Trial is null)
+            {
+                Splash.Use(look?.Id); // the next splash in these colors (#178), not in a look only tried
+            }
         }
         catch (Exception ex)
         {

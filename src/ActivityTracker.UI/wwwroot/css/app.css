@@ -1265,15 +1265,24 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .looks-gold { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .look-price { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; font-size: .75rem; font-weight: 700; color: var(--muted); }
 .look-price .coin { width: 18px; height: 18px; }
-.shop-offer {
-    position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
-    bottom: calc(var(--nav-h, 64px) + 12px + env(safe-area-inset-bottom)); width: min(92vw, 420px);
-    display: flex; align-items: center; gap: .5rem; padding: .7rem .8rem; box-shadow: 0 8px 28px rgb(0 0 0 / .25);
-}
-.shop-offer-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The window to buy or try a look (#252). */
+.shop-offer { width: min(380px, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: .6rem; }
+.shop-offer-preview .look-preview { height: 150px; }
+.shop-offer-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.shop-offer-head h2 { margin: 0; }
 .shop-offer-price { display: flex; align-items: center; gap: 3px; font-weight: 700; }
-.shop-offer-missing { font-size: .8rem; margin-left: auto; }
-.shop-offer-price + .btn { margin-left: auto; }
+.shop-offer-missing { margin: 0; font-size: .85rem; }
+/* The folds of the Looks page (#252), one per family. */
+.looks-fold { grid-column: 1 / -1; }
+.looks-fold > summary { cursor: pointer; list-style: revert; }
+.looks-fold-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .75rem; margin-top: .6rem; }
+/* While a look is tried (#252): over the tabs. */
+.trial-bar {
+    position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom)); width: min(92vw, 420px);
+    display: flex; align-items: center; gap: .5rem; padding: .6rem .8rem; box-shadow: 0 8px 28px rgb(0 0 0 / .25);
+}
+.trial-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- Events (#248): a small pixel calendar in their color, their to-dos' countdown ---- */
 .cal-event-icon { display: inline-flex; color: var(--c); line-height: 0; }
