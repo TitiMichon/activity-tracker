@@ -1256,13 +1256,10 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .activity-row { position: relative; }
 .activity-coin { position: absolute; top: -9px; right: -7px; z-index: 2; line-height: 0; pointer-events: none; }
 .activity-coin .coin { width: 27px; height: 27px; background-size: 81px 27px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .25)); }
-.activity-coin.collect { display: flex; flex-direction: column; align-items: center; line-height: 1; animation: coin-collect 2.4s ease-in .3s forwards; }
-.activity-coin.collect b { font-size: .8rem; color: #b07a10; text-shadow: 0 0 3px var(--surface), 0 0 6px var(--surface); }
-@keyframes coin-collect {
-    0%, 40% { opacity: 1; transform: none; }
-    100% { opacity: 0; transform: translateY(-48px); }
-}
-@media (prefers-reduced-motion: reduce) { .activity-coin.collect { animation-name: reward-fade; } }
+/* A met objective's coin waits for a tap (#249): a button, bobbing a little. */
+.activity-coin.collect { pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; animation: coin-bob 1.6s ease-in-out infinite; }
+@keyframes coin-bob { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .activity-coin.collect { animation: none; } }
 
 /* ---- The shop (#236): prices on the looks not owned yet, and the offer to buy one ---- */
 .looks-gold { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
