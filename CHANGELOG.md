@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- The shop is in tabs: Owned (use a look, show or hide your props, several at once), then Colors by family, Themes and Props for sale (#264).
+- The buy window previews a look on a small Today, like a screenshot, instead of trying it on the app (#264).
+
+### Fixed
+
+- Trying a look could leave its bar after going back, and Stop kept the look tried: trying on the app is gone (#264).
+
 ## [2.8.0] - 2026-12-09
 
 ### Added
