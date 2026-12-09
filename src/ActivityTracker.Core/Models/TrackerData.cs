@@ -36,6 +36,29 @@ public sealed class TrackerData
     /// An optional field: older apps ignore it. Saved as <c>"notes": { "2026-11-16": "…" }</c>.
     /// </summary>
     public Dictionary<DateOnly, string> Notes { get; set; } = new();
+
+    /// <summary>What was bought with gold (#236); null before the first purchase. An optional field: older apps ignore it.</summary>
+    public ShopData? Shop { get; set; }
+}
+
+/// <summary>The shop (#236): what was bought, and gold given by the test commands.</summary>
+public sealed class ShopData
+{
+    /// <summary>Bought presets and themes, e.g. <c>look:ocean</c>, <c>theme:leopard</c>.</summary>
+    public List<Purchase> Bought { get; set; } = [];
+
+    /// <summary>Gold given on top of the gold earned (the <c>give me credit</c> test command).</summary>
+    public int Bonus { get; set; }
+}
+
+/// <summary>A preset or a theme bought, at the price paid.</summary>
+public sealed class Purchase
+{
+    public string Id { get; set; } = "";
+
+    public int Price { get; set; }
+
+    public DateTime At { get; set; }
 }
 
 public sealed class TrackerSettings

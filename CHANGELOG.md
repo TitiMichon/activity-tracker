@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - What you earn floats up from what you tapped: "+N XP", and Titi's pixel coin spinning with the gold (#235).
 - Coins show the gold still to earn: after each tracker's week (full while the 7 days in a row can still be done, empty once a day is missed), on today's activities and on the week's objectives (#235).
+- The shop: color presets cost 10 gold and themes 70; "My colors" stays free, and the look in use stays yours. To test it, check a to-do named `give me credit` (1000 gold) or `reset shop` (#236).
 
 ### Changed
 

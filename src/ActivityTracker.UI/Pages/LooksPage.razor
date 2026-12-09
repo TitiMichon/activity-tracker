@@ -5,13 +5,16 @@
 
 @* The 🛍 of Today (#148): color presets for the whole app. A tap uses one at once; "My colors" goes back to yours.
    Colors first, all in one block; then the themes, which bring something more than colors (#199).
-   A tap on "My colors" also opens its colors, to make your own preset from them (#225). *@
+   A tap on "My colors" also opens its colors, to make your own preset from them (#225).
+   The shop (#236): a preset or a theme not owned yet shows its price; a tap offers to buy it with gold. *@
+@using ActivityTracker.Core.Gamification
 
 <PageTitle>Looks · Activity Tracker</PageTitle>
 
 <div class="page-head settings-head">
     <a class="icon-btn" href="" aria-label="Back to Today" data-testid="looks-back"><NavIcon Name="prev" /></a>
     <h1>Looks</h1>
+    <span class="looks-gold" data-testid="looks-gold" aria-label="@Tracker.Progress().Gold gold"><Coin />@Tracker.Progress().Gold</span>
 </div>
 
 <div class="looks" data-testid="looks">
@@ -56,19 +59,35 @@
         {
             var active = Tracker.ThemeId == theme.Id;
             var colors = ColorPresets.Find(theme.PresetId);
+            var owned = Tracker.OwnsTheme(theme.Id);
             <button type="button" class="look @(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
-                    data-testid="theme-@theme.Id" @onclick="() => Tracker.ApplyThemeAsync(theme)">
+                    data-testid="theme-@theme.Id" @onclick="() => UseThemeAsync(theme)">
                 <span class="look-preview look-theme" style="--lb:@colors?.Background">
                     @foreach (var layer in theme.Layers)
                     {
                         <span class="theme-layer" style="@ThemeCss.Layer(theme, layer)"></span>
                     }
                 </span>
-                <span class="look-name">@theme.Name</span>
+                <span class="look-name">@theme.Name@Price(owned, ShopItems.ThemePrice)</span>
             </button>
         }
     }
 </div>
+
+@if (_offer is { } offer)
+{
+    var gold = Tracker.Progress().Gold;
+    <div class="shop-offer card" role="dialog" aria-label="Buy @offer.Name" data-testid="shop-offer">
+        <span class="shop-offer-name">@offer.Name</span>
+        <span class="shop-offer-price"><Coin />@offer.Price</span>
+        @if (gold < offer.Price)
+        {
+            <span class="muted shop-offer-missing" data-testid="shop-missing">@(offer.Price - gold) more</span>
+        }
+        <button type="button" class="btn" data-testid="shop-cancel" @onclick="() => _offer = null">Cancel</button>
+        <button type="button" class="btn primary" data-testid="shop-buy" disabled="@(gold < offer.Price)" @onclick="() => BuyAsync(offer)">Buy</button>
+    </div>
+}
 
 @code {
     private bool _editing;
@@ -95,8 +114,17 @@
                 </span>
                 <span class="look-accent"></span>
             </span>
-            <span class="look-name">@name</span>
+            <span class="look-name">@name@Price(Tracker.OwnsLook(id), ShopItems.PresetPrice)</span>
         </button>
+    };
+
+    /// <summary>The price of what isn't owned yet.</summary>
+    private static RenderFragment Price(bool owned, int price) => __builder =>
+    {
+        if (!owned)
+        {
+            <span class="look-price" data-testid="price"><Coin />@price</span>
+        }
     };
 
     private RenderFragment MyColor(string label, string key, string value, Action<MyColors, string> set) => __builder =>
@@ -109,8 +137,41 @@
 
     private async Task UseAsync(string? id)
     {
+        _offer = null;
+        if (!Tracker.OwnsLook(id))
+        {
+            _offer = new(ColorPresets.Find(id)!.Name, ShopItems.PresetPrice, () => Tracker.BuyLookAsync(id!));
+            return;
+        }
+
         _editing = id is null;
         await Tracker.ApplyLookAsync(id);
+    }
+
+    private async Task UseThemeAsync(Theme theme)
+    {
+        _offer = null;
+        if (!Tracker.OwnsTheme(theme.Id))
+        {
+            _offer = new(theme.Name, ShopItems.ThemePrice, () => Tracker.BuyThemeAsync(theme));
+            return;
+        }
+
+        await Tracker.ApplyThemeAsync(theme);
+    }
+
+    /// <summary>What a tap offers to buy (#236).</summary>
+    private sealed record Offer(string Name, int Price, Func<Task<bool>> BuyAsync);
+
+    private Offer? _offer;
+
+    private async Task BuyAsync(Offer offer)
+    {
+        if (await offer.BuyAsync())
+        {
+            _offer = null;
+            _editing = false;
+        }
     }
 
     private Task PickAsync(Action<MyColors, string> set, string color)

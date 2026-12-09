@@ -1251,3 +1251,17 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .tw-grid.with-coins .tw-row { grid-template-columns: minmax(3.5rem, 1fr) repeat(7, minmax(0, 1.75rem)) 18px; }
 .tw-coin { display: flex; justify-content: center; }
 .day-activity .coin, .activity-goal .coin { margin-left: auto; }
+
+/* ---- The shop (#236): prices on the looks not owned yet, and the offer to buy one ---- */
+.looks-gold { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.look-price { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.look-price .coin { width: 18px; height: 18px; }
+.shop-offer {
+    position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--nav-h, 64px) + 12px + env(safe-area-inset-bottom)); width: min(92vw, 420px);
+    display: flex; align-items: center; gap: .5rem; padding: .7rem .8rem; box-shadow: 0 8px 28px rgb(0 0 0 / .25);
+}
+.shop-offer-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-offer-price { display: flex; align-items: center; gap: 3px; font-weight: 700; }
+.shop-offer-missing { font-size: .8rem; margin-left: auto; }
+.shop-offer-price + .btn { margin-left: auto; }

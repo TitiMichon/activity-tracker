@@ -1,3 +1,4 @@
+using ActivityTracker.Core.Gamification;
 using ActivityTracker.Core.Services;
 using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Layout;
@@ -10,6 +11,20 @@ namespace ActivityTracker.Web.Tests;
 /// <summary>The Looks page (#148): color presets, picked with one tap.</summary>
 public class LooksPageTests : WebTestBase
 {
+    /// <summary>The shop's test command (#236): 1000 gold.</summary>
+    private void GiveCredit()
+    {
+        var task = Sync(Tracker.AddTaskAsync("give me credit"));
+        Sync(Tracker.SetTaskDoneAsync(task.Id, true));
+    }
+
+    /// <summary>A tap on a look not owned yet, then Buy (#236).</summary>
+    private static void Buy(IRenderedComponent<LooksPage> cut, string testId)
+    {
+        cut.Find($"[data-testid={testId}]").Click();
+        cut.Find("[data-testid=shop-buy]").Click();
+    }
+
     [Fact]
     public void Today_has_a_shop_icon_to_the_looks()
     {
@@ -28,16 +43,17 @@ public class LooksPageTests : WebTestBase
         Assert.Equal("look-mine", looks[0].GetAttribute("data-testid"));
         Assert.Equal("true", looks[0].GetAttribute("aria-pressed"));
         Assert.Equal(ColorPresets.All.Select(p => $"look-{p.Id}"), looks.Skip(1).Select(l => l.GetAttribute("data-testid"))); // no families (#199)
-        Assert.Equal("Night", cut.Find("[data-testid=look-starry-night] .look-name").TextContent);
+        Assert.Equal($"Night{ShopItems.PresetPrice}", cut.Find("[data-testid=look-starry-night] .look-name").TextContent); // and its price (#236)
     }
 
     [Fact]
     public void A_tap_uses_a_preset_and_paints_the_activities()
     {
         var run = Add(Tracker.PaintNewActivity(Check("Run")));
+        GiveCredit();
         var cut = Render<LooksPage>();
 
-        cut.Find("[data-testid=look-neon-green]").Click();
+        Buy(cut, "look-neon-green");
 
         Assert.Equal("neon-green", Tracker.Look?.Id);
         Assert.Equal("true", cut.Find("[data-testid=look-neon-green]").GetAttribute("aria-pressed"));
@@ -51,6 +67,7 @@ public class LooksPageTests : WebTestBase
     [Fact]
     public async Task My_colors_open_to_pick_your_own()
     {
+        GiveCredit();
         var cut = Render<LooksPage>();
         Assert.Empty(cut.FindAll("[data-testid=my-colors]"));
 
@@ -62,7 +79,7 @@ public class LooksPageTests : WebTestBase
         Assert.Equal("#0f766e", Tracker.Look.Accent);
         Assert.Equal("true", cut.Find("[data-testid=look-mine]").GetAttribute("aria-pressed"));
 
-        cut.Find("[data-testid=look-neon-green]").Click(); // another preset closes the panel and keeps yours
+        Buy(cut, "look-neon-green"); // another preset closes the panel and keeps yours
         Assert.Empty(cut.FindAll("[data-testid=my-colors]"));
         Assert.Equal("#0f766e", Tracker.MyColors!.Accent);
 
@@ -92,16 +109,17 @@ public class LooksPageTests : WebTestBase
     [Fact]
     public void Themes_come_after_the_colors_and_a_tap_uses_one_with_its_colors()
     {
+        GiveCredit();
         var cut = Render<LooksPage>();
 
         Assert.Equal(["Colors", "Themes"], cut.FindAll(".looks-family").Select(h => h.TextContent));
-        cut.Find("[data-testid=theme-test-night]").Click();
+        Buy(cut, "theme-test-night");
 
         Assert.Equal(("test-night", "starry-night"), (Tracker.ThemeId, Tracker.Look?.Id));
         Assert.Equal("true", cut.Find("[data-testid=theme-test-night]").GetAttribute("aria-pressed"));
         Assert.Equal("false", cut.Find("[data-testid=look-starry-night]").GetAttribute("aria-pressed")); // the theme, not the preset
 
-        cut.Find("[data-testid=look-starry-night]").Click();
+        Buy(cut, "look-starry-night");
         Assert.Null(Tracker.ThemeId);
     }
 

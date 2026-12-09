@@ -34,7 +34,9 @@ public sealed partial class TrackerService
         if (_progress is not { } cached || cached.Today != today)
         {
             var rewards = Rewards.Compute(_data, today);
-            cached = (today, rewards, Rewards.Progress(rewards));
+            var progress = Rewards.Progress(rewards, ShopItems.Spent(_data.Shop));
+            progress = progress with { GoldEarned = progress.GoldEarned + (_data.Shop?.Bonus ?? 0) }; // the test command's gold (#236)
+            cached = (today, rewards, progress);
             _progress = cached;
             _known ??= cached.Progress;
         }
