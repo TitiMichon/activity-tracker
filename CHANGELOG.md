@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- New test commands, typed as a to-do and checked: `give me money`, `level up`, `unlock everything` and `new in shop`. They are all listed in docs/COMMANDS.md (#280).
+
 ## [2.13.1] - 2026-12-09
 
 ### Changed

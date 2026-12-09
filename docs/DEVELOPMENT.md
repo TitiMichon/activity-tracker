@@ -1,6 +1,6 @@
 # Development
 
-How to build, test and release Activity Tracker. The workflow (issues, branches, commits) is in [CONTRIBUTING.md](../CONTRIBUTING.md).
+How to build, test and release Activity Tracker. The workflow (issues, branches, commits) is in [CONTRIBUTING.md](../CONTRIBUTING.md). Hidden test commands (gold, levels, shop): [COMMANDS.md](COMMANDS.md).
 
 ## Getting started
 

@@ -174,12 +174,7 @@
     private HashSet<string> _new = [];
 
     /// <summary>Every item of the shop, by its purchase id (#269).</summary>
-    public static IReadOnlyList<string> AllItems(ThemeCatalog themes) =>
-    [
-        .. ColorPresets.All.Select(p => ShopItems.Look(p.Id)),
-        .. themes.All.Select(t => ShopItems.Theme(t.Id)),
-        .. ShopItems.Props.Select(p => ShopItems.PropItem(p.Id)),
-    ];
+    public static IReadOnlyList<string> AllItems(ThemeCatalog themes) => ShopItems.All(themes);
 
     protected override async Task OnInitializedAsync()
     {

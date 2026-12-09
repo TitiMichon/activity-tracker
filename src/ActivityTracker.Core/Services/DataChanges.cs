@@ -19,7 +19,7 @@ public static class DataChanges
             if (copy.Shop is { } shop)
             {
                 shop.Seen = null;
-                if (shop is { Bought.Count: 0, Bonus: 0, Shown.Count: 0 })
+                if (shop is { Bought.Count: 0, Bonus: 0, BonusXp: 0, Shown.Count: 0 })
                 {
                     copy.Shop = null; // made only to hold the items seen
                 }

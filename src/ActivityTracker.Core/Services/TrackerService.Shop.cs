@@ -150,6 +150,24 @@ public sealed partial class TrackerService
                 }
 
                 break;
+            case ShopItems.Command.LevelUp:
+                var progress = Progress();
+                (_data.Shop ??= new()).BonusXp += progress.LevelNeeded - progress.LevelXp;
+                await PersistAsync();
+                break;
+            case ShopItems.Command.UnlockAll:
+                var shop = _data.Shop ??= new();
+                foreach (var item in ShopItems.All(ThemeCatalog.Default).Where(i => !Bought(i)))
+                {
+                    shop.Bought.Add(new Purchase { Id = item, Price = 0, At = Now });
+                }
+
+                await PersistAsync();
+                break;
+            case ShopItems.Command.NewInShop:
+                (_data.Shop ??= new()).Seen = [];
+                await PersistAsync();
+                break;
         }
 
         return true;
