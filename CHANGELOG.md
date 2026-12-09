@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-09
+
 ### Changed
 
 - A simpler README: the links, how to pin the app on iPhone, Android and a computer, how updates arrive, and what the app does (#267).
