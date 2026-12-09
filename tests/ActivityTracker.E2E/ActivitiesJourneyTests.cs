@@ -77,13 +77,13 @@ public class ActivitiesJourneyTests(AppFixture app)
         await Expect(page.GetByTestId("week-hour-panel")).ToHaveCountAsync(2);
         await TrackerJourneyTests.AssertFitsAsync(page);
 
-        // Stats: a compact card each; Objectives: none here.
+        // Stats: a compact card each; Objectives: 7 a week each, the new activities' default (#271).
         await page.GetByTestId("insights-stats").ClickAsync();
         await Expect(page.GetByTestId("activity-stats")).ToHaveCountAsync(2);
         await Expect(page.GetByTestId("activity-stats").Last.GetByTestId("stat-current-streak")).ToHaveTextAsync("1");
         await TrackerJourneyTests.AssertFitsAsync(page);
         await page.GetByTestId("insights-objectives").ClickAsync();
-        await Expect(page.GetByTestId("insights-empty")).ToBeVisibleAsync();
+        await Expect(page.GetByTestId("objectives")).ToBeVisibleAsync();
         await TrackerJourneyTests.AssertFitsAsync(page);
 
         // An old heatmap link opens the heatmaps.
