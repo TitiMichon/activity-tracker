@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Under a theme, the calendar's day panel and the other windows open over the page again, not at its end (#241).
+- Steps under its objective shows once in the calendar, not a second time as planned (#242).
+
 ## [2.1.1] - 2026-12-09
 
 ### Changed
