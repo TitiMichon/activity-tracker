@@ -53,12 +53,12 @@ public static class Coins
     }
 
     /// <summary>
-    /// An activity planned on <paramref name="today"/>, or without a schedule (#240): earned once done, still possible
-    /// until then.
+    /// An activity today (#249): earned once logged (or a planned day done), still possible until then. Not for a limit
+    /// ("at most"): logging it gives nothing.
     /// </summary>
-    public static CoinState ActivityToday(TrackerData data, Activity activity, IReadOnlyList<Reward> rewards, DateOnly today)
+    public static CoinState ActivityToday(Activity activity, IReadOnlyList<Reward> rewards, DateOnly today)
     {
-        if (activity.IsTracker || !(ScheduleCalculator.IsDue(activity, today) || Rewards.IsUnplanned(activity, today)))
+        if (activity.IsTracker || activity.Archived || today < activity.StartDate || activity.Goal is { IsLimit: true })
         {
             return CoinState.None;
         }

@@ -40,8 +40,19 @@ public sealed class TrackerData
     /// <summary>The calendar's events (#248). An optional field: older apps ignore it.</summary>
     public List<CalendarEvent> Events { get; set; } = [];
 
+    /// <summary>Rewards collected by hand (#249): the weekly objectives' coins tapped. An optional field.</summary>
+    public List<Claim> Claims { get; set; } = [];
+
     /// <summary>What was bought with gold (#236); null before the first purchase. An optional field: older apps ignore it.</summary>
     public ShopData? Shop { get; set; }
+}
+
+/// <summary>A reward collected (#249), e.g. <c>objective:{activity}:{week}</c>.</summary>
+public sealed class Claim
+{
+    public string Id { get; set; } = "";
+
+    public DateTime At { get; set; }
 }
 
 /// <summary>The shop (#236): what was bought, and gold given by the test commands.</summary>

@@ -9,7 +9,6 @@
 @inject IJSRuntime JS
 @inject StepSync Steps
 @inject ToastService Toasts
-@inject IKeyValueStorage Storage
 
 <div class="activity-list-page" @ref="_list">
     @if (Active.Count > 0)
@@ -18,10 +17,11 @@
             @foreach (var (a, index) in Active.Select((a, i) => (a, i)))
             {
                 <li class="card activity-row" style="--c:@a.Color" @key="a.Id" data-sort-id="@a.Id" data-testid="activity-row">
-                    @if (_collecting.TryGetValue(a.Id, out var collected))
+                    @if (Tracker.ObjectiveToCollect(a) is not null)
                     {
-                        @* The week's objective met: its gold is collected here, not on Today (#240). *@
-                        <span class="activity-coin collect" data-testid="coin-collect"><Coin Spin="true" Label="@($"{a.Name}: objective met")" /><b>+@collected</b></span>
+                        @* The week's objective met: its coin waits for a tap, and floats up with its XP (#249). *@
+                        <button type="button" class="activity-coin collect" aria-label="Collect the gold of @a.Name's objective"
+                                data-testid="coin-collect" @onclick="() => Tracker.CollectObjectiveAsync(a.Id)"><Coin Spin="true" /></button>
                     }
                     else if (Gold(a) is { } gold)
                     {
@@ -83,39 +83,6 @@
 </div>
 
 @code {
-    private const string CollectedKey = "collected-objectives";
-
-    /// <summary>The objectives met this week whose gold flies up on this visit (#240), by activity.</summary>
-    private Dictionary<Guid, int> _collecting = [];
-
-    /// <summary>
-    /// Once per objective and week, on this device: the gold of the objectives met this week flies up from their card
-    /// the first time the tab opens after.
-    /// </summary>
-    protected override async Task OnInitializedAsync()
-    {
-        await base.OnInitializedAsync();
-        var week = CalendarMath.StartOfWeek(Tracker.Today, Tracker.FirstDayOfWeek).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        HashSet<string> collected;
-        try
-        {
-            collected = (await Storage.GetAsync(CollectedKey))?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet() ?? [];
-        }
-        catch (Exception)
-        {
-            return; // nothing to celebrate rather than a broken tab
-        }
-
-        _collecting = Tracker.ObjectivesMetThisWeek().Where(r => r.ActivityId is { } id && !collected.Contains($"{id}:{week}"))
-            .ToDictionary(r => r.ActivityId!.Value, r => r.Gold);
-        if (_collecting.Count > 0)
-        {
-            // Only this week's are kept: the list stays short.
-            var kept = collected.Where(c => c.EndsWith(week, StringComparison.Ordinal)).Concat(_collecting.Keys.Select(id => $"{id}:{week}"));
-            await Storage.SetAsync(CollectedKey, string.Join(',', kept));
-        }
-    }
-
     private ElementReference _list;
     private DotNetObjectReference<ActivityList>? _self;
     private IJSObjectReference? _sort;

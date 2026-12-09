@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- An activity's gold comes with its first log of the day, a tap on + is enough; its XP still with a planned day done (#249).
+- A weekly objective met: its coin waits on the activity's card, a tap collects it, now with 20 XP too, and floats up like the other rewards. It can wait until the end of the next week (#249).
+
 ### Added
 
 - Events in the calendar (#248): made from a day's panel, with a time, a color, a note, and repeating every week, month or year. A small calendar in their color next to the day, on top of the day in the week.
