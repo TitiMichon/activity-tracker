@@ -8,12 +8,16 @@
         <span class="tw-range" data-testid="@($"{TestId}-range")">@RangeText</span>
         <button type="button" class="icon-btn" aria-label="Next week" data-testid="@($"{TestId}-next")" disabled="@(!Future && IsCurrentWeek)" @onclick="() => Move(7)"><NavIcon Name="next" /></button>
     </div>
-    <div class="tw-grid" role="table" aria-label="@Label">
+    <div class="tw-grid @(Coins ? "with-coins" : "")" role="table" aria-label="@Label">
         <div class="tw-row tw-head" role="row">
             <span class="tw-name" role="columnheader"></span>
             @foreach (var day in Days)
             {
                 <span class="tw-dow @(day == Tracker.Today ? "today" : "")" role="columnheader" aria-label="@day.ToString("dddd d MMMM")">@day.ToString("ddd")[..1]</span>
+            }
+            @if (Coins)
+            {
+                <span class="tw-coin" role="columnheader" aria-label="Gold"></span>
             }
         </div>
         @ChildContent(Days)
@@ -31,6 +35,9 @@
 
     /// <summary>The weeks to come can be shown (what is planned); otherwise the arrows stop at this week.</summary>
     [Parameter] public bool Future { get; set; }
+
+    /// <summary>One more column after the days, for each row's coin (#235).</summary>
+    [Parameter] public bool Coins { get; set; }
 
     [Parameter, EditorRequired] public RenderFragment<IReadOnlyList<DateOnly>> ChildContent { get; set; } = default!;
 

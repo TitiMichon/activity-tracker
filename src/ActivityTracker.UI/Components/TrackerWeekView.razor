@@ -5,7 +5,7 @@
    editor (#114). *@
 @inherits TrackerComponentBase
 
-<WeekGrid TestId="tracker-week" Label="Trackers this week">
+<WeekGrid TestId="tracker-week" Label="Trackers this week" Coins="true">
     @foreach (var t in Tracker.Trackers())
     {
         <div class="tw-row" role="row" data-testid="tracker-week-row" @key="t.Id">
@@ -33,6 +33,10 @@
                     }
                 </span>
             }
+            @* After the 7th day: full while the 7 days in a row can still be done, empty once one is missed (#235). *@
+            <span class="tw-cell tw-coin" role="cell">
+                <Coin State="Tracker.TrackerWeekCoin(t, context[0])" Label="@($"{t.Name}: gold for 7 days in a row")" />
+            </span>
         </div>
     }
 </WeekGrid>

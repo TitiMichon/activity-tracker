@@ -104,6 +104,8 @@
             Log.Info("app", $"Started v{AppInfo.Version}");
             await Tracker.EnsureLoadedAsync();
             Tracker.Changed += OnDataChanged;
+            Tracker.Rewarded += OnRewarded;
+            _ = Tracker.Progress(); // what is earned from now on floats up (#235)
             await ShowLookAsync();
             Reminders.Start();
             _ = Updates.StartAsync(); // in the background: never delays the app
@@ -118,6 +120,19 @@
             Log.Error("app", "The data could not be loaded", ex);
         }
     }
+
+    /// <summary>"+N XP" and a coin float up from what was tapped (#235).</summary>
+    private void OnRewarded(int xp, int gold) => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("tracker.popReward", xp, gold);
+        }
+        catch (JSException ex)
+        {
+            Log.Warn("rewards", "The reward could not be shown", ex);
+        }
+    });
 
     private void OnDataChanged() => _ = InvokeAsync(async () =>
     {
@@ -245,6 +260,7 @@
     {
         _self?.Dispose();
         Tracker.Changed -= OnDataChanged;
+        Tracker.Rewarded -= OnRewarded;
         _closing.Cancel();
         _closing.Dispose();
     }

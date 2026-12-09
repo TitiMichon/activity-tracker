@@ -1,0 +1,17 @@
+@* Titi's pixel coin (#235): full while there is gold to earn, empty once it's lost; it spins when Spin is on (coin,
+   a quarter turn, the edge, a quarter turn, coin again). *@
+@using ActivityTracker.Core.Gamification
+@if (State is CoinState.Possible or CoinState.Earned or CoinState.Lost)
+{
+    <span class="coin @(State == CoinState.Lost ? "empty" : "") @(State == CoinState.Earned ? "earned" : "") @(Spin ? "spin" : "")"
+          role="img" aria-label="@Label" title="@Label" data-testid="coin" data-state="@State"></span>
+}
+
+@code {
+    [Parameter] public CoinState State { get; set; } = CoinState.Possible;
+
+    [Parameter] public bool Spin { get; set; }
+
+    /// <summary>What the coin is for, e.g. "Gold to earn this week".</summary>
+    [Parameter] public string? Label { get; set; }
+}
