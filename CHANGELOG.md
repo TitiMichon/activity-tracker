@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - The shop is in tabs: Owned (use a look, show or hide your props, several at once), then Colors by family, Themes and Props for sale (#264).
 - The buy window previews a look on a small Today, like a screenshot, instead of trying it on the app (#264).
+- An event's to-dos give no gold anymore: each counts double in the to-do XP, and all of them done by the day gives XP only (#265).
 
 ### Fixed
 
