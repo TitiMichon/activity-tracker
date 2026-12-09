@@ -7,14 +7,12 @@ public sealed partial class TrackerService
 {
     private (DateOnly Today, IReadOnlyList<Reward> Rewards, PlayerProgress Progress)? _progress;
 
-    /// <summary>The progress last shown, to tell what a change earned (#235), and its gold from weekly objectives (#240).</summary>
+    /// <summary>The progress last shown, to tell what a change earned (#235).</summary>
     private PlayerProgress? _known;
-
-    private int _knownObjectiveGold;
 
     /// <summary>
     /// A change earned XP or gold (#235): how much of each. Not raised when something is undone, nor for the first
-    /// change after the start. The gold of a weekly objective isn't in it: it is collected on the Activities tab (#240).
+    /// change after the start.
     /// </summary>
     public event Action<int, int>? Rewarded;
 
@@ -25,7 +23,7 @@ public sealed partial class TrackerService
     public CoinState TrackerWeekCoin(Activity tracker, DateOnly weekStart) => Coins.TrackerWeek(_data, tracker.Id, weekStart, Today);
 
     /// <summary>The gold an activity planned today can still give (#235).</summary>
-    public CoinState ActivityCoin(Activity activity) => Coins.ActivityToday(_data, activity, Game().Rewards, Today);
+    public CoinState ActivityCoin(Activity activity) => Coins.ActivityToday(activity, Game().Rewards, Today);
 
     /// <summary>The gold an activity's weekly objective can still give this week (#235).</summary>
     public CoinState ObjectiveCoin(Activity activity) => Coins.Objective(_data, activity, Game().Rewards, Today);
@@ -40,24 +38,27 @@ public sealed partial class TrackerService
             progress = progress with { GoldEarned = progress.GoldEarned + (_data.Shop?.Bonus ?? 0) }; // the test command's gold (#236)
             cached = (today, rewards, progress);
             _progress = cached;
-            if (_known is null)
-            {
-                _known = cached.Progress;
-                _knownObjectiveGold = ObjectiveGold(rewards);
-            }
+            _known ??= cached.Progress;
         }
 
         return cached;
     }
 
-    private static int ObjectiveGold(IReadOnlyList<Reward> rewards) =>
-        rewards.Where(r => r.Source == RewardSource.WeeklyObjective).Sum(r => r.Gold);
+    /// <summary>The week an activity's met objective waits to be collected (#249), the oldest first; null for none.</summary>
+    public DateOnly? ObjectiveToCollect(Activity activity) =>
+        Rewards.ToCollect(_data, Today).Where(c => c.ActivityId == activity.Id).Select(c => (DateOnly?)c.WeekStart).FirstOrDefault();
 
-    /// <summary>The weekly objectives met this week (#240), to collect their gold on the Activities tab.</summary>
-    public IReadOnlyList<Reward> ObjectivesMetThisWeek()
+    /// <summary>Collects an activity's met objective (#249): its gold and XP count from now, and float up.</summary>
+    public async Task CollectObjectiveAsync(Guid activityId)
     {
-        var weekStart = CalendarMath.StartOfWeek(Today, FirstDayOfWeek);
-        return Game().Rewards.Where(r => r.Source == RewardSource.WeeklyObjective && r.Date >= weekStart).ToList();
+        var claims = Rewards.ToCollect(_data, Today).Where(c => c.ActivityId == activityId).ToList();
+        if (claims.Count == 0)
+        {
+            return;
+        }
+
+        _data.Claims.Add(new Claim { Id = Rewards.ClaimId(activityId, claims[0].WeekStart), At = Now });
+        await PersistAsync();
     }
 
     /// <summary>After a change: tells what it earned, if anyone listens.</summary>
@@ -69,17 +70,15 @@ public sealed partial class TrackerService
         }
 
         var before = _known;
-        var beforeObjectives = _knownObjectiveGold;
-        var (_, rewards, after) = Game();
+        var after = Game().Progress;
         _known = after;
-        _knownObjectiveGold = ObjectiveGold(rewards);
         if (before is null)
         {
             return;
         }
 
         var xp = Math.Max(0, after.TotalXp - before.TotalXp);
-        var gold = Math.Max(0, after.GoldEarned - before.GoldEarned - (_knownObjectiveGold - beforeObjectives));
+        var gold = Math.Max(0, after.GoldEarned - before.GoldEarned);
         if (xp > 0 || gold > 0)
         {
             Rewarded(xp, gold);

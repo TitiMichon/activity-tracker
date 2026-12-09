@@ -49,7 +49,7 @@ public static class Rewards
     public const int ActiveDayXp = 2;
     public const int ActivityXp = 50, ActivityXpPerDay = 100;
     public const int ActivityGold = 5;
-    public const int WeeklyObjectiveGold = 25;
+    public const int WeeklyObjectiveGold = 25, WeeklyObjectiveXp = 20;
     public const int EventReadyGold = 5, EventReadyXp = 5;
 
     /// <summary>XP needed to go from <paramref name="level"/> to the next one: 100, 200, 300…</summary>
@@ -130,17 +130,19 @@ public static class Rewards
                 rewards.Add(new Reward(day, RewardSource.ActiveDay, ActiveDayXp, 0));
             }
 
-            // Every activity done gives its gold (#240): a planned one on its day, with XP; one without a schedule on any day.
+            // An activity's gold comes with its first log of the day (#249), or with a planned day done (a limit kept);
+            // its XP with a planned day done.
             var xpLeft = ActivityXpPerDay;
             foreach (var activity in activities)
             {
-                var due = ScheduleCalculator.IsDue(activity, day);
-                if (!(due || IsUnplanned(activity, day)) || !IsDone(activity, day, entries, withinLimit))
+                var done = ScheduleCalculator.IsDue(activity, day) && IsDone(activity, day, entries, withinLimit);
+                var logged = activity.Goal is not { IsLimit: true } && entries.Any(e => e.ActivityId == activity.Id);
+                if (!done && !logged)
                 {
                     continue;
                 }
 
-                var xp = due ? Math.Min(ActivityXp, xpLeft) : 0;
+                var xp = done ? Math.Min(ActivityXp, xpLeft) : 0;
                 xpLeft -= xp;
                 rewards.Add(new Reward(day, RewardSource.Activity, xp, ActivityGold, activity.Id));
             }
@@ -173,11 +175,6 @@ public static class Rewards
             .Select(r => new Reward(r.Last, RewardSource.EventReady, EventReadyXp, EventReadyGold, r.Event));
     }
 
-    /// <summary>An activity without a schedule, on a day it can be done (#240).</summary>
-    public static bool IsUnplanned(Activity activity, DateOnly day) =>
-        activity.Schedule.Frequency == Frequency.None && !activity.Archived && day >= activity.StartDate
-        && (activity.Deadline is not { } deadline || day <= deadline);
-
     /// <param name="entries">The day's entries.</param>
     private static bool IsDone(Activity activity, DateOnly day, IEnumerable<Entry> entries, Dictionary<Guid, HashSet<DateOnly>> withinLimit) =>
         activity.Goal is { IsLimit: true }
@@ -202,14 +199,49 @@ public static class Rewards
             yield return new Reward(end, RewardSource.TrackerStreak, reward, gold, id);
         }
 
-        // Weekly objectives met: "3 times a week" once reached; "at most 5 a week" once the week stayed under.
-        var weekOver = start.AddDays(6) <= today;
-        var met = activities.Where(a => a.Goal is { Period: GoalPeriod.Week } goal && a.StartDate <= end
-                && (goal.IsLimit ? weekOver && withinLimit[a.Id].Contains(start.AddDays(6)) : GoalCalculator.Progress(a, inWeek, end, data.Settings.FirstDayOfWeek)!.IsMet));
-        foreach (var activity in met)
+        // Weekly objectives met and collected (#249).
+        var claimed = data.Claims.Select(c => c.Id).ToHashSet();
+        foreach (var activity in ObjectivesMet(data, start, today, activities, withinLimit).Where(a => claimed.Contains(ClaimId(a.Id, start))))
         {
-            yield return new Reward(end, RewardSource.WeeklyObjective, 0, WeeklyObjectiveGold, activity.Id);
+            yield return new Reward(end, RewardSource.WeeklyObjective, WeeklyObjectiveXp, WeeklyObjectiveGold, activity.Id);
         }
+    }
+
+    /// <summary>Weekly objectives met in the week from <paramref name="start"/>: "3 times a week" once reached; "at most 5 a week" once the week stayed under.</summary>
+    private static IEnumerable<Activity> ObjectivesMet(TrackerData data, DateOnly start, DateOnly today, List<Activity> activities,
+        Dictionary<Guid, HashSet<DateOnly>> withinLimit)
+    {
+        var end = start.AddDays(6) < today ? start.AddDays(6) : today;
+        var inWeek = data.Entries.Where(e => e.Date >= start && e.Date <= end).ToList();
+        var weekOver = start.AddDays(6) <= today;
+        return activities.Where(a => a.Goal is { Period: GoalPeriod.Week } goal && a.StartDate <= end
+            && (goal.IsLimit
+                ? weekOver && withinLimit.TryGetValue(a.Id, out var within) && within.Contains(start.AddDays(6))
+                : GoalCalculator.Progress(a, inWeek, end, data.Settings.FirstDayOfWeek)!.IsMet));
+    }
+
+    /// <summary>The claim of an activity's objective for the week from <paramref name="weekStart"/> (#249).</summary>
+    public static string ClaimId(Guid activityId, DateOnly weekStart) =>
+        $"objective:{activityId:N}:{weekStart.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}";
+
+    /// <summary>
+    /// The weekly objectives met and not collected yet (#249), this week and the last one: their coin waits on their
+    /// card for a tap.
+    /// </summary>
+    public static IReadOnlyList<(Guid ActivityId, DateOnly WeekStart)> ToCollect(TrackerData data, DateOnly today)
+    {
+        var firstDay = data.Settings.FirstDayOfWeek;
+        var thisWeek = CalendarMath.StartOfWeek(today, firstDay);
+        var lastWeek = thisWeek.AddDays(-7);
+        var activities = data.Activities.Where(a => !a.IsTracker && !a.Archived).ToList();
+        var withinLimit = activities.Where(a => a.Goal is { IsLimit: true })
+            .ToDictionary(a => a.Id, a => GoalCalculator.LimitDays(a, data.Entries, lastWeek, today, firstDay)
+                .Where(d => d.Within).Select(d => d.Date).ToHashSet());
+        var claimed = data.Claims.Select(c => c.Id).ToHashSet();
+        return new[] { lastWeek, thisWeek }
+            .SelectMany(start => ObjectivesMet(data, start, today, activities, withinLimit).Select(a => (a.Id, start)))
+            .Where(c => !claimed.Contains(ClaimId(c.Id, c.start)))
+            .ToList();
     }
 
     private static int LongestRun(HashSet<DateOnly> days, DateOnly start, DateOnly end)
