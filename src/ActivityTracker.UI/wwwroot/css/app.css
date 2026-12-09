@@ -648,23 +648,39 @@ span.todo-title { cursor: default; }
 .day-log-panel .qa-panel { margin-top: 0; }
 
 /* ---------- Tracker row (top of Today, #97) ---------- */
-/* Squares wrap instead of scrolling sideways (pixel squares since #254, the class keeps its old name). A filled square takes --fill (the tracker's or the level's color) and --ink,
+/* Squares wrap instead of scrolling sideways (pixel squares since #254, buttons since #260; the class keeps its old name). A filled square takes --fill (the tracker's or the level's color) and --ink,
    black or white, whichever reads best on it; an empty one is outlined in the tracker's color. */
 .tracker-row { display: flex; flex-wrap: wrap; gap: .6rem .7rem; padding: .25rem .1rem .5rem; }
 .tracker { display: flex; flex-direction: column; align-items: center; gap: .25rem; flex-shrink: 0; width: 60px; min-width: 0; }
 .tracker-circle {
-    position: relative; width: 46px; height: 46px; border-radius: 0; padding: 0; cursor: pointer;
+    /* Variant D (#260): a pixel button. The face (::before) has its corners cut by a pixel and sits on a darker pixel
+       shadow (::after); a tap presses it down onto its shadow. Both are clipped, the button itself is not, so the
+       "due" ring below can follow the cut shape. */
+    --notch: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px),
+        calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+    --face: var(--fill, var(--c));
+    position: relative; isolation: isolate; width: 46px; height: 46px; margin-bottom: 3px; padding: 0; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; gap: 0;
-    border: 3px solid var(--fill, var(--c)); background: var(--fill, var(--c)); color: var(--ink, #fff);
+    border: none; border-radius: 0; background: none; color: var(--ink, #fff);
     font: inherit; font-weight: 700; text-decoration: none;
     -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-    transition: background-color .15s ease, border-color .15s ease;
+    transition: transform .06s steps(1);
 }
-.tracker-circle.empty { background: var(--surface); }
-/* a scheduled check due today and not done (#155): a second ring in its color */
-.tracker-circle.due { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--c); }
-.tracker-circle.over { --ink: #fff; background: var(--danger); border-color: var(--danger); } /* over its daily limit */
-.tracker-circle.add { border: 2px dashed var(--border); background: var(--surface); color: var(--muted); }
+.tracker-circle::before, .tracker-circle::after { content: ""; position: absolute; inset: 0; clip-path: var(--notch); }
+.tracker-circle::before { z-index: -1; background: var(--face); box-shadow: inset 0 0 0 3px var(--face); }
+.tracker-circle::after { z-index: -2; transform: translateY(3px); background: color-mix(in srgb, var(--face) 62%, #000); }
+.tracker-circle:active { transform: translateY(3px); }
+.tracker-circle:active::after { transform: none; }
+.tracker-circle.empty::before { background: var(--surface); }
+/* a scheduled check due today and not done (#155): a second outline in its color, a gap away, around the cut shape;
+   stacked drop-shadows grow the shape a pixel step at a time, so its corners stay cut */
+.tracker-circle.due, .app.themed .content .tracker-circle.due, .app.themed .content :is(.card, .btn, .look-preview) .tracker-circle.due {
+    filter: drop-shadow(2px 0 0 var(--bg)) drop-shadow(-2px 0 0 var(--bg)) drop-shadow(0 2px 0 var(--bg)) drop-shadow(0 -2px 0 var(--bg))
+        drop-shadow(3px 0 0 var(--c)) drop-shadow(-3px 0 0 var(--c)) drop-shadow(0 3px 0 var(--c)) drop-shadow(0 -3px 0 var(--c));
+}
+.tracker-circle.over { --ink: #fff; --face: var(--danger); } /* over its daily limit */
+.tracker-circle.add { border: 2px dashed var(--border); background: var(--surface); color: var(--muted); margin-bottom: 0; }
+.tracker-circle.add::before, .tracker-circle.add::after { content: none; }
 .tracker-circle.add .nav-icon { width: 20px; height: 20px; }
 .tracker-icon { font-size: 1.6rem; line-height: 1; }
 .tracker-check img { display: block; width: 30px; height: auto; image-rendering: pixelated; } /* Titi's check, 24×19 pixels drawn at 2× */
