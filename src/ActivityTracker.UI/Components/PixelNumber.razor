@@ -36,9 +36,9 @@
 
     /// <summary>
     /// <paramref name="digits"/> as squares of <paramref name="scale"/>, one per pixel of the drawings, from
-    /// (<paramref name="left"/>, <paramref name="top"/>).
+    /// (<paramref name="left"/>, <paramref name="top"/>), <paramref name="gap"/> apart (one pixel of the drawings by default).
     /// </summary>
-    public static string Path(string digits, int scale = 1, int left = 0, int top = 0)
+    public static string Path(string digits, int scale = 1, int left = 0, int top = 0, int? gap = null)
     {
         var path = new System.Text.StringBuilder();
         for (var i = 0; i < digits.Length; i++)
@@ -56,7 +56,7 @@
                     if (rows[y][x] == '1')
                     {
                         path.Append(System.Globalization.CultureInfo.InvariantCulture,
-                            $"M{left + scale * (i * (GlyphWidth + Gap) + x)} {top + scale * y}h{scale}v{scale}h-{scale}z");
+                            $"M{left + i * (scale * GlyphWidth + (gap ?? scale * Gap)) + scale * x} {top + scale * y}h{scale}v{scale}h-{scale}z");
                     }
                 }
             }
