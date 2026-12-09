@@ -114,11 +114,22 @@ public class ThemeTests
     {
         var css = ThemeCss.Boxes(Night with { Card = null });
 
-        Assert.Equal(".app .card{position:relative;background:transparent}.app .card::before{content:\"\";position:absolute;"
+        Assert.Equal(".app .card:not(.modal,.day-panel,.shop-offer){position:relative}.app .card{background:transparent}.app .card::before{content:\"\";position:absolute;"
             + "inset:-1px;z-index:-1;border-radius:inherit;pointer-events:none;background:color-mix(in srgb,var(--surface) 90%,transparent);"
             + "-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}", css);
         Assert.StartsWith(".app .card{background-color:color-mix(in srgb,var(--surface) 90%,transparent)}",
             ThemeCss.Boxes(ThemeCatalog.Default.Find("mushroom")!)); // sprites on its cards: see-through, no blur
+    }
+
+    [Fact]
+    public void Windows_stay_fixed_over_the_page_under_any_theme()
+    {
+        // #241: a card's position:relative beat the windows' position:fixed, so they opened at the end of the page.
+        foreach (var theme in ThemeCatalog.Default.All.Append(Night with { Card = null }))
+        {
+            var css = ThemeCss.Boxes(theme);
+            Assert.DoesNotContain(".app .card{position:relative", css);
+        }
     }
 
     [Fact]
