@@ -63,6 +63,9 @@ public sealed class ShopData
 
     /// <summary>Gold given on top of the gold earned (the <c>give me credit</c> test command).</summary>
     public int Bonus { get; set; }
+
+    /// <summary>The props bought that are shown on the app (#262), by id.</summary>
+    public List<string> Shown { get; set; } = [];
 }
 
 /// <summary>A preset or a theme bought, at the price paid.</summary>
