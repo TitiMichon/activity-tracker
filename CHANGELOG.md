@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A new activity starts with an objective of 7 times a week, and the Objective section tells it gives up to 25 gold a week. "Add objective" (per month or year, with their own rewards) is coming soon (#271).
 - The cats move as soon as the tab changes, and can sit on the Todo tab's lists too (#271).
 
+### Fixed
+
+- Noting the shop's items seen made a change in Settings → History; v2.10.0 wasn't published because of it (#272).
+
 ## [2.10.0] - 2026-12-09
 
 ### Added
