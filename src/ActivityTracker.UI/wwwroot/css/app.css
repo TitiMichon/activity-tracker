@@ -1324,3 +1324,11 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .event-todo, .event-todo-add { display: flex; gap: .35rem; align-items: center; }
 .event-todo .input:first-child, .event-todo-add .input { flex: 1; min-width: 0; }
 .event-todo select.input { width: auto; flex-shrink: 0; }
+
+/* Props (#262): a cat sitting on top of a box or of the tab bar, its feet on the edge. It never takes a tap. */
+.prop { position: absolute; bottom: 100%; z-index: 5; width: 60px; height: 60px; pointer-events: none; }
+.prop img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.prop.flip img { transform: scaleX(-1); }
+.look-prop { justify-content: center; align-items: flex-end; padding-bottom: .3rem; }
+.look-prop img { width: 60px; height: 60px; image-rendering: pixelated; }
+.shop-offer-preview .look-prop img { width: 120px; height: 120px; }
