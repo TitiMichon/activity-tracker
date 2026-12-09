@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Removed
+
+- The events' "Every…" days: activities already come back on chosen days. An event saved with it comes back every week (#259).
+
 ## [2.6.0] - 2026-12-09
 
 ### Added
