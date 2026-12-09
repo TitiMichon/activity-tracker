@@ -50,7 +50,11 @@ public static class Rewards
     public const int ActivityXp = 50, ActivityXpPerDay = 100;
     public const int ActivityGold = 5;
     public const int WeeklyObjectiveGold = 25, WeeklyObjectiveXp = 20;
-    public const int EventReadyGold = 5, EventReadyXp = 5;
+    /// <summary>An event's to-dos all done by its day (#248): XP only since #265, no gold.</summary>
+    public const int EventReadyGold = 0, EventReadyXp = 5;
+
+    /// <summary>An event's to-do counts this many to-dos in the day's to-do XP (#265).</summary>
+    public const int EventTodoWeight = 2;
 
     /// <summary>XP needed to go from <paramref name="level"/> to the next one: 100, 200, 300…</summary>
     public static int Needed(int level) => 100 * level;
@@ -112,7 +116,7 @@ public static class Rewards
         for (var day = from; day <= today; day = day.AddDays(1))
         {
             var entries = entriesByDay[day].ToList();
-            var todos = doneByDay[day].Count();
+            var todos = doneByDay[day].Sum(t => t.EventId is null ? 1 : EventTodoWeight); // an event's to-do counts double (#265)
 
             if (todos > 0)
             {
