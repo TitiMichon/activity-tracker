@@ -156,15 +156,18 @@
         _eventOpen = true;
     }
 
-    /// <summary>"18:30 · every year · 2 to-dos".</summary>
+    private static string Hour(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>"18:30–20:00 · every year · 2 to-dos".</summary>
     private static string EventInfo(CalendarEvent ev) => string.Join(" · ", new[]
     {
-        ev.Time?.ToString("HH:mm", CultureInfo.InvariantCulture),
+        ev.Time is { } time ? Hour(time) + (ev.EndTime is { } end ? "–" + Hour(end) : "") : null,
         ev.Repeat switch
         {
             EventRepeat.EveryWeek => "every week",
             EventRepeat.EveryMonth => "every month",
             EventRepeat.EveryYear => "every year",
+            EventRepeat.EveryDays => "every " + string.Join(", ", EventEditor.Week.Where(ev.Days.Contains).Select(d => d.ToString()[..3])),
             _ => null,
         },
         ev.Todos.Count switch { 0 => null, 1 => "1 to-do", var n => $"{n} to-dos" },

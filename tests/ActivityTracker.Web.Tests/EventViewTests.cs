@@ -32,6 +32,30 @@ public class EventViewTests : WebTestBase
     }
 
     [Fact]
+    public void An_event_can_have_an_end_time_and_come_back_on_chosen_days()
+    {
+        var panel = Render<DayPanel>(p => p.Add(d => d.Date, Today));
+
+        panel.Find("[data-testid=day-panel-add-event]").Click();
+        Assert.Null(panel.Find("[data-testid=event-title]").GetAttribute("placeholder")); // no example text (#256)
+        Assert.Null(panel.Find("[data-testid=event-todo-new]").GetAttribute("placeholder"));
+        Assert.Empty(panel.FindAll("[data-testid=event-end]")); // an end only after a start
+        panel.Find("[data-testid=event-title]").Change("Drawing");
+        panel.Find("[data-testid=event-time]").Change("18:00");
+        panel.Find("[data-testid=event-end]").Change("20:00");
+        panel.Find("[data-testid=event-repeat]").Change(nameof(EventRepeat.EveryDays));
+        Assert.Equal("true", panel.Find($"[data-testid=event-days] [aria-label={Today.DayOfWeek}]").GetAttribute("aria-pressed"));
+        var other = Today.DayOfWeek == DayOfWeek.Wednesday ? DayOfWeek.Friday : DayOfWeek.Wednesday;
+        panel.Find($"[data-testid=event-days] [aria-label={other}]").Click();
+        panel.Find("[data-testid=event-save]").Click();
+
+        var ev = Assert.Single(Tracker.Events);
+        Assert.Equal((new TimeOnly(18, 0), new TimeOnly(20, 0), EventRepeat.EveryDays), (ev.Time, ev.EndTime, ev.Repeat));
+        Assert.Equal(new[] { Today.DayOfWeek, other }.Order(), ev.Days);
+        Assert.Contains("18:00–20:00", panel.Find("[data-testid=day-panel-event]").TextContent);
+    }
+
+    [Fact]
     public void Its_to_do_is_in_today_in_its_color_with_the_days_left()
     {
         Sync(Tracker.SaveEventAsync(new CalendarEvent

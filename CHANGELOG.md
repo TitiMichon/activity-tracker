@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- An event can have an end time, once it has a time (#256).
+- An event can come back "Every…" chosen days of the week, e.g. every Wednesday (#256).
+
+### Changed
+
+- No example text in the event's name and to-do fields (#256).
+
+### Fixed
+
+- The custom color circle is the same size as the other colors (#256).
+
 ## [2.5.0] - 2026-12-09
 
 ### Changed

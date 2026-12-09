@@ -32,6 +32,15 @@ public class EventCalendarTests
     }
 
     [Fact]
+    public void An_event_every_chosen_day_comes_on_those_days_of_the_week_from_its_date()
+    {
+        var sessions = new CalendarEvent { Date = Monday.AddDays(2), Repeat = EventRepeat.EveryDays, Days = [DayOfWeek.Monday, DayOfWeek.Wednesday] };
+
+        Assert.Equal([Monday.AddDays(2), Monday.AddDays(7), Monday.AddDays(9)], EventCalendar.Occurrences(sessions, Monday, Monday.AddDays(10)));
+        Assert.True(EventCalendar.OccursOn(new CalendarEvent { Date = Monday, Repeat = EventRepeat.EveryDays }, Monday.AddDays(7))); // no day: its own
+    }
+
+    [Fact]
     public void Its_to_dos_come_in_today_on_their_day_and_once()
     {
         var data = new TrackerData { Events = [Prefecture(Monday.AddDays(3))] };
