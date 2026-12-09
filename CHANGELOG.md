@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - No example text in the event's name and to-do fields (#256).
+- On Today, the + of a to-do card puts the cursor in the new item's field, so the keyboard opens (#257).
 
 ### Fixed
 
