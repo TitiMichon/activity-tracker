@@ -557,6 +557,7 @@ textarea.input { resize: vertical; }
     position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%;
     background: var(--danger); border: 2px solid var(--bg);
 }
+.settings-link .dot.update { background: #ec4899; } /* an update (#278); red stays for the sync */
 
 .card-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
 .card-head h2 { margin: 0; }

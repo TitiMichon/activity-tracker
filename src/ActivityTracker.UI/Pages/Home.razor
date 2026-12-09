@@ -26,7 +26,8 @@
             <NavIcon Name="settings" />
             @if (Updates.Available is not null)
             {
-                <span class="dot" data-testid="update-dot"></span>
+                @* Pink, apart from the red sync dot (#278). *@
+                <span class="dot update" data-testid="update-dot"></span>
             }
             else if (Sync.Error is not null)
             {
