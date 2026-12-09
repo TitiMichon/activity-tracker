@@ -132,7 +132,7 @@ public class RewardsTests
     }
 
     [Fact]
-    public void Weekly_objectives_met_give_25_gold_each()
+    public void Weekly_objectives_met_give_25_gold_and_20_XP_each_once_collected()
     {
         var activities = Enumerable.Range(0, 3).Select(i =>
         {
@@ -146,9 +146,15 @@ public class RewardsTests
             Entries = [.. activities.SelectMany(a => new[] { Log(a, Monday), Log(a, Monday.AddDays(1)) })],
         };
 
+        Assert.Equal(3, Rewards.ToCollect(data, Sunday).Count);
+        Assert.DoesNotContain(Rewards.Compute(data, Sunday), r => r.Source == RewardSource.WeeklyObjective); // not collected yet (#249)
+
+        data.Claims.AddRange(activities.Select(a => new Claim { Id = Rewards.ClaimId(a.Id, Monday) }));
         var objectives = Rewards.Compute(data, Sunday).Where(r => r.Source == RewardSource.WeeklyObjective).ToList();
         Assert.Equal(3, objectives.Count);
-        Assert.All(objectives, r => Assert.Equal(Rewards.WeeklyObjectiveGold, r.Gold));
+        Assert.All(objectives, r => Assert.Equal((Rewards.WeeklyObjectiveGold, Rewards.WeeklyObjectiveXp), (r.Gold, r.Xp)));
+        Assert.Empty(Rewards.ToCollect(data, Sunday));
+        Assert.Empty(Rewards.ToCollect(new TrackerData { Activities = activities, Entries = data.Entries }, Sunday.AddDays(8))); // two weeks later: gone
         Assert.DoesNotContain(Rewards.Compute(data, Monday), r => r.Source == RewardSource.WeeklyObjective); // not met yet on Monday
     }
 
@@ -169,6 +175,7 @@ public class RewardsTests
             Entries = [.. week.SelectMany(d => new[] { Log(music, d, 30), Log(mood, d), Log(water, d) }), .. week.Take(3).Select(d => Log(sport, d))],
         };
 
+        data.Claims.Add(new Claim { Id = Rewards.ClaimId(sport.Id, Monday) }); // its objective collected (#249)
         Assert.True(Gold(data, Sunday) >= 70, $"{Gold(data, Sunday)} gold");
     }
 }

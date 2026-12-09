@@ -42,10 +42,10 @@ public class CoinsTests
     {
         var sport = Check("Sport", Frequency.Daily);
         var data = new TrackerData { Activities = [sport] };
-        Assert.Equal(CoinState.Possible, Coins.ActivityToday(data, sport, Rewards.Compute(data, Monday), Monday));
+        Assert.Equal(CoinState.Possible, Coins.ActivityToday(sport, Rewards.Compute(data, Monday), Monday));
 
         data.Entries.Add(Log(sport, Monday));
-        Assert.Equal(CoinState.Earned, Coins.ActivityToday(data, sport, Rewards.Compute(data, Monday), Monday));
+        Assert.Equal(CoinState.Earned, Coins.ActivityToday(sport, Rewards.Compute(data, Monday), Monday));
     }
 
     [Fact]
@@ -53,11 +53,11 @@ public class CoinsTests
     {
         var reading = Check("Reading");
         var data = new TrackerData { Activities = [reading] };
-        Assert.Equal(CoinState.Possible, Coins.ActivityToday(data, reading, Rewards.Compute(data, Monday), Monday));
+        Assert.Equal(CoinState.Possible, Coins.ActivityToday(reading, Rewards.Compute(data, Monday), Monday));
 
         data.Entries.Add(Log(reading, Monday));
         var rewards = Rewards.Compute(data, Monday);
-        Assert.Equal(CoinState.Earned, Coins.ActivityToday(data, reading, rewards, Monday));
+        Assert.Equal(CoinState.Earned, Coins.ActivityToday(reading, rewards, Monday));
         Assert.Equal((0, Rewards.ActivityGold), (rewards.Where(r => r.Source == RewardSource.Activity).Sum(r => r.Xp), rewards.Sum(r => r.Gold)));
     }
 
@@ -70,6 +70,7 @@ public class CoinsTests
         Assert.Equal(CoinState.Possible, Coins.Objective(data, gym, Rewards.Compute(data, Monday), Monday));
 
         data.Entries.Add(Log(gym, Monday.AddDays(1)));
+        data.Claims.Add(new Claim { Id = Rewards.ClaimId(gym.Id, Monday) });
         var today = Monday.AddDays(1);
         Assert.Equal(CoinState.Earned, Coins.Objective(data, gym, Rewards.Compute(data, today), today));
     }
