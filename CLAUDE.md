@@ -1,6 +1,6 @@
 # Activity Tracker – working conventions
 
-Blazor WebAssembly PWA (.NET 10). See README.md for layout and CONTRIBUTING.md for the full workflow.
+Blazor WebAssembly PWA (.NET 10). See README.md for what the app is, docs/DEVELOPMENT.md for the layout and builds, and CONTRIBUTING.md for the full workflow.
 
 ## Branches
 
@@ -23,7 +23,7 @@ Blazor WebAssembly PWA (.NET 10). See README.md for layout and CONTRIBUTING.md f
 
 ## Several agents
 
-- Every agent works on its own issue branch taken from `staging`, and knows the whole project (read README.md, CONTRIBUTING.md and this file).
+- Every agent works on its own issue branch taken from `staging`, and knows the whole project (read README.md, docs/DEVELOPMENT.md, CONTRIBUTING.md and this file).
 - Work in the main directory (`Calendar/`) whenever possible.
 - Only when agents run **at the same time** does each extra agent get its own worktree (one folder can only have one branch checked out):
   `git worktree add ../Calendar-<issue> -b <issue>_<name> staging`
