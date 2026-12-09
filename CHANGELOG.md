@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- The calendar's day numbers are drawn in Titi's pixel-art digits (#234).
+
 ## [2.0.1] - 2026-12-08
 
 ### Added

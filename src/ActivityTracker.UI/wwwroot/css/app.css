@@ -301,6 +301,9 @@ textarea.input { resize: vertical; }
 .month-day.today { border: 2px solid var(--accent); }
 .month-day.today .month-num { color: var(--accent); }
 .month-num { font-weight: 700; font-size: .85rem; }
+/* Titi's pixel digits (#234): 9 pixels high, each one 2 screen pixels. */
+.pixel-number { display: inline-flex; line-height: 0; }
+.pixel-number svg { display: block; }
 .month-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 3px; }
 /* Trackers at the bottom of the day, under the activities (#115). */
 .month-trackers { margin-top: auto; display: flex; flex-wrap: wrap; gap: 2px 3px; }
