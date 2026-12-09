@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-09
+
 ### Added
 
 - What you earn floats up from what you tapped: "+N XP", and Titi's pixel coin spinning with the gold (#235).
