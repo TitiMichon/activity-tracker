@@ -214,6 +214,7 @@ public class UpdateUiTests : WebTestBase
         Sync(Updates.CheckAsync());
 
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=settings-link] [data-testid=update-dot]")));
+        Assert.Contains("update", cut.Find("[data-testid=update-dot]").ClassList); // pink, not the sync's red (#278)
         Assert.Equal("Settings, update available", cut.Find("[data-testid=settings-link]").GetAttribute("aria-label"));
     }
 
