@@ -279,12 +279,13 @@ public sealed partial class TrackerService
         await PersistAsync();
     }
 
-    /// <summary>The midnight change of the to-do lists, in memory (saved with the next change).</summary>
+    /// <summary>The midnight change of the to-do lists and the events' to-dos, in memory (saved with the next change).</summary>
     private void RollTodoDay()
     {
         if (_loaded)
         {
             Services.TodoLists.Rollover(_data, Today);
+            EventCalendar.Update(_data, Today, Now); // the events' to-dos whose day has come (#248)
         }
     }
 

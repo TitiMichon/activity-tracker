@@ -37,6 +37,9 @@ public sealed class TrackerData
     /// </summary>
     public Dictionary<DateOnly, string> Notes { get; set; } = new();
 
+    /// <summary>The calendar's events (#248). An optional field: older apps ignore it.</summary>
+    public List<CalendarEvent> Events { get; set; } = [];
+
     /// <summary>What was bought with gold (#236); null before the first purchase. An optional field: older apps ignore it.</summary>
     public ShopData? Shop { get; set; }
 }

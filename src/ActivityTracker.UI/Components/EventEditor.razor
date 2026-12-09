@@ -1,0 +1,161 @@
+@* An event of the calendar (#248): its name, day, time, how often it comes back, its color and note, and its to-dos,
+   each on the day or some days before (they come in Today then). Opened from the day panel. *@
+@inherits TrackerComponentBase
+@using ActivityTracker.Core.Persistence
+
+<div class="modal-backdrop event-editor-backdrop" @onclick="CloseAsync"></div>
+<div class="modal card event-editor" role="dialog" aria-modal="true" aria-labelledby="event-editor-title" data-testid="event-editor">
+    <div class="modal-head">
+        <h2 id="event-editor-title">@(IsNew ? "New event" : "Event")</h2>
+        <button type="button" class="icon-btn" aria-label="Close" @onclick="CloseAsync"><NavIcon Name="close" /></button>
+    </div>
+
+    <label class="field">
+        <span>Name</span>
+        <input class="input" maxlength="@CalendarEvent.MaxTitleLength" placeholder="Drawing evening" @bind="_ev.Title" data-testid="event-title" />
+    </label>
+
+    <div class="field-row">
+        <label class="field">
+            <span>Date</span>
+            <input class="input" type="date" @bind="_ev.Date" data-testid="event-date" />
+        </label>
+        <label class="field">
+            <span>Time</span>
+            <TimeInput Value="_ev.Time" ValueChanged="@(t => _ev.Time = t)" aria-label="Time" data-testid="event-time" />
+        </label>
+    </div>
+
+    <label class="field">
+        <span>Repeat</span>
+        <select class="input" value="@_ev.Repeat" @onchange="SetRepeat" data-testid="event-repeat">
+            <option value="@EventRepeat.Never">Never</option>
+            <option value="@EventRepeat.EveryWeek">Every week</option>
+            <option value="@EventRepeat.EveryMonth">Every month</option>
+            <option value="@EventRepeat.EveryYear">Every year</option>
+        </select>
+    </label>
+
+    <div class="field">
+        <span>Color</span>
+        <ColorPicker Value="@_ev.Color" ValueChanged="c => _ev.Color = c" />
+    </div>
+
+    <div class="field">
+        <span>To do</span>
+        <ul class="event-todos" data-testid="event-todos">
+            @foreach (var todo in _ev.Todos)
+            {
+                <li class="event-todo" @key="todo.Id">
+                    <input class="input" maxlength="@TaskItem.MaxTitleLength" aria-label="To-do" @bind="todo.Title" data-testid="event-todo-title" />
+                    <select class="input" aria-label="When" value="@todo.DaysBefore" data-testid="event-todo-when"
+                            @onchange="e => SetWhen(todo, e)">
+                        @foreach (var days in WhenChoices(todo.DaysBefore))
+                        {
+                            <option value="@days">@When(days)</option>
+                        }
+                    </select>
+                    <button type="button" class="icon-btn" aria-label="Remove @todo.Title" @onclick="() => _ev.Todos.Remove(todo)"><NavIcon Name="close" /></button>
+                </li>
+            }
+        </ul>
+        <form class="event-todo-add" @onsubmit="AddTodo">
+            <input class="input" maxlength="@TaskItem.MaxTitleLength" placeholder="Take a sketchbook" aria-label="New to-do"
+                   @bind="_newTodo" data-testid="event-todo-new" />
+            <button type="submit" class="icon-btn" aria-label="Add the to-do" data-testid="event-todo-add"><NavIcon Name="plus" /></button>
+        </form>
+    </div>
+
+    <label class="field">
+        <span>Note</span>
+        <textarea class="input" rows="2" maxlength="@CalendarEvent.MaxNoteLength" @bind="_ev.Note"></textarea>
+    </label>
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+
+    <div class="actions">
+        @if (!IsNew)
+        {
+            <ConfirmButton Text="Delete" ConfirmText="Delete event?" OnConfirm="DeleteAsync" />
+        }
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" @onclick="CloseAsync">Cancel</button>
+        <button type="button" class="btn primary" data-testid="event-save" @onclick="SaveAsync">Save</button>
+    </div>
+</div>
+
+@code {
+    private CalendarEvent _ev = new();
+    private string _newTodo = "";
+    private string? _error;
+
+    /// <summary>The event to edit; null for a new one on <see cref="Date"/>.</summary>
+    [Parameter] public CalendarEvent? Event { get; set; }
+
+    [Parameter] public DateOnly Date { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool IsNew => Event is null;
+
+    protected override void OnParametersSet()
+    {
+        _ev = Event is { } ev ? TrackerJson.Clone(ev) : new CalendarEvent { Date = Date };
+        _error = null;
+    }
+
+    /// <summary>On the day, 1, 2, 3 days, a week, two weeks, a month before; and the to-do's own if it's another.</summary>
+    private static IEnumerable<int> WhenChoices(int current) =>
+        new[] { 0, 1, 2, 3, 7, 14, 30 }.Append(current).Distinct().Order();
+
+    private static string When(int days) => days switch
+    {
+        0 => "On the day",
+        1 => "The day before",
+        7 => "A week before",
+        14 => "2 weeks before",
+        30 => "A month before",
+        _ => $"{days} days before",
+    };
+
+    private static void SetWhen(EventTodo todo, ChangeEventArgs e) =>
+        todo.DaysBefore = int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) ? days : 0;
+
+    private void SetRepeat(ChangeEventArgs e) =>
+        _ev.Repeat = Enum.TryParse<EventRepeat>(e.Value?.ToString(), out var repeat) ? repeat : EventRepeat.Never;
+
+    private void AddTodo()
+    {
+        if (!string.IsNullOrWhiteSpace(_newTodo) && _ev.Todos.Count < CalendarEvent.MaxTodos)
+        {
+            _ev.Todos.Add(new EventTodo { Title = _newTodo.Trim() });
+        }
+
+        _newTodo = "";
+    }
+
+    private async Task SaveAsync()
+    {
+        AddTodo(); // a to-do typed but not added yet
+        try
+        {
+            await Tracker.SaveEventAsync(_ev);
+            await OnClose.InvokeAsync();
+        }
+        catch (ArgumentException ex)
+        {
+            _error = ex.Message.Split(" (Parameter")[0];
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        await Tracker.DeleteEventAsync(_ev.Id);
+        await OnClose.InvokeAsync();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

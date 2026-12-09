@@ -23,6 +23,9 @@ public enum RewardSource
 
     /// <summary>An activity's weekly objective met.</summary>
     WeeklyObjective,
+
+    /// <summary>Every to-do of an event done by its day (#248).</summary>
+    EventReady,
 }
 
 /// <summary>One reward, on the day it was earned.</summary>
@@ -47,6 +50,7 @@ public static class Rewards
     public const int ActivityXp = 50, ActivityXpPerDay = 100;
     public const int ActivityGold = 5;
     public const int WeeklyObjectiveGold = 25;
+    public const int EventReadyGold = 5, EventReadyXp = 5;
 
     /// <summary>XP needed to go from <paramref name="level"/> to the next one: 100, 200, 300…</summary>
     public static int Needed(int level) => 100 * level;
@@ -149,7 +153,24 @@ public static class Rewards
             }
         }
 
+        rewards.AddRange(EventsReady(data, today));
         return rewards;
+    }
+
+    /// <summary>
+    /// The events whose to-dos were all done by their day (#248), on the day the last one was done. An event with to-dos
+    /// not come yet (more days before) waits for them.
+    /// </summary>
+    private static IEnumerable<Reward> EventsReady(TrackerData data, DateOnly today)
+    {
+        var todos = data.Events.ToDictionary(e => e.Id, e => e.Todos.Count);
+        return data.Tasks.Where(t => t is { EventId: not null, EventDate: not null })
+            .GroupBy(t => (Event: t.EventId!.Value, Day: t.EventDate!.Value))
+            .Where(g => todos.TryGetValue(g.Key.Event, out var count) && count > 0 && g.Count() >= count
+                && g.All(t => t.DoneAt is { } at && DateOnly.FromDateTime(at) <= g.Key.Day))
+            .Select(g => (Last: g.Max(t => DateOnly.FromDateTime(t.DoneAt!.Value)), g.Key.Event))
+            .Where(r => r.Last <= today)
+            .Select(r => new Reward(r.Last, RewardSource.EventReady, EventReadyXp, EventReadyGold, r.Event));
     }
 
     /// <summary>An activity without a schedule, on a day it can be done (#240).</summary>

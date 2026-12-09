@@ -13,6 +13,21 @@
         <button type="button" class="icon-btn" aria-label="Close" data-testid="day-panel-close" @onclick="CloseAsync"><NavIcon Name="close" /></button>
     </div>
 
+    @* The day's events first (#248), and a button to make one. *@
+    <div class="dp-events" data-testid="day-panel-events">
+        @foreach (var ev in Tracker.EventsOn(Date))
+        {
+            <button type="button" class="dp-event" style="--c:@ev.Color" aria-label="Edit @ev.Title" data-testid="day-panel-event"
+                    @onclick="() => OpenEvent(ev)">
+                <span class="cal-event-icon"><PixelGlyph /></span>
+                <span class="dp-activity-text"><strong>@ev.Title</strong><small>@EventInfo(ev)</small></span>
+            </button>
+        }
+        <button type="button" class="dp-event add" data-testid="day-panel-add-event" @onclick="() => OpenEvent(null)">
+            <NavIcon Name="plus" /><span>Event</span>
+        </button>
+    </div>
+
     <div class="dp-activities" data-testid="day-panel-activities">
         @foreach (var e in Entries)
         {
@@ -39,6 +54,11 @@
         <button type="button" class="dp-activity add" aria-label="Log an activity" aria-expanded="@(_adding ? "true" : "false")"
                 data-testid="day-panel-add" @onclick="ToggleAdding"><NavIcon Name="plus" /></button>
     </div>
+
+    @if (_eventOpen)
+    {
+        <EventEditor Event="_event" Date="Date" OnClose="() => _eventOpen = false" />
+    }
 
     @if (_logging is { } logging)
     {
@@ -126,6 +146,29 @@
     private bool _adding;
     private Activity? _logging;
     private Entry? _editing;
+    private bool _eventOpen;
+    private CalendarEvent? _event;
+
+    /// <summary>Opens an event, or a new one on this day (null).</summary>
+    private void OpenEvent(CalendarEvent? ev)
+    {
+        _event = ev;
+        _eventOpen = true;
+    }
+
+    /// <summary>"18:30 · every year · 2 to-dos".</summary>
+    private static string EventInfo(CalendarEvent ev) => string.Join(" · ", new[]
+    {
+        ev.Time?.ToString("HH:mm", CultureInfo.InvariantCulture),
+        ev.Repeat switch
+        {
+            EventRepeat.EveryWeek => "every week",
+            EventRepeat.EveryMonth => "every month",
+            EventRepeat.EveryYear => "every year",
+            _ => null,
+        },
+        ev.Todos.Count switch { 0 => null, 1 => "1 to-do", var n => $"{n} to-dos" },
+    }.Where(x => x is not null));
 
     [Parameter, EditorRequired] public DateOnly Date { get; set; }
 

@@ -50,6 +50,16 @@ public sealed class TaskItem
     /// <summary>Optional activity the task belongs to (e.g. "Learn a partition" for Music).</summary>
     public Guid? ActivityId { get; set; }
 
+    /// <summary>
+    /// For a to-do of an event (#248): the event, and the day of the event it is for. Its <see cref="ListId"/> is the
+    /// event's id: it belongs to no list, and shows in Today from its <see cref="DueDate"/> until the event is over.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? EventId { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? EventDate { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     /// <summary>When the task was ticked; null while it is still to do.</summary>
