@@ -461,7 +461,7 @@ window.tracker.watchSync = (dotnet) => {
         const list = [];
         const nav = document.querySelector(".nav");
         const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
-        for (const card of document.querySelectorAll(".content .card")) {
+        for (const card of document.querySelectorAll(".content .card, .content .todo-card")) {
             if (card.closest(".modal, .day-panel, .shop-offer, .trial-bar, details:not([open])")) { continue; }
             const r = card.getBoundingClientRect();
             if (r.width < SIZE + 24 || r.top - SIZE < 0 || r.top > navTop - 8) { continue; }
@@ -523,6 +523,28 @@ window.tracker.watchSync = (dotnet) => {
         cat.el.remove(); // no room anywhere: away for now
         cat.moveAt = Date.now() + 5000;
     }
+
+    // A new tab (#271): the cats leave the page that goes, and sit on the new one as soon as it's drawn.
+    // The new page is drawn once the DOM settles: placed 40 ms after its last change, or after 600 ms at most.
+    let navTimer = 0, navLimit = 0, watching = null;
+    function settle() {
+        clearTimeout(navTimer); clearTimeout(navLimit);
+        watching?.disconnect(); watching = null;
+        requestAnimationFrame(() => { for (const cat of cats.values()) { place(cat); } });
+    }
+    function onNavigate() {
+        if (location.pathname === path || cats.size === 0) { path = location.pathname; return; }
+        path = location.pathname;
+        for (const cat of cats.values()) { cat.el.remove(); }
+        watching?.disconnect();
+        watching = new MutationObserver(() => { clearTimeout(navTimer); navTimer = setTimeout(settle, 40); });
+        watching.observe(document.querySelector(".content") ?? document.body, { childList: true, subtree: true });
+        navTimer = setTimeout(settle, 150);
+        navLimit = setTimeout(settle, 600);
+    }
+    const push = history.pushState;
+    history.pushState = function (...args) { const result = push.apply(this, args); onNavigate(); return result; };
+    addEventListener("popstate", onNavigate);
 
     setInterval(() => {
         if (cats.size === 0) { return; }

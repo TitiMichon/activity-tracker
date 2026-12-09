@@ -1,5 +1,6 @@
 @page "/activities/new"
 @page "/activities/{Id:guid}"
+@using ActivityTracker.Core.Gamification
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 @inject ReminderService Reminders
@@ -181,7 +182,7 @@
                 {
                     <label class="field">
                         <span>Measured as</span>
-                        <select class="input" @bind="_goal.Metric">
+                        <select class="input" @bind="_goal.Metric" data-testid="goal-metric">
                             <option value="@GoalMetric.Count">times</option>
                             <option value="@GoalMetric.Sum">@(string.IsNullOrWhiteSpace(_model.Unit) ? "total value" : _model.Unit)</option>
                         </select>
@@ -198,7 +199,14 @@
                     </select>
                 </label>
             </div>
+            @if (_goal.Period == GoalPeriod.Week && !_goal.IsLimit)
+            {
+                @* What the week's objective gives (#271): a coin a session until it's met, then its own. *@
+                <p class="goal-reward" data-testid="goal-reward"><Coin />Up to @Rewards.WeeklyObjectiveGold gold a week once met</p>
+            }
         }
+        @* More objectives, per month and per year with their own rewards, come later (#271). *@
+        <button type="button" class="btn ghost goal-more" disabled data-testid="goal-add">+ Add objective <span class="goal-soon">Coming soon</span></button>
     </section>
 
     @if (_errors.Count > 0)
@@ -287,12 +295,24 @@
             Tracker.PaintNewActivity(_model);
         }
 
+        if (IsNew)
+        {
+            // A new activity aims at 7 times a week (#271): its gold comes with its weekly objective.
+            _hasGoal = true;
+            _goal = new Goal { Period = GoalPeriod.Week, Metric = GoalMetric.Count, Target = DefaultWeeklyTarget };
+            _target = DefaultWeeklyTarget;
+            return;
+        }
+
         _hasGoal = _model?.Goal is not null;
 
         // Quantity objectives are usually about the total ("120 min per week"), others about frequency.
         _goal = _model?.Goal ?? new Goal { Metric = _model?.Kind == ActivityKind.Quantity ? GoalMetric.Sum : GoalMetric.Count };
         _target = _model?.Goal?.Target;
     }
+
+    /// <summary>A new activity's objective: 7 times a week (#271).</summary>
+    public const double DefaultWeeklyTarget = 7;
 
     /// <summary>The step of a new activity: 30 min.</summary>
     public const double DefaultStep = 30;

@@ -23,11 +23,14 @@ public class ActivityEditorTests : WebTestBase
         Assert.Empty(cut.FindAll("small")); // no examples nor "(optional)"
         Assert.DoesNotContain("Roadmap", cut.Markup);
         Assert.DoesNotContain("Description", cut.Markup); // #159
-        Assert.False(cut.Find("[data-testid=activity-has-goal]").HasAttribute("checked")); // no objective to start
-        cut.Find("[data-testid=activity-has-goal]").Change(true);
+        Assert.True(cut.Find("[data-testid=activity-has-goal]").HasAttribute("checked")); // 7 times a week to start (#271)
+        Assert.Equal("7", cut.Find("[data-testid=goal-target]").GetAttribute("value"));
+        Assert.Equal(nameof(GoalPeriod.Week), cut.Find("[data-testid=goal-period]").GetAttribute("value"));
+        Assert.Contains($"{ActivityTracker.Core.Gamification.Rewards.WeeklyObjectiveGold} gold a week", cut.Find("[data-testid=goal-reward]").TextContent);
+        Assert.True(cut.Find("[data-testid=goal-add]").HasAttribute("disabled")); // more objectives: coming soon
         Assert.Empty(cut.FindAll("[data-testid=goal-direction]"));
-        Assert.Equal("", cut.Find("[data-testid=goal-target]").GetAttribute("value") ?? "");
 
+        cut.Find("[data-testid=goal-target]").Change("");
         cut.Find("[data-testid=activity-name]").Input("Piano");
         cut.Find("[data-testid=activity-form]").Submit();
         Assert.Contains("Target must be greater than 0.", cut.Find("[data-testid=activity-errors]").TextContent);
@@ -47,6 +50,7 @@ public class ActivityEditorTests : WebTestBase
         cut.FindAll(".day-toggle").First(b => b.TextContent == "Tu").Click();
         cut.Find("[data-testid=activity-deadline]").Change("2026-12-31");
         cut.Find("[data-testid=activity-has-goal]").Change(true);
+        cut.Find("[data-testid=goal-metric]").Change(nameof(GoalMetric.Sum));
         cut.Find("[data-testid=goal-target]").Change("120");
         cut.Find("[data-testid=activity-form]").Submit();
 
