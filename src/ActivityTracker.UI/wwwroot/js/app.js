@@ -419,6 +419,7 @@ window.tracker.watchSync = (dotnet) => {
             coin.append(sprite, document.createTextNode(`+${gold}`));
             pop.append(coin);
         }
+        x = Math.min(Math.max(x, 48), window.innerWidth - 48); // all of it on the screen
         pop.style.left = `${Math.round(x)}px`;
         pop.style.top = `${Math.round(y)}px`;
         document.body.append(pop);
