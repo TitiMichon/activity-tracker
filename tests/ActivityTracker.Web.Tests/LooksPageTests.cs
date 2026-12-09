@@ -112,7 +112,7 @@ public class LooksPageTests : WebTestBase
         GiveCredit();
         var cut = Render<LooksPage>();
 
-        Assert.Equal(["Colors", "Pastel", "Neon", "Classic", "Elements", "Themes"], cut.FindAll(".looks-family").Select(h => h.TextContent)); // folds (#252)
+        Assert.Equal(["Colors", "Pastel", "Neon", "Classic", "Elements", "Themes", "Props"], cut.FindAll(".looks-family").Select(h => h.TextContent)); // folds (#252), props last (#262)
         Buy(cut, "theme-test-night");
 
         Assert.Equal(("test-night", "starry-night"), (Tracker.ThemeId, Tracker.Look?.Id));
