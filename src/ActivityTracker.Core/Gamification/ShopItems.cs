@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Services;
 
 namespace ActivityTracker.Core.Gamification;
 
@@ -18,8 +19,27 @@ public static class ShopItems
     /// </summary>
     public const int PropPrice = 10;
 
+    // Before Props, which uses it.
+    private static readonly IReadOnlyList<ThemeSprite> Grass =
+    [
+        Tuft(6, 1.5, 0), Tuft(14, 1.9, .6, flip: true), Tuft(22, 1.3, 1.1), Tuft(33, 1.7, .3, flip: true), Tuft(44, 1.4, .9),
+        Tuft(52, 2, .2, flip: true), Tuft(63, 1.6, 1.3), Tuft(71, 1.4, .5, flip: true), Tuft(80, 1.8, .8), Tuft(88, 1.5, .1, flip: true),
+        Tuft(95, 1.7, 1),
+    ];
+
+    private static ThemeSprite Tuft(double left, double every, double delay, bool flip = false) =>
+        new(new("grass-1.png", 10, 9), new("grass-2.png", 10, 9), left, every, delay, flip);
+
     /// <summary>The props for sale (#262), each drawn from the front and from the side.</summary>
-    public static IReadOnlyList<Prop> Props { get; } = [new("tino", "Tino"), new("khadgar", "Khadgar")];
+    public static IReadOnlyList<Prop> Props { get; } =
+    [
+        new("tino", "Tino"),
+        new("khadgar", "Khadgar"),
+        // Scenery (#274): Titi's grass, here and there on the tab bar, and the Mushroom theme's forest.
+        new("grass", "Grass", "img/props/grass", "grass-1.png", Grass),
+        new("mushrooms", "Mushrooms", "themes/mushroom", "trio-1.png", ThemeCatalog.MushroomForest),
+    ];
+
 
     public static Prop? FindProp(string? id) => Props.FirstOrDefault(p => p.Id == id);
 
@@ -58,5 +78,16 @@ public static class ShopItems
     public static int Spent(ShopData? shop) => shop?.Bought.Sum(p => p.Price) ?? 0;
 }
 
-/// <summary>A prop of the shop (#262): its images are <c>img/props/{Id}-front.png</c> and <c>-side.png</c>.</summary>
-public sealed record Prop(string Id, string Name);
+/// <summary>
+/// A prop of the shop (#262). A character (a cat) sits on the app, its images <c>{Id}-front.png</c> and <c>-side.png</c>
+/// in <paramref name="Folder"/>; scenery (#274) stands on the tab bar: its <paramref name="Bar"/> sprites, like a theme's.
+/// </summary>
+/// <param name="Folder">Where its images are, in the app's files.</param>
+/// <param name="Picture">Its picture in the shop; the front image for a character.</param>
+public sealed record Prop(string Id, string Name, string Folder = "img/props", string? Picture = null, IReadOnlyList<ThemeSprite>? Bar = null)
+{
+    /// <summary>Scenery on the tab bar, not a character.</summary>
+    public bool IsScenery => Bar is { Count: > 0 };
+
+    public string PictureFile => Picture ?? $"{Id}-front.png";
+}

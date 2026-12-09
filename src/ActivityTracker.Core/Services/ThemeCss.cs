@@ -45,8 +45,11 @@ public static class ThemeCss
     /// <summary>
     /// The inline style of a sprite on the tab bar (#216): its place, size and rhythm (theme-sprite in app.css).
     /// </summary>
-    public static string StandingSprite(Theme theme, ThemeSprite sprite) => FormattableString.Invariant(
-        $"left:{sprite.Left:0.##}%;width:{sprite.Image.Width * theme.Scale}px;height:{sprite.Image.Height * theme.Scale}px;--every:{sprite.Every:0.##}s;--delay:{(sprite.Delay == 0 ? 0 : -sprite.Delay):0.##}s{(sprite.Flip ? ";--flip:-1" : "")}");
+    public static string StandingSprite(Theme theme, ThemeSprite sprite) => StandingSprite(sprite, theme.Scale);
+
+    /// <summary>The same for a sprite drawn <paramref name="scale"/> times bigger: a prop's (#274).</summary>
+    public static string StandingSprite(ThemeSprite sprite, int scale) => FormattableString.Invariant(
+        $"left:{sprite.Left:0.##}%;width:{sprite.Image.Width * scale}px;height:{sprite.Image.Height * scale}px;--every:{sprite.Every:0.##}s;--delay:{(sprite.Delay == 0 ? 0 : -sprite.Delay):0.##}s{(sprite.Flip ? ";--flip:-1" : "")}");
 
     /// <summary>One of the two images of a shooting star or a sprite, filling it.</summary>
     public static string Sprite(Theme theme, ThemeImage image) => $"background-image:{Url(theme, image)}";

@@ -8,6 +8,14 @@ namespace ActivityTracker.Core.Services;
 /// </summary>
 public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
 {
+    /// <summary>The Mushroom theme's forest on the tab bar (#216), also sold as a prop (#274). Before <see cref="Default"/>, which uses it.</summary>
+    public static IReadOnlyList<ThemeSprite> MushroomForest { get; } =
+    [
+        Red(3, 1.4, 0), Pair(9, 1.8, .4, flip: true), Trio(18, 1.6, 1.1), Brown(25, 1.3, .7), Red(30, 1.9, .2, flip: true),
+        Pair(38, 1.5, .9), Trio(49, 1.7, .3, flip: true), Red(56, 1.4, 1.2), Brown(61, 2, .5, flip: true),
+        Pair(67, 1.6, 0), Trio(77, 1.9, .8), Red(85, 1.5, .4, flip: true), Pair(91, 1.3, 1), Brown(97, 1.8, .6),
+    ];
+
     public static ThemeCatalog Default { get; } = new(
     [
         // Titi's three star tiles (art/themes/starry-night), mixed, turned and flipped into one sky; two layers of
@@ -30,12 +38,7 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
         // a small forest of them and of their clusters on the tab bar, and a cluster on the top corners of every card
         // (#218), each switching between its two images at its own pace.
         new("mushroom", "Mushroom", "woodland", [new(new("wood.png", 256, 64), Repeat: ThemeRepeat.Both)],
-            Sprites:
-            [
-                Red(3, 1.4, 0), Pair(9, 1.8, .4, flip: true), Trio(18, 1.6, 1.1), Brown(25, 1.3, .7), Red(30, 1.9, .2, flip: true),
-                Pair(38, 1.5, .9), Trio(49, 1.7, .3, flip: true), Red(56, 1.4, 1.2), Brown(61, 2, .5, flip: true),
-                Pair(67, 1.6, 0), Trio(77, 1.9, .8), Red(85, 1.5, .4, flip: true), Pair(91, 1.3, 1), Brown(97, 1.8, .6),
-            ],
+            Sprites: MushroomForest,
             CardSprites:
             [
                 new(new("pair-1.png", 17, 9), new("pair-2.png", 17, 9), Right: false, Inset: 7, Every: 1.7),
@@ -44,6 +47,7 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
     ]);
 
     public IReadOnlyList<Theme> All { get; } = themes;
+
 
     private static ThemeSprite Red(double left, double every, double delay, bool flip = false) =>
         new(new("red-1.png", 11, 9), new("red-2.png", 11, 9), left, every, delay, flip);

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Two new props: Grass and Mushrooms (the Mushroom theme's forest), standing here and there on the tab bar and moving in the wind (#274).
+
 ## [2.11.0] - 2026-12-09
 
 ### Changed

@@ -1404,3 +1404,8 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .goal-reward { display: flex; align-items: center; gap: 5px; margin: .6rem 0 0; font-size: .88rem; font-weight: 600; }
 .goal-more { margin-top: .6rem; align-self: flex-start; opacity: .55; cursor: not-allowed; }
 .goal-soon { margin-left: .4rem; padding: 1px 6px; border-radius: 999px; background: var(--surface-2); font-size: .7rem; font-weight: 700; color: var(--muted); }
+
+/* Scenery props (#274): grass and mushrooms standing on the tab bar, like a theme's sprites, under the app. */
+.prop-scenery { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.look-prop.scenery img { width: auto; height: 36px; }
+.shop-offer-preview .look-prop.scenery img { width: auto; height: 72px; }
