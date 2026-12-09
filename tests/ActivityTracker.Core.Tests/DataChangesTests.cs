@@ -71,4 +71,12 @@ public class DataChangesTests
             }
         }));
     }
+
+    [Fact]
+    public void The_shop_items_seen_are_no_change()
+    {
+        Assert.True(DataChanges.OnlyNotes(_before, After(d => d.Shop = new ShopData { Seen = ["look:ocean"] })));
+        Assert.False(DataChanges.OnlyNotes(_before, After(d => d.Shop = new ShopData { Seen = ["look:ocean"], Bonus = 1000 })));
+        Assert.False(DataChanges.OnlyNotes(_before, After(d => d.Activities.Clear())));
+    }
 }
