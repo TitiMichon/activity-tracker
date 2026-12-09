@@ -139,7 +139,7 @@
 
     /// <summary>Activities planned that day and not done yet (trackers are never "planned").</summary>
     private List<Activity> Planned =>
-        Tracker.DueOn(Date).Where(a => a is { IsTracker: false, HideFromCalendar: false } && !DayProgress.Of(a, Entries, Date).IsDone).ToList();
+        Tracker.DueOn(Date).Where(a => a is { IsTracker: false, HideFromCalendar: false } && DayProgress.StillPlanned(a, Entries, Date)).ToList();
 
     private List<Activity> Addable => Tracker.QuickAddActivities().Where(a => !a.IsTracker).ToList();
 

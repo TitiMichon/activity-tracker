@@ -63,6 +63,12 @@ public static class ThemeCss
     /// The rules for the cards and buttons, and the sprites on the cards. Cards the theme doesn't draw let a little of
     /// it through (#227).
     /// </summary>
+    /// <summary>
+    /// The cards that hold their pseudo-elements: not the windows, which are cards too but stay fixed over the page
+    /// (#241: the day panel opened at the end of the page).
+    /// </summary>
+    private const string Placed = ".app .card:not(.modal,.day-panel,.shop-offer)";
+
     public static string Boxes(Theme theme)
     {
         var css = new StringBuilder();
@@ -70,7 +76,7 @@ public static class ThemeCss
         if (theme.Card is null && (theme.CardSprites ?? []).Count == 0)
         {
             // The blur on a layer under the card, not on the card: a filter there would trap the windows it opens.
-            css.Append(".app .card{position:relative;background:transparent}")
+            css.Append($"{Placed}{{position:relative}}.app .card{{background:transparent}}")
                 .Append($".app .card::before{{content:\"\";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;pointer-events:none;background:{see};")
                 .Append($"-webkit-backdrop-filter:blur({CardBlur}px);backdrop-filter:blur({CardBlur}px)}}");
         }
@@ -82,7 +88,7 @@ public static class ThemeCss
         var sprites = theme.CardSprites ?? [];
         if (sprites.Count > 0)
         {
-            css.Append(".app .card{position:relative}");
+            css.Append($"{Placed}{{position:relative}}");
         }
 
         for (var i = 0; i < Math.Min(2, sprites.Count); i++)

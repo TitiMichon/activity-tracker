@@ -108,4 +108,17 @@ public class StepsViewTests : WebTestBase
 
         Assert.Empty(Render<ActivityEditorPage>(p => p.Add(e => e.Id, music.Id)).FindAll("[data-testid=goal-stretch]"));
     }
+
+    [Fact]
+    public void Steps_under_the_objective_show_once_in_the_day_panel()
+    {
+        // #241: the day's steps, and again "Planned" while under the objective.
+        var steps = Steps();
+        Sync(Tracker.AddStepsAsync(steps.Id, 3000));
+
+        var cut = Render<DayPanel>(p => p.Add(d => d.Date, Today));
+
+        Assert.Single(cut.FindAll("[data-testid=day-panel-activity]"));
+        Assert.Empty(cut.FindAll("[data-testid=day-panel-planned]"));
+    }
 }
