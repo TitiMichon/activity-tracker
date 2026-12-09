@@ -24,6 +24,7 @@ public class LooksJourneyTests(AppFixture app)
         await page.GetByRole(AriaRole.Link, new() { Name = "Today", Exact = true }).ClickAsync();
 
         await page.GetByTestId("looks-link").ClickAsync();
+        await page.Locator(".looks-family", new() { HasText = "Neon" }).ClickAsync(); // its fold (#252)
         await page.GetByTestId("look-neon-green").ClickAsync();
         await page.GetByTestId("shop-buy").ClickAsync();
 
