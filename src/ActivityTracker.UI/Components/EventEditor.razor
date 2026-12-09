@@ -40,19 +40,8 @@
             <option value="@EventRepeat.EveryWeek">Every week</option>
             <option value="@EventRepeat.EveryMonth">Every month</option>
             <option value="@EventRepeat.EveryYear">Every year</option>
-            <option value="@EventRepeat.EveryDays">Every…</option>
         </select>
     </label>
-    @if (_ev.Repeat == EventRepeat.EveryDays)
-    {
-        <div class="event-days" role="group" aria-label="Days" data-testid="event-days">
-            @foreach (var day in Week)
-            {
-                <button type="button" class="chip @(_ev.Days.Contains(day) ? "active" : "")" aria-pressed="@(_ev.Days.Contains(day) ? "true" : "false")"
-                        aria-label="@day" @onclick="() => ToggleDay(day)">@day.ToString()[..3]</button>
-            }
-        </div>
-    }
 
     <div class="field">
         <span>Color</span>
@@ -122,6 +111,7 @@
     protected override void OnParametersSet()
     {
         _ev = Event is { } ev ? TrackerJson.Clone(ev) : new CalendarEvent { Date = Date };
+        _ev.Repeat = _ev.Repeat == EventRepeat.EveryDays ? EventRepeat.EveryWeek : _ev.Repeat; // no longer offered (#259)
         _error = null;
     }
 
@@ -142,26 +132,8 @@
     private static void SetWhen(EventTodo todo, ChangeEventArgs e) =>
         todo.DaysBefore = int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) ? days : 0;
 
-    /// <summary>The week from Monday, for "Every…" (#256).</summary>
-    public static readonly DayOfWeek[] Week =
-        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
-
-    private void SetRepeat(ChangeEventArgs e)
-    {
+    private void SetRepeat(ChangeEventArgs e) =>
         _ev.Repeat = Enum.TryParse<EventRepeat>(e.Value?.ToString(), out var repeat) ? repeat : EventRepeat.Never;
-        if (_ev.Repeat == EventRepeat.EveryDays && _ev.Days.Count == 0)
-        {
-            _ev.Days.Add(_ev.Date.DayOfWeek); // its own day to start with
-        }
-    }
-
-    private void ToggleDay(DayOfWeek day)
-    {
-        if (!_ev.Days.Remove(day))
-        {
-            _ev.Days.Add(day);
-        }
-    }
 
     private void AddTodo()
     {

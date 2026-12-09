@@ -8,7 +8,8 @@ public enum EventRepeat
     EveryMonth,
     EveryYear,
 
-    /// <summary>Each week on the chosen <see cref="CalendarEvent.Days"/> (#256), e.g. every Wednesday.</summary>
+    /// <summary>Offered briefly in v2.6.0 (#256), then removed (#259): activities already come back on chosen days.
+    /// Kept so the events saved with it still load; they come back every week.</summary>
     EveryDays,
 }
 
@@ -42,9 +43,6 @@ public sealed class CalendarEvent
     public string? Note { get; set; }
 
     public EventRepeat Repeat { get; set; }
-
-    /// <summary>The days of the week for <see cref="EventRepeat.EveryDays"/>; empty otherwise.</summary>
-    public List<DayOfWeek> Days { get; set; } = [];
 
     /// <summary>What to do for it, each with its day.</summary>
     public List<EventTodo> Todos { get; set; } = [];

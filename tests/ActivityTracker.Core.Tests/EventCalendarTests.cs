@@ -1,5 +1,6 @@
 using ActivityTracker.Core.Gamification;
 using ActivityTracker.Core.Models;
+using ActivityTracker.Core.Persistence;
 using ActivityTracker.Core.Services;
 using static ActivityTracker.Core.Tests.TestData;
 
@@ -32,12 +33,12 @@ public class EventCalendarTests
     }
 
     [Fact]
-    public void An_event_every_chosen_day_comes_on_those_days_of_the_week_from_its_date()
+    public void An_event_saved_with_the_removed_every_days_comes_back_every_week()
     {
-        var sessions = new CalendarEvent { Date = Monday.AddDays(2), Repeat = EventRepeat.EveryDays, Days = [DayOfWeek.Monday, DayOfWeek.Wednesday] };
+        var old = TrackerJson.Deserialize("""{"events":[{"title":"Drawing","date":"2026-11-16","repeat":"EveryDays","days":["Monday","Wednesday"]}]}""");
 
-        Assert.Equal([Monday.AddDays(2), Monday.AddDays(7), Monday.AddDays(9)], EventCalendar.Occurrences(sessions, Monday, Monday.AddDays(10)));
-        Assert.True(EventCalendar.OccursOn(new CalendarEvent { Date = Monday, Repeat = EventRepeat.EveryDays }, Monday.AddDays(7))); // no day: its own
+        var ev = Assert.Single(old.Events);
+        Assert.Equal([Monday, Monday.AddDays(7)], EventCalendar.Occurrences(ev, Monday, Monday.AddDays(10)));
     }
 
     [Fact]
