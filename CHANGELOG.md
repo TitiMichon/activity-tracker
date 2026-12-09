@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-09
+
 ### Changed
 
 - The Today trackers are pixel buttons: corners cut by a pixel, a darker pixel shadow under them, pressed down on tap (#260).
