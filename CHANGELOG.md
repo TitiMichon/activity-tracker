@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The Calendar tab's digits no longer touch the band at the top of its page (#250).
+
 ### Changed
 
 - An activity's gold comes with its first log of the day, a tap on + is enough; its XP still with a planned day done (#249).
