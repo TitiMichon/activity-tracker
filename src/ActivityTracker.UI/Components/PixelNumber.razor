@@ -34,8 +34,11 @@
     /// <summary>The width of <paramref name="digits"/> in pixels.</summary>
     public static int Width(string digits) => digits.Length * (GlyphWidth + Gap) - Gap;
 
-    /// <summary><paramref name="digits"/> as 1×1 squares, one per pixel of the drawings.</summary>
-    public static string Path(string digits)
+    /// <summary>
+    /// <paramref name="digits"/> as squares of <paramref name="scale"/>, one per pixel of the drawings, from
+    /// (<paramref name="left"/>, <paramref name="top"/>).
+    /// </summary>
+    public static string Path(string digits, int scale = 1, int left = 0, int top = 0)
     {
         var path = new System.Text.StringBuilder();
         for (var i = 0; i < digits.Length; i++)
@@ -52,7 +55,8 @@
                 {
                     if (rows[y][x] == '1')
                     {
-                        path.Append(System.Globalization.CultureInfo.InvariantCulture, $"M{i * (GlyphWidth + Gap) + x} {y}h1v1h-1z");
+                        path.Append(System.Globalization.CultureInfo.InvariantCulture,
+                            $"M{left + scale * (i * (GlyphWidth + Gap) + x)} {top + scale * y}h{scale}v{scale}h-{scale}z");
                     }
                 }
             }
