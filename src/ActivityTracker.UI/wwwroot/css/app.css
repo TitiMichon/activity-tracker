@@ -1399,3 +1399,8 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 }
 .mini-nav i { width: 30px; height: 30px; border-radius: 8px; background: var(--muted); opacity: .45; }
 .mini-nav i.on { background: var(--accent); opacity: 1; }
+
+/* An activity's objective (#271): what the week's one gives, and more objectives to come. */
+.goal-reward { display: flex; align-items: center; gap: 5px; margin: .6rem 0 0; font-size: .88rem; font-weight: 600; }
+.goal-more { margin-top: .6rem; align-self: flex-start; opacity: .55; cursor: not-allowed; }
+.goal-soon { margin-left: .4rem; padding: 1px 6px; border-radius: 999px; background: var(--surface-2); font-size: .7rem; font-weight: 700; color: var(--muted); }
