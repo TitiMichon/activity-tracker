@@ -44,6 +44,22 @@
             <style data-testid="theme-boxes">@boxes</style>
         }
     }
+    @if (Tracker.IsLoaded && Tracker.ShownProps.Where(p => p.IsScenery).ToList() is { Count: > 0 } scenery)
+    {
+        @* Scenery props on the tab bar (#274), like a theme's sprites, under the app. *@
+        <div class="prop-scenery" aria-hidden="true" data-testid="prop-scenery">
+            @foreach (var prop in scenery)
+            {
+                @foreach (var sprite in prop.Bar!)
+                {
+                    <div class="theme-sprite" style="@ThemeCss.StandingSprite(sprite, 2)" data-prop="@prop.Id">
+                        <span style="@ActivityTracker.UI.Pages.LooksPage.PropSprite(prop, sprite.Image)"></span>
+                        <span style="@ActivityTracker.UI.Pages.LooksPage.PropSprite(prop, sprite.Twin)"></span>
+                    </div>
+                }
+            }
+        </div>
+    }
     <nav class="nav" aria-label="Main">
         <NavLink class="nav-link" href="" Match="NavLinkMatch.All"><img class="nav-icon nav-art" src="_content/ActivityTracker.UI/img/tab-today.png" alt="" data-testid="tab-today-icon" /><span>Today</span></NavLink>
         <NavLink class="nav-link" href="calendar"><CalendarTabIcon Day="Tracker.Today.Day" /><span>Calendar</span></NavLink>
@@ -148,7 +164,7 @@
     /// <summary>Lets the props shown live on the app (#262), when they changed.</summary>
     private async Task ShowPropsAsync()
     {
-        var props = Tracker.ShownProps;
+        var props = Tracker.ShownProps.Where(p => !p.IsScenery).ToList(); // scenery is drawn here (#274)
         var key = string.Join(",", props.Select(p => p.Id));
         if (key == _shownProps)
         {

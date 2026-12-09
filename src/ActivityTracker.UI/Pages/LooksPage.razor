@@ -300,11 +300,17 @@
 
     private static RenderFragment PropPreview(Prop prop) => __builder =>
     {
-        <span class="look-preview look-prop"><img src="@PropImage(prop, "front")" alt="" /></span>
+        <span class="look-preview look-prop @(prop.IsScenery ? "scenery" : "")"><img src="@PropPicture(prop)" alt="" /></span>
     };
 
     /// <summary>A prop's image: "front" or "side".</summary>
-    public static string PropImage(Prop prop, string view) => $"_content/ActivityTracker.UI/img/props/{prop.Id}-{view}.png";
+    public static string PropImage(Prop prop, string view) => $"_content/ActivityTracker.UI/{prop.Folder}/{prop.Id}-{view}.png";
+
+    /// <summary>A prop's picture in the shop (#274).</summary>
+    public static string PropPicture(Prop prop) => $"_content/ActivityTracker.UI/{prop.Folder}/{prop.PictureFile}";
+
+    /// <summary>One of a scenery prop's images on the tab bar (#274).</summary>
+    public static string PropSprite(Prop prop, ThemeImage image) => $"background-image:url('_content/ActivityTracker.UI/{prop.Folder}/{image.File}')";
 
     /// <summary>The price of what isn't owned yet.</summary>
     private static RenderFragment Price(bool owned, int price) => __builder =>
