@@ -96,6 +96,11 @@
                 <span class="progress" role="progressbar" aria-label="@($"{a.Name} objective")" aria-valuemin="0" aria-valuemax="100"
                       aria-valuenow="@percent"><span class="progress-fill" style="width:@(percent)%"></span></span>
                 <span class="activity-goal-numbers">@Numbers(a, progress)@(progress != first ? " ✓" : "")</span>
+                @if (Tracker.ObjectiveCoin(a) == ActivityTracker.Core.Gamification.CoinState.Possible)
+                {
+                    @* The objective can still give gold this week (#235). *@
+                    <Coin Label="@($"{a.Name}: gold for the week's objective")" />
+                }
             </span>
         }
     };

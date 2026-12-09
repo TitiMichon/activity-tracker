@@ -279,6 +279,7 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
     {
         await store.SaveAsync(TrackerJson.Serialize(_data));
         _progress = null;
+        TellRewards();
         Changed?.Invoke();
     }
 }

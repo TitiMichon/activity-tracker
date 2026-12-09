@@ -1209,3 +1209,45 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .pull-refresh.ready { color: var(--accent); }
 .pull-refresh.spinning { opacity: 1; color: var(--accent); transform: translate(-50%, 22px); animation: pull-spin .8s linear infinite; }
 @keyframes pull-spin { to { transform: translate(-50%, 22px) rotate(360deg); } }
+
+/* ---- Titi's pixel coin (#235): 9×9 pixels, each one 2 screen pixels; a strip of its three faces ---- */
+.coin {
+    display: inline-block; flex-shrink: 0; width: 18px; height: 18px; vertical-align: middle;
+    background: url("../img/coin.png") 0 0 / 54px 18px no-repeat; image-rendering: pixelated;
+}
+.coin.empty { background-image: url("../img/coin-empty.png"); background-size: 18px 18px; opacity: .7; }
+/* Front a while, a quarter turn, the edge, a quarter turn, front again. */
+.coin.spin { animation: coin-spin .9s step-end infinite; }
+@keyframes coin-spin {
+    0% { background-position: 0 0; }
+    40% { background-position: -18px 0; }
+    52% { background-position: -36px 0; }
+    64% { background-position: -18px 0; }
+    76% { background-position: 0 0; }
+}
+
+/* "+N XP" and the coin float up from what was tapped (#235). */
+.reward-pop {
+    position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -100%);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-weight: 800; font-size: .85rem; white-space: nowrap;
+    animation: reward-rise 1.3s ease-out forwards;
+}
+.reward-xp { color: var(--accent); text-shadow: 0 0 3px var(--surface), 0 0 6px var(--surface); }
+.reward-gold { display: flex; align-items: center; gap: 3px; color: #b07a10; text-shadow: 0 0 3px var(--surface), 0 0 6px var(--surface); }
+@keyframes reward-rise {
+    0% { opacity: 0; transform: translate(-50%, -80%); }
+    15% { opacity: 1; transform: translate(-50%, -110%); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -260%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .coin.spin { animation: none; }
+    .reward-pop { animation-duration: 1.6s; animation-name: reward-fade; }
+}
+@keyframes reward-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* The 7th day's coin of a tracker's week, the coin of an activity still to earn (#235). */
+.tw-grid.with-coins .tw-row { grid-template-columns: minmax(3.5rem, 1fr) repeat(7, minmax(0, 1.75rem)) 18px; }
+.tw-coin { display: flex; justify-content: center; }
+.day-activity .coin, .activity-goal .coin { margin-left: auto; }

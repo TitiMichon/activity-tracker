@@ -1,21 +1,68 @@
 using ActivityTracker.Core.Gamification;
+using ActivityTracker.Core.Models;
 
 namespace ActivityTracker.Core.Services;
 
 public sealed partial class TrackerService
 {
-    private (DateOnly Today, PlayerProgress Progress)? _progress;
+    private (DateOnly Today, IReadOnlyList<Reward> Rewards, PlayerProgress Progress)? _progress;
+
+    /// <summary>The progress last shown, to tell what a change earned (#235).</summary>
+    private PlayerProgress? _known;
+
+    /// <summary>
+    /// A change earned XP or gold (#235): how much of each. Not raised when something is undone, nor for the first
+    /// change after the start.
+    /// </summary>
+    public event Action<int, int>? Rewarded;
 
     /// <summary>The level, XP and gold (#209), worked out from the history again after each change.</summary>
-    public PlayerProgress Progress()
+    public PlayerProgress Progress() => Game().Progress;
+
+    /// <summary>A tracker's 7 days in a row in the week starting on <paramref name="weekStart"/> (#235).</summary>
+    public CoinState TrackerWeekCoin(Activity tracker, DateOnly weekStart) => Coins.TrackerWeek(_data, tracker.Id, weekStart, Today);
+
+    /// <summary>The gold an activity planned today can still give (#235).</summary>
+    public CoinState ActivityCoin(Activity activity) => Coins.ActivityToday(_data, activity, Game().Rewards, Today);
+
+    /// <summary>The gold an activity's weekly objective can still give this week (#235).</summary>
+    public CoinState ObjectiveCoin(Activity activity) => Coins.Objective(_data, activity, Game().Rewards, Today);
+
+    private (DateOnly Today, IReadOnlyList<Reward> Rewards, PlayerProgress Progress) Game()
     {
         var today = Today;
         if (_progress is not { } cached || cached.Today != today)
         {
-            cached = (today, Rewards.Progress(_data, today));
+            var rewards = Rewards.Compute(_data, today);
+            cached = (today, rewards, Rewards.Progress(rewards));
             _progress = cached;
+            _known ??= cached.Progress;
         }
 
-        return cached.Progress;
+        return cached;
+    }
+
+    /// <summary>After a change: tells what it earned, if anyone listens.</summary>
+    private void TellRewards()
+    {
+        if (Rewarded is null)
+        {
+            return;
+        }
+
+        var before = _known;
+        var after = Game().Progress;
+        _known = after;
+        if (before is null)
+        {
+            return;
+        }
+
+        var xp = Math.Max(0, after.TotalXp - before.TotalXp);
+        var gold = Math.Max(0, after.GoldEarned - before.GoldEarned);
+        if (xp > 0 || gold > 0)
+        {
+            Rewarded(xp, gold);
+        }
     }
 }

@@ -386,3 +386,43 @@ window.tracker.watchSync = (dotnet) => {
     });
     hide();
 };
+
+// ---- Rewards you can see (#235): "+N XP" and a spinning coin float up from what was just tapped ----
+(() => {
+    let last = null;
+    document.addEventListener("pointerdown", (e) => { last = { target: e.target, x: e.clientX, y: e.clientY, at: Date.now() }; }, true);
+
+    window.tracker.popReward = (xp, gold) => {
+        // Only right after a tap: a change from the sync or a timer has nothing to float from.
+        if (!last || Date.now() - last.at > 4000) { return; }
+        const anchor = last.target instanceof Element ? last.target.closest("button, label, input, a, li") : null;
+        let x = last.x, y = last.y;
+        if (anchor && anchor.isConnected) {
+            const r = anchor.getBoundingClientRect();
+            if (r.width > 0 && r.width < 120) { x = r.left + r.width / 2; }
+            y = r.top;
+        }
+        const pop = document.createElement("div");
+        pop.className = "reward-pop";
+        pop.setAttribute("aria-hidden", "true");
+        if (xp > 0) {
+            const text = document.createElement("span");
+            text.className = "reward-xp";
+            text.textContent = `+${xp} XP`;
+            pop.append(text);
+        }
+        if (gold > 0) {
+            const coin = document.createElement("span");
+            coin.className = "reward-gold";
+            const sprite = document.createElement("span");
+            sprite.className = "coin spin";
+            coin.append(sprite, document.createTextNode(`+${gold}`));
+            pop.append(coin);
+        }
+        pop.style.left = `${Math.round(x)}px`;
+        pop.style.top = `${Math.round(y)}px`;
+        document.body.append(pop);
+        pop.addEventListener("animationend", (e) => { if (e.target === pop) { pop.remove(); } });
+        setTimeout(() => pop.remove(), 3000);
+    };
+})();

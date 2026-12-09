@@ -39,6 +39,15 @@
 
     private bool IsDone(Activity a) => Tracker.ProgressOn(a, Tracker.Today).IsDone;
 
+    /// <summary>A coin while the activity can still give gold today (#235).</summary>
+    private RenderFragment GoldHint(Activity a) => __builder =>
+    {
+        if (Tracker.ActivityCoin(a) == ActivityTracker.Core.Gamification.CoinState.Possible)
+        {
+            <Coin Label="@($"{a.Name}: gold to earn today")" />
+        }
+    };
+
     private RenderFragment ActivityRow(Activity a) =>
         a.IsSteps ? StepsRow(a) : a.Kind == ActivityKind.Quantity ? QuantityRow(a) : OtherRow(a);
 
@@ -56,6 +65,7 @@
             <div class="todo-row">
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>
+                @GoldHint(a)
                 @if (progress is not null)
                 {
                     var percent = Math.Round(progress.Ratio * 100);
@@ -101,6 +111,7 @@
             <div class="todo-row">
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>
+                @GoldHint(a)
                 @if (progress.Required > 1)
                 {
                     <span class="todo-tag" data-testid="activity-detail">@progress.Text</span>
@@ -159,6 +170,7 @@
                 </button>
                 <ActivityBadge Icon="@a.Icon" Color="@a.Color" Size="sm" />
                 <span class="day-activity-name">@a.Name</span>
+                @GoldHint(a)
                 @if (detail is not null)
                 {
                     <span class="todo-tag" data-testid="activity-detail">@detail</span>
