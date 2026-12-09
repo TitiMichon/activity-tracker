@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-09
+
 ### Changed
 
 - Shop: the mushrooms are now two props, Red mushrooms and Brown mushrooms. If you bought Mushrooms, you keep the red ones (#276).
