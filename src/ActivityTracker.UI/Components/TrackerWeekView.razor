@@ -3,6 +3,7 @@
    share of its daily goal (a small check once reached) or limit (a small cross once reached), or full once logged.
    A tap on a square of an editable day (today, or back as far as the tracker's "Retroactive" days) opens the day's
    editor (#114). *@
+@using ActivityTracker.Core.Gamification
 @inherits TrackerComponentBase
 
 <WeekGrid TestId="tracker-week" Label="Trackers this week" Coins="true">
@@ -33,9 +34,11 @@
                     }
                 </span>
             }
-            @* After the 7th day: full while the 7 days in a row can still be done, empty once one is missed (#235). *@
+            @* After the 7th day: a coin while the 7 days in a row can still be done (#235); none once one is missed, as a grey
+               coin looked like one already earned (#269). *@
             <span class="tw-cell tw-coin" role="cell">
-                <Coin State="Tracker.TrackerWeekCoin(t, context[0])" Label="@($"{t.Name}: gold for 7 days in a row")" />
+                <Coin State="@(Tracker.TrackerWeekCoin(t, context[0]) is var coin && coin == CoinState.Lost ? CoinState.None : coin)"
+                      Label="@($"{t.Name}: gold for 7 days in a row")" />
             </span>
         </div>
     }
