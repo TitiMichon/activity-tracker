@@ -12,7 +12,7 @@
 
     <label class="field">
         <span>Name</span>
-        <input class="input" maxlength="@CalendarEvent.MaxTitleLength" placeholder="Drawing evening" @bind="_ev.Title" data-testid="event-title" />
+        <input class="input" maxlength="@CalendarEvent.MaxTitleLength" @bind="_ev.Title" data-testid="event-title" />
     </label>
 
     <div class="field-row">
@@ -24,6 +24,13 @@
             <span>Time</span>
             <TimeInput Value="_ev.Time" ValueChanged="@(t => _ev.Time = t)" aria-label="Time" data-testid="event-time" />
         </label>
+        @if (_ev.Time is not null)
+        {
+            <label class="field">
+                <span>End</span>
+                <TimeInput Value="_ev.EndTime" ValueChanged="@(t => _ev.EndTime = t)" aria-label="End" data-testid="event-end" />
+            </label>
+        }
     </div>
 
     <label class="field">
@@ -33,8 +40,19 @@
             <option value="@EventRepeat.EveryWeek">Every week</option>
             <option value="@EventRepeat.EveryMonth">Every month</option>
             <option value="@EventRepeat.EveryYear">Every year</option>
+            <option value="@EventRepeat.EveryDays">Every…</option>
         </select>
     </label>
+    @if (_ev.Repeat == EventRepeat.EveryDays)
+    {
+        <div class="event-days" role="group" aria-label="Days" data-testid="event-days">
+            @foreach (var day in Week)
+            {
+                <button type="button" class="chip @(_ev.Days.Contains(day) ? "active" : "")" aria-pressed="@(_ev.Days.Contains(day) ? "true" : "false")"
+                        aria-label="@day" @onclick="() => ToggleDay(day)">@day.ToString()[..3]</button>
+            }
+        </div>
+    }
 
     <div class="field">
         <span>Color</span>
@@ -60,7 +78,7 @@
             }
         </ul>
         <form class="event-todo-add" @onsubmit="AddTodo">
-            <input class="input" maxlength="@TaskItem.MaxTitleLength" placeholder="Take a sketchbook" aria-label="New to-do"
+            <input class="input" maxlength="@TaskItem.MaxTitleLength" aria-label="New to-do"
                    @bind="_newTodo" data-testid="event-todo-new" />
             <button type="submit" class="icon-btn" aria-label="Add the to-do" data-testid="event-todo-add"><NavIcon Name="plus" /></button>
         </form>
@@ -124,8 +142,26 @@
     private static void SetWhen(EventTodo todo, ChangeEventArgs e) =>
         todo.DaysBefore = int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) ? days : 0;
 
-    private void SetRepeat(ChangeEventArgs e) =>
+    /// <summary>The week from Monday, for "Every…" (#256).</summary>
+    public static readonly DayOfWeek[] Week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    private void SetRepeat(ChangeEventArgs e)
+    {
         _ev.Repeat = Enum.TryParse<EventRepeat>(e.Value?.ToString(), out var repeat) ? repeat : EventRepeat.Never;
+        if (_ev.Repeat == EventRepeat.EveryDays && _ev.Days.Count == 0)
+        {
+            _ev.Days.Add(_ev.Date.DayOfWeek); // its own day to start with
+        }
+    }
+
+    private void ToggleDay(DayOfWeek day)
+    {
+        if (!_ev.Days.Remove(day))
+        {
+            _ev.Days.Add(day);
+        }
+    }
 
     private void AddTodo()
     {

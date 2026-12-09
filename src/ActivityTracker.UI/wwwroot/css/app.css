@@ -465,6 +465,7 @@ textarea.input { resize: vertical; }
 }
 .swatch.selected { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
 .swatch.custom { background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); overflow: hidden; display: inline-block; }
+.swatch.custom.cw-swatch { width: 32px; height: 32px; border-radius: 999px; } /* the color wheel's own size came later in the file (#256) */
 
 .icon-picker { display: flex; flex-direction: column; gap: .5rem; }
 .icon-input { max-width: 90px; font-size: 1.3rem; text-align: center; }
@@ -1307,3 +1308,5 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .event-todo, .event-todo-add { display: flex; gap: .35rem; align-items: center; }
 .event-todo .input:first-child, .event-todo-add .input { flex: 1; min-width: 0; }
 .event-todo select.input { width: auto; flex-shrink: 0; }
+.event-days { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .75rem; } /* "Every…": the days of the week (#256) */
+.event-days .chip { padding: .3rem .55rem; font-size: .85rem; }
