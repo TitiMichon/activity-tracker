@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-09
+
 ### Changed
 
 - The Calendar tab's icon is 1 pixel wider, so its pixel digits have room around and between them (#244).
