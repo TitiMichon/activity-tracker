@@ -50,10 +50,10 @@ public class NavigationTests : WebTestBase
         var one = PixelNumber.Path("1").Split('M', StringSplitOptions.RemoveEmptyEntries).Length;
 
         Assert.Equal(PixelNumber.Path("12").Split('M', StringSplitOptions.RemoveEmptyEntries).Length, squares.Count);
-        Assert.All(squares, s => Assert.InRange(s[1], 12, 28));
+        Assert.All(squares, s => Assert.InRange(s[1], 13, 29)); // 1 pixel under the band too (#250)
         Assert.All(squares.Take(one), s => Assert.InRange(s[0], 2, 14));
         Assert.All(squares.Skip(one), s => Assert.InRange(s[0], 17, 29));
-        Assert.StartsWith("M8 12h2v2h-2z", CalendarTabIcon.DigitsPath(12));
+        Assert.StartsWith("M8 13h2v2h-2z", CalendarTabIcon.DigitsPath(12));
         Assert.NotEqual(CalendarTabIcon.DigitsPath(7), CalendarTabIcon.DigitsPath(70));
     }
 

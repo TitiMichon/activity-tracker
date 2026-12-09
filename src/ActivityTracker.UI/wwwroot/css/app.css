@@ -80,8 +80,8 @@ h1:focus { outline: none; }
 .nav-link.active { color: var(--accent); }
 /* A tab drawn in pixel art (#171): its own colors, a bit faded until it's the open tab */
 .nav-art { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; opacity: .6; filter: var(--nav-tint, none); }
-/* The calendar is 1 pixel wider than the other tabs (#244): the same pixel size. */
-svg.nav-art { width: calc(26px * 33 / 32); }
+/* The calendar is 1 pixel bigger than the other tabs (#244, #250): the same pixel size. */
+svg.nav-art { width: calc(26px * 33 / 32); height: calc(26px * 33 / 32); }
 .nav-link.active .nav-art, .nav-link:hover .nav-art { opacity: 1; }
 
 .content { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
