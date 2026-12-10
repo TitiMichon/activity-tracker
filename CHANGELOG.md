@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-10
+
 ### Changed
 
 - Steps have their own gold: 2 for 6,000 steps a day, 5 more for 10,000, instead of 5 for any day logged. Gold already earned stays (#288).
