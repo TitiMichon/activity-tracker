@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Routines in the Todo tab: the + offers a List or a Routine. A routine (e.g. 🪴 Plants) has elements (Begonia, Monstera), each with its cares (water every 14 days, fertilize on the 1st and 15th, repot every 6 months). A care that's due shows in Today until checked, with a yellow hourglass when it's late. ✓ on the routine's page marks it done, even early (#291).
+
 ## [2.15.0] - 2026-12-10
 
 ### Changed
