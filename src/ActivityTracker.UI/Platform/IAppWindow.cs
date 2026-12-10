@@ -31,6 +31,14 @@ public interface IAppWindow
 
     /// <summary>The move is over: the window stays there, the next times too.</summary>
     void MoveEnd();
+
+    /// <summary>The app opens when Windows starts (#324).</summary>
+    bool StartsWithWindows { get; }
+
+    Task SetStartsWithWindowsAsync(bool on);
+
+    /// <summary>Puts a shortcut to the app on the desktop (#324): false when Windows refused it.</summary>
+    Task<bool> AddDesktopShortcutAsync();
 }
 
 /// <summary>No window to change: the browser and the phone.</summary>
@@ -57,4 +65,10 @@ public sealed class NoAppWindow : IAppWindow
     public void MoveEnd()
     {
     }
+
+    public bool StartsWithWindows => false;
+
+    public Task SetStartsWithWindowsAsync(bool on) => Task.CompletedTask;
+
+    public Task<bool> AddDesktopShortcutAsync() => Task.FromResult(false);
 }
