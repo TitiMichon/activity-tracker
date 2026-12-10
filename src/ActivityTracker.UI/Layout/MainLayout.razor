@@ -75,9 +75,10 @@
         <NavLink class="nav-link" href="track"><img class="nav-icon nav-art" src="_content/ActivityTracker.UI/img/tab-track.png" alt="" data-testid="tab-track-icon" /><span>Track</span></NavLink>
         <NavLink class="nav-link" href="activities"><img class="nav-icon nav-art" src="_content/ActivityTracker.UI/img/tab-activities.png" alt="" data-testid="tab-activities-icon" /><span>Activities</span></NavLink>
     </nav>
-
-    <UpdateBanner />
     }
+
+    @* The Windows app's small window shows it too: it updates itself (#309). *@
+    <UpdateBanner />
 
     <main class="content">
         @if (_loadError is not null)

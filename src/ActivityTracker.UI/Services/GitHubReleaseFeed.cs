@@ -27,6 +27,10 @@ public sealed class GitHubReleaseFeed(HttpClient http) : IReleaseSource
     public static string ApkUrl(string tag) =>
         $"https://github.com/{GitHubReleases.Repository}/releases/download/{tag}/activity-tracker-{tag}.apk";
 
+    /// <summary>Where a version's Windows app is published (#309).</summary>
+    public static string WindowsZipUrl(string tag) =>
+        $"https://github.com/{GitHubReleases.Repository}/releases/download/{tag}/activity-tracker-{tag}-windows.zip";
+
     public async Task<IReadOnlyList<AppRelease>> GetReleasesAsync(CancellationToken cancellationToken = default)
     {
         using var response = await http.GetAsync($"{GitHubReleases.Repository}/releases.atom", cancellationToken);

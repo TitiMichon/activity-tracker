@@ -24,7 +24,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IDeviceDetails, WindowsDeviceDetails>();
         builder.Services.AddSingleton<INotificationPlatform, NoNotificationPlatform>();
         builder.Services.AddSingleton<IReminderScheduler, NoReminderScheduler>();
-        builder.Services.AddSingleton<IAppUpdater, NoAppUpdater>();
+        builder.Services.AddSingleton<IAppUpdater, WindowsAppUpdater>(); // updates itself (#309)
         builder.Services.AddSingleton<IAppIconSwitcher, NoAppIconSwitcher>();
         builder.Services.AddSingleton<ISplashLook, NoSplashLook>();
         builder.Services.AddSingleton<IBackupFolder, WindowsBackupFolder>();
