@@ -212,6 +212,24 @@ public class DiagnosticsTests : WebTestBase
     }
 
     [Fact]
+    public void When_sending_fails_the_log_can_be_copied_as_text()
+    {
+        Services.AddSingleton<IFileExporter>(new FailingExporter());
+        var copy = JSInterop.Setup<bool>("tracker.copyText", _ => true).SetResult(true);
+        Sync(Diagnostics.WriteAsync(DiagnosticLevel.Info, "sync", "Linked"));
+        var cut = Render<DiagnosticsCard>();
+        Assert.Empty(cut.FindAll("[data-testid=diagnostics-copy]"));
+
+        cut.Find("[data-testid=diagnostics-send]").Click();
+        cut.Find("[data-testid=diagnostics-copy]").Click();
+
+        var text = (string)copy.Invocations.Single().Arguments[0]!;
+        Assert.Contains("Linked", text);
+        Assert.Contains(AppInfo.Version, text);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=diagnostics-error]")));
+    }
+
+    [Fact]
     public void Clear_log_empties_it()
     {
         Sync(Diagnostics.WriteAsync(DiagnosticLevel.Info, "app", "Started"));

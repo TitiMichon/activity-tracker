@@ -5,6 +5,8 @@
 @inject IDeviceDetails Device
 @inject UpdateService Updates
 @inject TimeProvider Time
+@inject IJSRuntime JS
+@inject ToastService Toasts
 
 <section class="card" data-testid="diagnostics">
     <h2>Diagnostics</h2>
@@ -16,6 +18,10 @@
     @if (_error is not null)
     {
         <p class="error" role="alert" data-testid="diagnostics-error">@_error</p>
+        @* When the file can't be sent (#308): the log as text, to paste in a message. *@
+        <div class="actions left">
+            <button type="button" class="btn" data-testid="diagnostics-copy" @onclick="CopyAsync">Copy the log</button>
+        </div>
     }
 </section>
 
@@ -36,15 +42,7 @@
         _error = null;
         try
         {
-            var now = Time.GetUtcNow();
-            var device = await Device.DescribeAsync();
-            var header = new DiagnosticHeader(
-                Updates.CurrentVersion,
-                device.Platform,
-                device.Device,
-                DiagnosticLogFormat.TimeZone(Time.LocalTimeZone, now),
-                now);
-            var report = DiagnosticLogFormat.Report(header, await Log.ReadAsync());
+            var report = await ReportAsync();
             await Exporter.ExportAsync(DiagnosticLogFormat.FileName(DateOnly.FromDateTime(Time.GetLocalNow().DateTime)), "text/plain", report);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -54,6 +52,41 @@
         finally
         {
             _busy = false;
+        }
+    }
+
+    private async Task<string> ReportAsync()
+    {
+        var now = Time.GetUtcNow();
+        DeviceDescription device;
+        try
+        {
+            device = await Device.DescribeAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            device = new("Unknown", null); // the log still goes
+        }
+
+        var header = new DiagnosticHeader(
+            Updates.CurrentVersion,
+            device.Platform,
+            device.Device,
+            DiagnosticLogFormat.TimeZone(Time.LocalTimeZone, now),
+            now);
+        return DiagnosticLogFormat.Report(header, await Log.ReadAsync());
+    }
+
+    private async Task CopyAsync()
+    {
+        if (await JS.InvokeAsync<bool>("tracker.copyText", await ReportAsync()))
+        {
+            _error = null;
+            Toasts.Show("Log copied: paste it in a message.");
+        }
+        else
+        {
+            _error = "The log could not be copied either.";
         }
     }
 
