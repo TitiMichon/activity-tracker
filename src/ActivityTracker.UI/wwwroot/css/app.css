@@ -1408,3 +1408,51 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .prop-scenery { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .look-prop.scenery img { width: auto; height: 36px; }
 .shop-offer-preview .look-prop.scenery img { width: auto; height: 72px; }
+
+/* Routines (#291): elements with their cares; a care late gets a yellow hourglass. */
+:root { --late: #ca8a04; }
+@media (prefers-color-scheme: dark) { :root { --late: #facc15; } }
+.todo.late { box-shadow: inset 3px 0 0 var(--late); padding-left: 3px; }
+.todo-late {
+    display: inline-flex; align-items: center; gap: 3px; margin-left: .35rem; font-size: .75rem; font-weight: 700;
+    color: var(--late); --px: 1px; vertical-align: middle; white-space: nowrap;
+}
+.todo-care-icon { margin-right: .3rem; }
+.todo-new-kinds { display: flex; flex-direction: column; gap: .4rem; justify-content: center; }
+.routine-due { color: var(--late); opacity: 1; font-weight: 700; }
+.routine-card-icon { flex: none; }
+.todo-card-items .routine-card-when { margin-left: auto; flex: none; opacity: .7; font-size: .72rem; }
+.todo-card-items li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.routine-icon-btn { background: none; border: 0; padding: 0 .2rem 0 0; font: inherit; cursor: pointer; }
+.routine { display: flex; flex-direction: column; gap: .75rem; }
+.routine-item { display: flex; flex-direction: column; gap: .5rem; }
+.routine-item-head {
+    display: flex; align-items: center; gap: .5rem; background: none; border: 0; padding: 0; font: inherit; font-weight: 700;
+    font-size: 1.05rem; color: inherit; text-align: left; cursor: pointer;
+}
+.routine-item-icon { font-size: 1.3rem; }
+.routine-cares { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.routine-care { display: flex; align-items: center; gap: .5rem; }
+.routine-care-main {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; background: none; border: 0; padding: 0; font: inherit;
+    color: inherit; text-align: left; cursor: pointer;
+}
+.routine-care-name { font-weight: 600; }
+.routine-care-info { font-size: .75rem; color: var(--muted); }
+.routine-care-next { display: inline-flex; align-items: center; gap: 3px; font-size: .78rem; color: var(--muted); white-space: nowrap; --px: 1px; }
+.routine-care.due .routine-care-next { color: var(--warning); font-weight: 700; }
+.routine-care.late .routine-care-next { color: var(--late); font-weight: 700; }
+.routine-care-done {
+    flex: none; width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text); font-weight: 800; cursor: pointer;
+}
+.routine-care.due .routine-care-done, .routine-care.late .routine-care-done { border-color: var(--late); }
+.routine-care-done:disabled { opacity: .4; cursor: default; }
+.routine-add-care { align-self: flex-start; }
+.routine-form { display: flex; flex-direction: column; gap: .45rem; }
+.routine-repeat { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.routine-every { width: 4.5rem; }
+.routine-days { width: 7rem; }
+.routine-repeat select { width: auto; }
+.routine-start { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); }
+.routine-start .input { width: auto; }

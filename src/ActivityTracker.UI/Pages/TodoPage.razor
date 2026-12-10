@@ -14,18 +14,38 @@
 <div class="todo-cards" data-testid="todo-cards">
     @foreach (var list in Tracker.TodoLists)
     {
-        var items = Tracker.TodoItems(list.Id);
-        <a class="todo-card @(list.Color is null ? "" : "colored")" href="@TodoListPage.Href(list.Id)" style="@TodoListPage.Style(list)"
+        var items = list.IsRoutine ? Tracker.DueCares(list.Id) : Tracker.TodoItems(list.Id);
+        <a class="todo-card @(list.Color is null ? "" : "colored") @(list.IsRoutine ? "routine" : "")" href="@TodoListPage.Href(list.Id)" style="@TodoListPage.Style(list)"
            data-testid="todo-card" data-list="@TodoListPage.KeyOf(list.Id)">
             <span class="todo-card-head">
-                <span class="todo-card-name">@list.Name</span>
+                <span class="todo-card-name">@(list.Icon is { } icon ? $"{icon} " : "")@list.Name</span>
                 @if (list.Locked)
                 {
                     <span class="todo-card-lock" title="Locked" aria-label="Locked">🔒</span>
                 }
-                <span class="todo-card-count" data-testid="todo-card-count">@items.Count(t => t.IsDone)/@items.Count</span>
+                @if (list.IsRoutine)
+                {
+                    @* A routine (#291): how many cares are due, and what's next. *@
+                    @if (items.Count > 0)
+                    {
+                        <span class="todo-card-count routine-due" data-testid="todo-card-count">@items.Count</span>
+                    }
+                }
+                else
+                {
+                    <span class="todo-card-count" data-testid="todo-card-count">@items.Count(t => t.IsDone)/@items.Count</span>
+                }
             </span>
-            @if (items.Count > 0)
+            @if (list.IsRoutine)
+            {
+                <ul class="todo-card-items" aria-hidden="true">
+                    @foreach (var (careIcon, name, when) in RoutinePreview(list).Take(PreviewSize))
+                    {
+                        <li><span class="routine-card-icon">@careIcon</span><span>@name</span><span class="routine-card-when">@when</span></li>
+                    }
+                </ul>
+            }
+            else if (items.Count > 0)
             {
                 <ul class="todo-card-items" aria-hidden="true">
                     @foreach (var item in items.Take(PreviewSize))
@@ -37,10 +57,19 @@
         </a>
     }
 
-    @if (_naming)
+    @if (_choosing)
+    {
+        @* A plain list or a routine (#291). *@
+        <div class="todo-card new todo-new-kinds" data-testid="todo-new-kinds">
+            <button type="button" class="btn" data-testid="todo-new-list" @onclick="() => Name(false)">☑️ List</button>
+            <button type="button" class="btn" data-testid="todo-new-routine" @onclick="() => Name(true)">🔁 Routine</button>
+            <button type="button" class="btn ghost" @onclick="() => _choosing = false">Cancel</button>
+        </div>
+    }
+    else if (_naming)
     {
         <form class="todo-card new" data-testid="todo-new-form" @onsubmit="CreateAsync">
-            <input class="input" placeholder="List name" aria-label="New list name" maxlength="@TodoList.MaxNameLength" autofocus
+            <input class="input" placeholder="@(_routine ? "Routine name" : "List name")" aria-label="New list name" maxlength="@TodoList.MaxNameLength" autofocus
                    data-testid="todo-new-name" @bind="_name" @bind:event="oninput" @onkeydown="OnKeyDown" />
             <span class="todo-new-actions">
                 <button type="button" class="btn ghost" @onclick="() => _naming = false">Cancel</button>
@@ -50,7 +79,7 @@
     }
     else
     {
-        <button type="button" class="todo-card new" data-testid="todo-new" aria-label="New list" @onclick="() => { _naming = true; _name = string.Empty; }">
+        <button type="button" class="todo-card new" data-testid="todo-new" aria-label="New list" @onclick="() => _choosing = true">
             <NavIcon Name="plus" />
         </button>
     }
@@ -60,8 +89,26 @@
     /// <summary>Items shown on a card.</summary>
     public const int PreviewSize = 4;
 
+    private bool _choosing;
     private bool _naming;
+    private bool _routine;
     private string _name = "";
+
+    private void Name(bool routine)
+    {
+        _choosing = false;
+        _routine = routine;
+        _naming = true;
+        _name = string.Empty;
+    }
+
+    /// <summary>A routine's cares, the soonest first: its element's icon, "Water · Begonia" and when.</summary>
+    private IEnumerable<(string Icon, string Name, string When)> RoutinePreview(TodoList list) =>
+        (list.Routine ?? [])
+            .SelectMany(item => item.Cares.Select(care => (item, care, Tracker.CareDates(care).Next)))
+            .OrderBy(c => c.Next)
+            .Select(c => (c.item.Icon, ActivityTracker.Core.Services.Routines.Title(c.item, c.care),
+                ActivityTracker.Core.Services.Routines.NextText(c.Next, Tracker.Today)));
 
     private async Task CreateAsync()
     {
@@ -70,7 +117,7 @@
             return;
         }
 
-        var list = await Tracker.CreateListAsync(_name);
+        var list = _routine ? await Tracker.CreateRoutineAsync(_name, "🪴") : await Tracker.CreateListAsync(_name);
         _naming = false;
         Nav.NavigateTo(TodoListPage.Href(list.Id));
     }
