@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-10
+
 ### Added
 
 - A Windows app: a small, slightly see-through window in the bottom-right corner, over your other windows, with today's to-dos. ⤢ opens the whole app, ⤡ on Today shrinks it back, and Settings → Sync links it to your phone. Download the `-windows.zip` from the release, unzip it and run `ActivityTracker.Desktop.exe` (#302).
