@@ -1,0 +1,25 @@
+@page "/mini"
+@inherits TrackerComponentBase
+@inject IAppWindow Window
+@inject NavigationManager Nav
+
+@* The Windows app's small window (#302): Today's to-dos over the other windows, see-through around them. ⤢ opens the
+   whole app. The layout leaves out the tabs and the theme here. *@
+
+<PageTitle>To do · Activity Tracker</PageTitle>
+
+<div class="mini-overlay" data-testid="mini">
+    <TodoCard List="Tracker.GetList(TodoList.TodayId)!" Title="To do" TestId="day-todo" Prefix="day" />
+    <button type="button" class="icon-btn mini-expand" aria-label="Open the app" title="Open the app" data-testid="mini-expand" @onclick="ExpandAsync">⤢</button>
+</div>
+
+@code {
+    /// <summary>"mini": the path of this page.</summary>
+    public const string Path = "mini";
+
+    private async Task ExpandAsync()
+    {
+        await Window.ExpandAsync();
+        Nav.NavigateTo("");
+    }
+}

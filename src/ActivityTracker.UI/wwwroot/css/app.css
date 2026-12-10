@@ -1498,3 +1498,9 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .dp-routines .cal-routine { font-size: 1rem; }
 .dp-routines small { margin-left: auto; color: var(--muted); }
 .dp-routines li.done span:nth-child(2) { text-decoration: line-through; color: var(--muted); }
+
+/* The Windows app's small window (#302): just today's to-dos (the window itself is a bit see-through). */
+.app.mini .content { padding: .5rem; max-width: none; }
+.mini-overlay { position: relative; }
+.app.mini .today-todo { margin: 0; }
+.mini-expand { position: absolute; top: .55rem; right: 2.6rem; }

@@ -9,11 +9,16 @@
 @inject ThemeCatalog Themes
 @inject StepSync Steps
 @inject ActivityTracker.UI.Sync.SyncService Sync
+@inject NavigationManager Nav
 @implements IDisposable
 
-@{ var theme = Tracker.IsLoaded ? Themes.Find(Tracker.ThemeId) : null; }
+@{
+    // The Windows app's small window (#302): just the to-dos, no tabs and no theme.
+    var mini = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0] == ActivityTracker.UI.Pages.MiniPage.Path;
+    var theme = Tracker.IsLoaded && !mini ? Themes.Find(Tracker.ThemeId) : null;
+}
 @* A theme draws a busy background: "themed" gives what sits on it a halo (#191). *@
-<div class="app @(theme is null ? "" : "themed")">
+<div class="app @(theme is null ? "" : "themed") @(mini ? "mini" : "")">
     @if (theme is not null)
     {
         @* The theme (#150): its layers under everything, bottom to top, and its cards and buttons. *@
@@ -44,7 +49,7 @@
             <style data-testid="theme-boxes">@boxes</style>
         }
     }
-    @if (Tracker.IsLoaded && Tracker.ShownProps.Where(p => p.IsScenery).ToList() is { Count: > 0 } scenery)
+    @if (!mini && Tracker.IsLoaded && Tracker.ShownProps.Where(p => p.IsScenery).ToList() is { Count: > 0 } scenery)
     {
         @* Scenery props on the tab bar (#274), like a theme's sprites, under the app. *@
         <div class="prop-scenery" aria-hidden="true" data-testid="prop-scenery">
@@ -60,6 +65,8 @@
             }
         </div>
     }
+    @if (!mini)
+    {
     <nav class="nav" aria-label="Main">
         <NavLink class="nav-link" href="" Match="NavLinkMatch.All"><img class="nav-icon nav-art" src="_content/ActivityTracker.UI/img/tab-today.png" alt="" data-testid="tab-today-icon" /><span>Today</span></NavLink>
         <NavLink class="nav-link" href="calendar"><CalendarTabIcon Day="Tracker.Today.Day" /><span>Calendar</span></NavLink>
@@ -69,6 +76,7 @@
     </nav>
 
     <UpdateBanner />
+    }
 
     <main class="content">
         @if (_loadError is not null)
