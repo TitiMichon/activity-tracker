@@ -58,6 +58,7 @@ public abstract class WebTestBase : BunitContext
         Diagnostics = new DiagnosticLog(LogStorage, Time);
         Services.AddSingleton<IDiagnosticLog>(Diagnostics);
         Services.AddSingleton<IDeviceDetails>(Device);
+        Services.AddSingleton<IAppWindow>(AppWindow);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
@@ -98,6 +99,9 @@ public abstract class WebTestBase : BunitContext
     protected MemoryKeyValueStorage LogStorage { get; } = new();
 
     protected FakeDeviceDetails Device { get; } = new();
+
+    /// <summary>The window: none, like the browser's, unless a test makes it the Windows app's (#302).</summary>
+    protected FakeAppWindow AppWindow { get; } = new();
 
     protected TrackerService Tracker { get; }
 
