@@ -96,9 +96,33 @@ jobs:
           name: android
           path: artifacts/android/*.apk
 
+  windows:
+    name: Build the Windows app
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Build the Windows app
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -InstallDependencies
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: artifacts/windows/*.zip
+
   publish:
     name: Publish GitHub release
-    needs: [web, android]
+    needs: [web, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -116,7 +140,7 @@ jobs:
             echo "Release $TAG already exists, kept as is."
             exit 0
           fi
-          gh release create "$TAG" dist/web/activity-tracker-*-web.zip dist/android/*.apk \
+          gh release create "$TAG" dist/web/activity-tracker-*-web.zip dist/android/*.apk dist/windows/*.zip \
             --repo "${{ github.repository }}" \
             --title "Activity Tracker $TAG" \
             --notes-file dist/web/RELEASE_NOTES.md \

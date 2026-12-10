@@ -75,6 +75,28 @@ Obtainium checks for updates in the background; tap **Update** when a new versio
 
 The Mobile project is not in `ActivityTracker.sln`, so `validate.ps1` does not need the Android workload.
 
+### Windows app
+
+The Windows app (`src/ActivityTracker.Desktop`, .NET MAUI Blazor Hybrid, #302) starts as a small window in the
+bottom-right corner over the other windows, a bit see-through, on the `/mini` page (today's to-dos). **⤢** makes it a
+normal window with the whole app (`IAppWindow.ExpandAsync`), **⤡** on Today makes it small again. Its data is a file in
+the user's app data folder; it links to the phone with Settings → Sync.
+
+A see-through web view can't show a blurred (acrylic) backdrop in WinUI 3: it paints the theme's page color instead. So
+the whole window is made see-through (a layered window), not blurred.
+
+Requirements: Windows and the `maui-windows` workload (`dotnet workload install maui-windows`).
+
+```powershell
+# Run it
+dotnet build src/ActivityTracker.Desktop -c Release; ./src/ActivityTracker.Desktop/bin/Release/net10.0-windows10.0.19041.0/win-x64/ActivityTracker.Desktop.exe
+
+# A zip to unpack and run -> artifacts/windows/activity-tracker-v<version>-windows.zip
+./scripts/build-windows.ps1
+```
+
+Like Mobile, it's not in `ActivityTracker.sln`. The release workflow builds the zip on a Windows runner.
+
 ## Project layout
 
 ```
@@ -85,6 +107,7 @@ src/
                                in Platform/, with browser implementations; native hosts plug their own.
   ActivityTracker.Web/         Blazor WebAssembly PWA host (index.html, service worker, manifest)
   ActivityTracker.Mobile/      Android app host (.NET MAUI Blazor Hybrid): file storage, share sheet, notifications
+  ActivityTracker.Desktop/     Windows app host (.NET MAUI Blazor Hybrid): a small window with today's to-dos
 tests/
   ActivityTracker.Core.Tests/  Unit tests (xUnit)
   ActivityTracker.Web.Tests/   Component tests (bUnit): UI behavior without a browser
@@ -94,6 +117,7 @@ scripts/
   validate.ps1                 Full validation of a version (used locally and in CI)
   bump-version.ps1             Bumps the version and finalizes the changelog
   build-android.ps1            Builds the Android APK (release key when the signing secrets are set)
+  build-windows.ps1            Builds the Windows app zip
   prepare-pages.ps1            Adapts the published site for GitHub Pages
 .github/workflows/
   ci.yml                       On every push / PR: validate.ps1 + a check that the Android APK builds

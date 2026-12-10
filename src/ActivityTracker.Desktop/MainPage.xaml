@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:ActivityTracker.UI;assembly=ActivityTracker.UI"
+             x:Class="ActivityTracker.Desktop.MainPage">
+
+    <!-- Starts on the small window's page (#302). -->
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html" StartPath="/mini">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type ui:App}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+
+</ContentPage>
