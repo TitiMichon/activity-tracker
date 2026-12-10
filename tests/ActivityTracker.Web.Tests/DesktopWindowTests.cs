@@ -1,4 +1,5 @@
 using ActivityTracker.Core.Models;
+using ActivityTracker.UI.Components;
 using ActivityTracker.UI.Layout;
 using ActivityTracker.UI.Pages;
 using ActivityTracker.UI.Platform;
@@ -161,6 +162,39 @@ public class DesktopWindowTests : WebTestBase
         Assert.NotEmpty(cut.FindAll(".nav a"));
         Assert.NotEmpty(cut.FindAll("[data-testid=theme-layers]"));
     }
+
+    [Fact]
+    public void Only_the_windows_app_offers_its_shortcut_and_startup()
+    {
+        Assert.Empty(Render<WindowsSettings>().FindAll("[data-testid=windows-settings]"));
+
+        AppWindow.CanCompact = true;
+
+        Assert.Single(Render<WindowsSettings>().FindAll("[data-testid=windows-settings]"));
+    }
+
+    [Fact]
+    public void Settings_start_the_windows_app_with_windows()
+    {
+        AppWindow.CanCompact = true;
+        var cut = Render<WindowsSettings>();
+
+        cut.Find("[data-testid=windows-startup]").Change(true);
+        cut.Find("[data-testid=windows-startup]").Change(false);
+
+        Assert.Equal(["startup on", "startup off"], AppWindow.Calls);
+    }
+
+    [Fact]
+    public void Settings_put_a_shortcut_on_the_desktop()
+    {
+        AppWindow.CanCompact = true;
+        var cut = Render<WindowsSettings>();
+
+        cut.Find("[data-testid=windows-shortcut]").Click();
+
+        Assert.Equal(["shortcut"], AppWindow.Calls);
+    }
 }
 
 /// <summary>A window that records what it was asked, and says it changed like the Windows app's.</summary>
@@ -197,4 +231,21 @@ public sealed class FakeAppWindow : IAppWindow
     public void Moving() => Calls.Add("moving");
 
     public void MoveEnd() => Calls.Add("move end");
+
+    public bool StartsWithWindows { get; private set; }
+
+    public bool ShortcutWorks { get; set; } = true;
+
+    public Task SetStartsWithWindowsAsync(bool on)
+    {
+        StartsWithWindows = on;
+        Calls.Add(on ? "startup on" : "startup off");
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> AddDesktopShortcutAsync()
+    {
+        Calls.Add("shortcut");
+        return Task.FromResult(ShortcutWorks);
+    }
 }
