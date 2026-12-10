@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The gold recap bubble in the shop floats over the page again with a theme on, instead of pushing the shop down and showing through (#299).
+
 ### Added
 
 - Routines in the calendar: turn on "Show in calendar" in a routine's settings to see its icon on the days its tasks were done, are due, or are planned, and its tasks in the day panel (#298).
