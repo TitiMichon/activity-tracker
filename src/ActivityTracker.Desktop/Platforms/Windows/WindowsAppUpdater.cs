@@ -75,6 +75,8 @@ public sealed class WindowsAppUpdater(DesktopAppWindow window) : IAppUpdater
           ping -n 2 127.0.0.1 >nul
           goto wait
         )
+        rem Its web view closes a moment later: the new app would find it still in use (#323).
+        ping -n 4 127.0.0.1 >nul
         robocopy "{Path.Combine(folder, "files")}" "{app}" /E /R:10 /W:1 /NFL /NDL /NJH /NJS >nul
         start "" "{Path.Combine(app, ExeName)}"
         (goto) 2>nul & rd /s /q "{folder}"

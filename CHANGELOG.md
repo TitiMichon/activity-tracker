@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows app: after an update, the restarted small window answers clicks again: the update waits for the old app's web view to close, and the window sets itself up even when Windows starts it in the background (#323).
+
 ## [2.23.0] - 2026-12-10
 
 ### Changed
