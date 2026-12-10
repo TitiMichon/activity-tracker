@@ -4,7 +4,6 @@
 @inject ActivityTracker.UI.Sync.SyncService Sync
 @inject ThemeCatalog Themes
 @inject IAppWindow Window
-@inject NavigationManager Nav
 
 <PageTitle>Today · Activity Tracker</PageTitle>
 
@@ -17,7 +16,7 @@
         @if (Window.CanCompact)
         {
             @* The Windows app (#302): back to the small window with the to-dos. *@
-            <button type="button" class="icon-btn" aria-label="Small window" title="Small window" data-testid="mini-open" @onclick="CompactAsync">⤡</button>
+            <button type="button" class="icon-btn" aria-label="Small window" title="Small window" data-testid="mini-open" @onclick="Window.CompactAsync">⤡</button>
         }
         @{ var shopNews = Tracker.NewInShop(ActivityTracker.Core.Gamification.ShopItems.All(Themes)).Count > 0; }
         <a class="icon-btn settings-link" href="looks" aria-label="@(shopNews ? "Looks, something new" : "Looks")" data-testid="looks-link">
@@ -87,11 +86,5 @@
         Updates.Changed -= OnOtherChanged;
         Sync.Changed -= OnOtherChanged;
         base.Dispose();
-    }
-
-    private async Task CompactAsync()
-    {
-        await Window.CompactAsync();
-        Nav.NavigateTo(MiniPage.Path);
     }
 }

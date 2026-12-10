@@ -10,6 +10,7 @@
 @inject StepSync Steps
 @inject ActivityTracker.UI.Sync.SyncService Sync
 @inject NavigationManager Nav
+@inject IAppWindow AppWindow
 @implements IDisposable
 
 @{
@@ -123,6 +124,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        AppWindow.Changed += OnWindowChanged;
         try
         {
             Log.Info("app", $"Started v{AppInfo.Version}");
@@ -311,8 +313,19 @@
         return Sync.Error is null;
     }
 
+    /// <summary>The Windows app's window became small or the whole app (#306): the matching page.</summary>
+    private void OnWindowChanged(bool compact) => _ = InvokeAsync(() =>
+    {
+        var onMini = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0] == ActivityTracker.UI.Pages.MiniPage.Path;
+        if (compact != onMini)
+        {
+            Nav.NavigateTo(compact ? ActivityTracker.UI.Pages.MiniPage.Path : "");
+        }
+    });
+
     public void Dispose()
     {
+        AppWindow.Changed -= OnWindowChanged;
         _self?.Dispose();
         Tracker.Changed -= OnDataChanged;
         Tracker.Rewarded -= OnRewarded;
