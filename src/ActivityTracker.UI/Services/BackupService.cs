@@ -39,9 +39,6 @@ public sealed class BackupService(
     /// <summary>True when backups are written on their own (a folder, and not turned off).</summary>
     public bool IsAutomatic => CanWriteToFolder && Settings.Frequency != BackupFrequency.Off;
 
-    /// <summary>Day of the next automatic backup; null when they are off or no folder is chosen.</summary>
-    public DateOnly? NextDue => BackupPlan.DueDate(Settings, tracker.Today);
-
     private bool HasData => tracker.Entries.Count > 0 || tracker.Tasks.Count > 0;
 
     /// <summary>Loads the settings, writes a backup if one is due and plans the next one. Safe to call more than once.</summary>

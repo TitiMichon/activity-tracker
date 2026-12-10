@@ -49,10 +49,12 @@ public sealed class ThemeCatalog(IReadOnlyList<Theme> themes)
     public IReadOnlyList<Theme> All { get; } = themes;
 
 
-    private static ThemeSprite Red(double left, double every, double delay, bool flip = false) =>
+    /// <summary>One of Titi's red mushrooms, also sold as a prop (#276).</summary>
+    internal static ThemeSprite Red(double left, double every, double delay, bool flip = false) =>
         new(new("red-1.png", 11, 9), new("red-2.png", 11, 9), left, every, delay, flip);
 
-    private static ThemeSprite Brown(double left, double every, double delay, bool flip = false) =>
+    /// <summary>One of Titi's brown mushrooms, also sold as a prop (#276).</summary>
+    internal static ThemeSprite Brown(double left, double every, double delay, bool flip = false) =>
         new(new("brown-1.png", 9, 9), new("brown-2.png", 9, 9), left, every, delay, flip);
 
     private static ThemeSprite Pair(double left, double every, double delay, bool flip = false) =>

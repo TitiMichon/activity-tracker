@@ -222,9 +222,6 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
     public IReadOnlyList<Activity> DueOn(DateOnly date) =>
         ActiveActivities.Where(a => ScheduleCalculator.IsDue(a, date)).ToList();
 
-    /// <summary>Activities shown on the calendar: all but the ones marked "hide from calendar".</summary>
-    public IReadOnlyList<Activity> CalendarActivities => Activities.Where(a => !a.HideFromCalendar).ToList();
-
     public DayProgress ProgressOn(Activity activity, DateOnly date) => DayProgress.Of(activity, EntriesOn(date, activity.Id), date);
 
     /// <summary>Activities whose reminder time has passed today and that are still not done.</summary>
