@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.22.2] - 2026-12-10
+
 ### Fixed
 
 - Windows app: the small window moves again: drag it from the empty space between the list arrows and ⤢. It stays where you put it, the next times too (#313).
