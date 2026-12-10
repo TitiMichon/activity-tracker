@@ -30,10 +30,12 @@ public sealed partial class TrackerService
 
     /// <summary>Adds a list at the end.</summary>
     /// <exception cref="ArgumentException">The name is empty or too long.</exception>
-    public async Task<TodoList> CreateListAsync(string name)
+    /// <param name="icon">Its icon (#294); null for none.</param>
+    /// <param name="color">Its background (#294); null for the theme's or the preset's.</param>
+    public async Task<TodoList> CreateListAsync(string name, string? icon = null, string? color = null)
     {
-        var list = new TodoList { Name = CleanListName(name) };
-        PaintNewList(list);
+        var list = new TodoList { Name = CleanListName(name), Icon = CleanIcon(icon) };
+        PaintNewList(list, color);
         _data.Lists.Add(list);
         await PersistAsync();
         return list;

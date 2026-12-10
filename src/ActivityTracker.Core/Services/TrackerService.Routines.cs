@@ -7,26 +7,26 @@ public sealed partial class TrackerService
 {
     /// <summary>Adds a routine at the end of the lists.</summary>
     /// <exception cref="ArgumentException">The name is empty or too long.</exception>
-    public async Task<TodoList> CreateRoutineAsync(string name, string? icon = null)
+    public async Task<TodoList> CreateRoutineAsync(string name, string? icon = null, string? color = null)
     {
         var list = new TodoList { Name = CleanListName(name), Icon = CleanIcon(icon), Routine = [] };
-        PaintNewList(list);
+        PaintNewList(list, color);
         _data.Lists.Add(list);
         await PersistAsync();
         return list;
     }
 
-    /// <summary>The icon before a list's name; null or blank for none.</summary>
+    /// <summary>The icon before a list's name (#294: any list); null or blank for none.</summary>
     public async Task SetListIconAsync(Guid listId, string? icon)
     {
-        RequireOwnList(listId).Icon = CleanIcon(icon);
+        SavedList(listId).Icon = CleanIcon(icon);
         await PersistAsync();
     }
 
     /// <exception cref="ArgumentException">The name is empty or too long.</exception>
     public async Task<RoutineItem> AddRoutineItemAsync(Guid listId, string name, string? icon = null)
     {
-        var item = new RoutineItem { Name = CleanName(name, RoutineItem.MaxNameLength), Icon = CleanIcon(icon) ?? "🌱" };
+        var item = new RoutineItem { Name = CleanName(name, RoutineItem.MaxNameLength), Icon = CleanIcon(icon) ?? "" };
         RoutineOf(listId).Add(item);
         await PersistAsync();
         return item;
@@ -49,7 +49,7 @@ public sealed partial class TrackerService
     {
         var item = RoutineItemOf(listId, itemId);
         item.Name = CleanName(name, RoutineItem.MaxNameLength);
-        item.Icon = CleanIcon(icon) ?? item.Icon;
+        item.Icon = CleanIcon(icon) ?? "";
         Routines.Update(_data, Today, Now);
         await PersistAsync();
     }

@@ -127,8 +127,15 @@ public sealed partial class TrackerService
     }
 
     /// <summary>Gives a new list its slot, and its color under the preset in use.</summary>
-    private void PaintNewList(TodoList list)
+    /// <param name="color">A color picked for it (#294): it keeps it under every preset.</param>
+    private void PaintNewList(TodoList list, string? color = null)
     {
+        if (color is not null)
+        {
+            list.Color = color;
+            return;
+        }
+
         list.ColorSlot = NextColorSlot();
         if (Look is { } preset)
         {
