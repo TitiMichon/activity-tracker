@@ -254,6 +254,63 @@ public class SyncCardTests : WebTestBase
         card.WaitForAssertion(() => Assert.NotNull(card.Find("[data-testid=sync-status]")));
     }
 
+    private async Task<SyncKey> OtherDeviceAsync()
+    {
+        var other = SyncKey.Create();
+        var envelope = SyncEnvelope.Of(TrackerJson.Serialize(new TrackerData()), AppInfo.Version, Time.GetLocalNow().DateTime).Serialize();
+        await SyncRelay.WriteAsync(other, 0, await new FakeSyncCipher().EncryptAsync(other, envelope));
+        return other;
+    }
+
+    private static string[] Choices(IRenderedComponent<SyncCard> card) =>
+        card.FindAll("[data-testid^=sync-keep]").Select(b => b.GetAttribute("data-testid") + (b.ClassList.Contains("primary") ? "*" : "")).ToArray();
+
+    [Fact]
+    public async Task A_computer_pasting_the_phones_code_highlights_the_other_devices_data()
+    {
+        var other = await OtherDeviceAsync();
+        var card = Render<SyncCard>();
+
+        card.Find("[data-testid=sync-input]").Input(other.Code);
+        card.Find("form.sync-paste").Submit();
+
+        card.WaitForAssertion(() => Assert.Equal(["sync-keep-theirs*", "sync-keep-mine"], Choices(card)));
+    }
+
+    [Fact]
+    public async Task The_phone_app_highlights_its_own_data_first()
+    {
+        Services.AddSingleton(ActivityTracker.UI.Platform.PlatformInfo.Android);
+        var other = await OtherDeviceAsync();
+        var card = Render<SyncCard>();
+
+        card.Find("[data-testid=sync-input]").Input(other.Code);
+        card.Find("form.sync-paste").Submit();
+
+        card.WaitForAssertion(() => Assert.Equal(["sync-keep-mine*", "sync-keep-theirs"], Choices(card)));
+    }
+
+    [Fact]
+    public async Task The_device_that_scanned_the_code_highlights_its_own_data_first()
+    {
+        var other = await OtherDeviceAsync();
+        var card = Render<SyncCard>();
+
+        await card.InvokeAsync(() => card.Instance.Scanned(other.Code));
+
+        card.WaitForAssertion(() => Assert.Equal(["sync-keep-mine*", "sync-keep-theirs"], Choices(card)));
+    }
+
+    [Fact]
+    public async Task A_linked_phone_can_scan_another_code()
+    {
+        JSInterop.Setup<bool>("tracker.canScan").SetResult(true);
+        await Services.GetRequiredService<SyncService>().StartLinkAsync();
+        var card = Render<SyncCard>();
+
+        card.WaitForAssertion(() => Assert.NotNull(card.Find("[data-testid=sync-status] ~ .actions [data-testid=sync-scan]")));
+    }
+
     [Fact]
     public void A_wrong_code_says_so()
     {
