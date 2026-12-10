@@ -5,6 +5,7 @@
 @inject SyncService Sync
 @inject IJSRuntime JS
 @inject ToastService Toasts
+@inject ActivityTracker.UI.Platform.PlatformInfo Platform
 
 <section class="card sync-card" data-testid="sync-card">
     <h2>Sync</h2>
@@ -29,9 +30,18 @@
     else if (_mode == Mode.Choose && _preview is { } p)
     {
         <p data-testid="sync-preview">The other device has @p.Activities activities, @p.Entries entries and @p.Tasks to-dos. Which data do both keep?</p>
+        @* The phone's data first and highlighted (#304): a quick tap never replaces it with the computer's. *@
         <div class="actions left">
-            <button type="button" class="btn primary" data-testid="sync-keep-theirs" @onclick="() => JoinAsync(true)">The other device's</button>
-            <button type="button" class="btn" data-testid="sync-keep-mine" @onclick="() => JoinAsync(false)">This device's</button>
+            @if (PhoneHere)
+            {
+                <button type="button" class="btn primary" data-testid="sync-keep-mine" @onclick="() => JoinAsync(false)">This device's</button>
+                <button type="button" class="btn" data-testid="sync-keep-theirs" @onclick="() => JoinAsync(true)">The other device's</button>
+            }
+            else
+            {
+                <button type="button" class="btn primary" data-testid="sync-keep-theirs" @onclick="() => JoinAsync(true)">The other device's</button>
+                <button type="button" class="btn" data-testid="sync-keep-mine" @onclick="() => JoinAsync(false)">This device's</button>
+            }
             <button type="button" class="btn ghost" data-testid="sync-cancel" @onclick="CloseAsync">Cancel</button>
         </div>
         <p class="muted">The data replaced stays in History, to undo.</p>
@@ -52,6 +62,10 @@
         <div class="actions left">
             <button type="button" class="btn" data-testid="sync-now" disabled="@Sync.IsSyncing" @onclick="() => Sync.SyncAsync()">Sync now</button>
             <button type="button" class="btn" data-testid="sync-add" @onclick="ShowCodeAsync">Add a device</button>
+            @if (_canScan)
+            {
+                <button type="button" class="btn" data-testid="sync-scan" @onclick="ScanAsync">Scan a code</button>
+            }
             <ConfirmButton Text="Unlink" ConfirmText="Really unlink?" OnConfirm="Sync.UnlinkAsync" />
         </div>
     }
@@ -88,9 +102,15 @@
     private bool _busy;
     private bool _canScan;
     private SyncPreview? _preview;
+    private bool _scanned;
     private ElementReference _video;
     private IJSObjectReference? _scanner;
     private DotNetObjectReference<SyncCard>? _self;
+
+    /// <summary>
+    /// This device is the phone: the Android app, or the device that scanned the code (the computer shows it).
+    /// </summary>
+    private bool PhoneHere => (Platform.IsNative && !Platform.IsDesktop) || _scanned;
 
     protected override async Task OnInitializedAsync()
     {
@@ -154,6 +174,7 @@
     public async Task Scanned(string code)
     {
         await StopScannerAsync();
+        _scanned = true;
         await InvokeAsync(() => PreviewAsync(code));
     }
 
@@ -181,6 +202,7 @@
             await Sync.JoinAsync(keepTheirs);
             _mode = Mode.None;
             _typed = null;
+            _scanned = false;
             Toasts.Show("Linked: this device now syncs.");
         });
     }
@@ -192,6 +214,7 @@
         _code = null;
         _qr = null;
         _preview = null;
+        _scanned = false;
         _error = null;
     }
 
