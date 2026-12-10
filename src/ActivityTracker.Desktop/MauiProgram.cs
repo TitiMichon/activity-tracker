@@ -20,14 +20,14 @@ public static class MauiProgram
         builder.Services.AddSingleton<IKeyValueStorage>(new FileKeyValueStorage(FileSystem.AppDataDirectory));
         builder.Services.AddSingleton<DesktopAppWindow>();
         builder.Services.AddSingleton<IAppWindow>(sp => sp.GetRequiredService<DesktopAppWindow>());
-        builder.Services.AddSingleton<IFileExporter, BrowserFileExporter>();
-        builder.Services.AddSingleton<IDeviceDetails, BrowserDeviceDetails>();
-        builder.Services.AddSingleton<INotificationPlatform, BrowserNotificationPlatform>();
+        builder.Services.AddSingleton<IFileExporter, WindowsFileExporter>(); // #308: no JavaScript from outside the page
+        builder.Services.AddSingleton<IDeviceDetails, WindowsDeviceDetails>();
+        builder.Services.AddSingleton<INotificationPlatform, NoNotificationPlatform>();
         builder.Services.AddSingleton<IReminderScheduler, NoReminderScheduler>();
         builder.Services.AddSingleton<IAppUpdater, NoAppUpdater>();
         builder.Services.AddSingleton<IAppIconSwitcher, NoAppIconSwitcher>();
         builder.Services.AddSingleton<ISplashLook, NoSplashLook>();
-        builder.Services.AddSingleton<IBackupFolder, NoBackupFolder>();
+        builder.Services.AddSingleton<IBackupFolder, WindowsBackupFolder>();
         builder.Services.AddSingleton<IBackupScheduler, NoBackupScheduler>();
         builder.Services.AddSingleton<IStepCounter, NoStepCounter>();
 
