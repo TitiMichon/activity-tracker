@@ -50,21 +50,22 @@ public class DesktopWindowTests : WebTestBase
     }
 
     [Fact]
-    public async Task The_small_window_moves_from_the_space_in_its_bar()
+    public async Task The_small_window_moves_from_its_top_bar()
     {
         AppWindow.CanCompact = true;
         var drag = JSInterop.SetupVoid("tracker.dragWindow", _ => true);
         drag.SetVoidResult();
         var cut = Render<MiniPage>();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, drag.Invocations.Count)); // the page follows the mouse from the bar and the top edge
+        cut.WaitForAssertion(() => Assert.Single(drag.Invocations)); // the whole top bar (the page skips its buttons)
+        Assert.Equal("mini-move", cut.Find(".overlay-bar").GetAttribute("data-testid"));
         await cut.InvokeAsync(() =>
         {
             cut.Instance.MoveStart();
-            cut.Instance.MoveBy(-40, 12);
+            cut.Instance.Moving();
             cut.Instance.MoveEnd();
         });
-        Assert.Equal(["move start", "move -40,12", "move end"], AppWindow.Calls);
+        Assert.Equal(["move start", "moving", "move end"], AppWindow.Calls);
     }
 
     [Fact]
@@ -193,7 +194,7 @@ public sealed class FakeAppWindow : IAppWindow
 
     public void MoveStart() => Calls.Add("move start");
 
-    public void MoveBy(int x, int y) => Calls.Add($"move {x},{y}");
+    public void Moving() => Calls.Add("moving");
 
     public void MoveEnd() => Calls.Add("move end");
 }
