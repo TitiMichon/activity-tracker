@@ -31,55 +31,84 @@ public sealed class DesktopAppWindow : IAppWindow
     public void Attach(Microsoft.Maui.Controls.Window window)
     {
         _window = window;
+        // Started in the background (after an update) it may never be activated: set up as soon as it exists (#323).
+        window.Created += (_, _) => Setup();
         window.Activated += (_, _) =>
         {
-            if (_tray is not null || Native() is not { } native)
-            {
-                return;
-            }
-
-            _hitTest = OnHitTest;
-            SetWindowSubclass(WinRT.Interop.WindowNative.GetWindowHandle(native), _hitTest, 2, IntPtr.Zero);
-            _tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(native), "Activity Tracker", Toggle,
-                ("Open the app", () => Expand()), ("Quit", Quit));
-            if (native.Content is Microsoft.UI.Xaml.FrameworkElement root)
-            {
-                // MAUI gives its title row its room back now and then (a black band on top, #317): taken again.
-                root.LayoutUpdated += (_, _) =>
-                {
-                    if (_compact && (_page is null || _page.Margin.Top > 0 || _row?.Visibility == Microsoft.UI.Xaml.Visibility.Visible))
-                    {
-                        ShowTitleRow(native, false);
-                    }
-                };
-            }
-
-            native.AppWindow.Closing += (_, e) =>
-            {
-                // Closing the whole app goes back to the small window; the small one hides. Quit is in the icon's menu.
-                if (!_quitting)
-                {
-                    e.Cancel = true;
-                    if (_compact)
-                    {
-                        native.AppWindow.Hide();
-                    }
-                    else
-                    {
-                        Compact();
-                    }
-                }
-            };
-            Compact();
+            Setup();
+            KeepOnTop();
         };
+    }
+
+    private bool _layoutWatched;
+
+    /// <summary>MAUI gives its title row its room back now and then (a black band on top, #317): taken again.</summary>
+    private void WatchLayout(Microsoft.UI.Xaml.Window native)
+    {
+        if (_layoutWatched || native.Content is not Microsoft.UI.Xaml.FrameworkElement root)
+        {
+            return;
+        }
+
+        _layoutWatched = true;
+        root.LayoutUpdated += (_, _) =>
+        {
+            if (_compact && (_page is null || _page.Margin.Top > 0 || _row?.Visibility == Microsoft.UI.Xaml.Visibility.Visible))
+            {
+                ShowTitleRow(native, false);
+            }
+        };
+    }
+
+    private void Setup()
+    {
+        if (_tray is not null || Native() is not { } native)
+        {
+            return;
+        }
+
+        _hitTest = OnHitTest;
+        SetWindowSubclass(WinRT.Interop.WindowNative.GetWindowHandle(native), _hitTest, 2, IntPtr.Zero);
+        _tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(native), "Activity Tracker", Toggle,
+            ("Open the app", () => Expand()), ("Quit", Quit));
+        WatchLayout(native);
+        native.AppWindow.Closing += (_, e) =>
+        {
+            // Closing the whole app goes back to the small window; the small one hides. Quit is in the icon's menu.
+            if (!_quitting)
+            {
+                e.Cancel = true;
+                if (_compact)
+                {
+                    native.AppWindow.Hide();
+                }
+                else
+                {
+                    Compact();
+                }
+            }
+        };
+        Compact();
     }
 
     /// <summary>Once the page is there: MAUI's title row exists only then, and the small window has none.</summary>
     public void PageShown()
     {
+        Setup();
+        KeepOnTop();
         if (_compact && Native() is { } window)
         {
+            WatchLayout(window);
             ShowTitleRow(window, false);
+        }
+    }
+
+    /// <summary>Set up before Windows showed it, the small window loses its place over the others: given back.</summary>
+    private void KeepOnTop()
+    {
+        if (_compact && Native() is { } window)
+        {
+            OnTop(window, true);
         }
     }
 
