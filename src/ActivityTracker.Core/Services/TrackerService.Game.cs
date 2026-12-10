@@ -25,6 +25,9 @@ public sealed partial class TrackerService
     /// <summary>The gold an activity planned today can still give (#235).</summary>
     public CoinState ActivityCoin(Activity activity) => Coins.ActivityToday(_data, activity, Game().Rewards, Today);
 
+    /// <summary>The gold an activity can still give today (#288: the Steps gold has two steps).</summary>
+    public int ActivityGoldLeft(Activity activity) => Coins.ActivityGoldLeft(_data, activity, Game().Rewards, Today);
+
     /// <summary>The gold an activity's weekly objective can still give this week (#235).</summary>
     public CoinState ObjectiveCoin(Activity activity) => Coins.Objective(_data, activity, Game().Rewards, Today);
 
