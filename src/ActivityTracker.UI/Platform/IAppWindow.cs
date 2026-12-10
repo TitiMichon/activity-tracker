@@ -22,6 +22,9 @@ public interface IAppWindow
 
     /// <summary>Out of sight, until its icon next to the clock is clicked (#306).</summary>
     Task HideAsync();
+
+    /// <summary>Follows the mouse while its button is down, like a title bar (#313).</summary>
+    void StartMove();
 }
 
 /// <summary>No window to change: the browser and the phone.</summary>
@@ -36,4 +39,8 @@ public sealed class NoAppWindow : IAppWindow
     public Task ExpandAsync() => Task.CompletedTask;
 
     public Task HideAsync() => Task.CompletedTask;
+
+    public void StartMove()
+    {
+    }
 }

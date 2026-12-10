@@ -71,6 +71,57 @@ public sealed class DesktopAppWindow : IAppWindow
         }
     }
 
+    /// <summary>Follows the mouse while its button is down (#313), then stays there, the next times too.</summary>
+    public void StartMove() => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        if (!_compact || Native() is not { } window)
+        {
+            return;
+        }
+
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        ReleaseCapture();
+        SendMessage(handle, 0x00A1 /* left button down on... */, Caption /* ...the title bar */, IntPtr.Zero); // returns when let go
+        var at = window.AppWindow.Position;
+        Placed = (at.X, at.Y);
+    });
+
+    private const string PlacedKey = "small-window-position";
+
+    /// <summary>Where the small window was put, kept for the next starts; null: the bottom-right corner.</summary>
+    private static (int X, int Y)? Placed
+    {
+        get
+        {
+            try
+            {
+                return Preferences.Default.Get(PlacedKey, "") is { Length: > 0 } text && text.Split(',') is [var x, var y]
+                    && int.TryParse(x, out var left) && int.TryParse(y, out var top) ? (left, top) : null;
+            }
+            catch (Exception)
+            {
+                return null; // best effort
+            }
+        }
+        set
+        {
+            try
+            {
+                Preferences.Default.Set(PlacedKey, value is { } at ? $"{at.X},{at.Y}" : "");
+            }
+            catch (Exception)
+            {
+                // best effort
+            }
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
     public Task CompactAsync()
     {
         Compact();
@@ -171,7 +222,11 @@ public sealed class DesktopAppWindow : IAppWindow
         ShowTitleRow(window, false);
 
         window.AppWindow.IsShownInSwitchers = false;
-        window.AppWindow.MoveAndResize(new RectInt32(area.X + area.Width - width - margin, area.Y + area.Height - height - margin, width, height));
+        // Where it was put (#313), or the bottom-right corner; on the screen still.
+        var (x, y) = Placed is { } at ? (at.X, at.Y) : (area.X + area.Width - width - margin, area.Y + area.Height - height - margin);
+        x = Math.Clamp(x, area.X, Math.Max(area.X, area.X + area.Width - width));
+        y = Math.Clamp(y, area.Y, Math.Max(area.Y, area.Y + area.Height - height));
+        window.AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
         window.AppWindow.Show();
         OnTop(window, true);
         SeeThrough(window, CompactOpacity);
