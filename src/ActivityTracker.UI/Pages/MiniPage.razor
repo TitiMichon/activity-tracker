@@ -1,6 +1,7 @@
 @page "/mini"
 @inherits TrackerComponentBase
 @inject IAppWindow Window
+@inject IJSRuntime JS
 
 @* The Windows app's small window (#302): a to-do list over the other windows. ‹ › go through the lists (Today first),
    ⤢ opens the whole app, – hides it next to the clock (#306). The layout leaves out the tabs and the theme here. *@
@@ -26,7 +27,7 @@
             <button type="button" class="icon-btn" aria-label="Next list" title="Next list" data-testid="mini-next" @onclick="() => Move(1)">›</button>
         }
         @* The window has no title bar: it moves from here (#313). *@
-        <span class="overlay-space" title="Drag to move" data-testid="mini-move" @onpointerdown="Move"></span>
+        <span class="overlay-space" title="Drag to move" data-testid="mini-move" @ref="_handle"></span>
         <button type="button" class="icon-btn" aria-label="Open the app" title="Open the app" data-testid="mini-expand" @onclick="Window.ExpandAsync">⤢</button>
         <button type="button" class="icon-btn" aria-label="Hide" title="Hide (click its icon next to the clock to show it)" data-testid="mini-hide" @onclick="Window.HideAsync">–</button>
     </div>
@@ -56,12 +57,31 @@
         _index = ((_index + step) % count + count) % count;
     }
 
-    private void Move(PointerEventArgs e)
+    private ElementReference _handle;
+    private DotNetObjectReference<MiniPage>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (e.Button == 0)
+        if (firstRender && Window.CanCompact)
         {
-            Window.StartMove();
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("tracker.dragWindow", _handle, _self);
         }
+    }
+
+    [JSInvokable]
+    public void MoveStart() => Window.MoveStart();
+
+    [JSInvokable]
+    public void MoveBy(int x, int y) => Window.MoveBy(x, y);
+
+    [JSInvokable]
+    public void MoveEnd() => Window.MoveEnd();
+
+    public override void Dispose()
+    {
+        _self?.Dispose();
+        base.Dispose();
     }
 
     private void OnKeyDown(KeyboardEventArgs e)

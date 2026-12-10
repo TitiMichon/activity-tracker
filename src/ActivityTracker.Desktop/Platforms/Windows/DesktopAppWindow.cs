@@ -42,6 +42,18 @@ public sealed class DesktopAppWindow : IAppWindow
             SetWindowSubclass(WinRT.Interop.WindowNative.GetWindowHandle(native), _hitTest, 2, IntPtr.Zero);
             _tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(native), "Activity Tracker", Toggle,
                 ("Open the app", () => Expand()), ("Quit", Quit));
+            if (native.Content is Microsoft.UI.Xaml.FrameworkElement root)
+            {
+                // MAUI gives its title row its room back now and then (a black band on top, #317): taken again.
+                root.LayoutUpdated += (_, _) =>
+                {
+                    if (_compact && (_page is null || _page.Margin.Top > 0 || _row?.Visibility == Microsoft.UI.Xaml.Visibility.Visible))
+                    {
+                        ShowTitleRow(native, false);
+                    }
+                };
+            }
+
             native.AppWindow.Closing += (_, e) =>
             {
                 // Closing the whole app goes back to the small window; the small one hides. Quit is in the icon's menu.
@@ -71,19 +83,32 @@ public sealed class DesktopAppWindow : IAppWindow
         }
     }
 
-    /// <summary>Follows the mouse while its button is down (#313), then stays there, the next times too.</summary>
-    public void StartMove() => MainThread.BeginInvokeOnMainThread(() =>
-    {
-        if (!_compact || Native() is not { } window)
-        {
-            return;
-        }
+    private PointInt32 _moveFrom;
 
-        var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
-        ReleaseCapture();
-        SendMessage(handle, 0x00A1 /* left button down on... */, Caption /* ...the title bar */, IntPtr.Zero); // returns when let go
-        var at = window.AppWindow.Position;
-        Placed = (at.X, at.Y);
+    /// <summary>A move from the page starts (#313, #317): the page follows the mouse, no system move loop.</summary>
+    public void MoveStart() => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        if (Native() is { } window)
+        {
+            _moveFrom = window.AppWindow.Position;
+        }
+    });
+
+    public void MoveBy(int x, int y) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        if (_compact && Native() is { } window)
+        {
+            window.AppWindow.Move(new PointInt32(_moveFrom.X + x, _moveFrom.Y + y));
+        }
+    });
+
+    /// <summary>It stays there, the next times too.</summary>
+    public void MoveEnd() => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        if (_compact && Native() is { } window)
+        {
+            Placed = (window.AppWindow.Position.X, window.AppWindow.Position.Y);
+        }
     });
 
     private const string PlacedKey = "small-window-position";
@@ -115,12 +140,6 @@ public sealed class DesktopAppWindow : IAppWindow
             }
         }
     }
-
-    [DllImport("user32.dll")]
-    private static extern bool ReleaseCapture();
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     public Task CompactAsync()
     {
@@ -241,14 +260,19 @@ public sealed class DesktopAppWindow : IAppWindow
     {
         // Windows keeps a see-through strip over the title row that takes the clicks (drag, double click for full
         // screen, #311): it goes with the row.
-        window.AppWindow.TitleBar.PreferredHeightOption = shown ? TitleBarHeightOption.Standard : TitleBarHeightOption.Collapsed;
+        var height = shown ? TitleBarHeightOption.Standard : TitleBarHeightOption.Collapsed;
+        if (window.AppWindow.TitleBar.PreferredHeightOption != height)
+        {
+            window.AppWindow.TitleBar.PreferredHeightOption = height;
+        }
+
         if (Strip(WinRT.Interop.WindowNative.GetWindowHandle(window)) is var strip && strip != IntPtr.Zero && strip != _strip)
         {
             _strip = strip;
             SetWindowSubclass(strip, _hitTest!, 3, IntPtr.Zero);
         }
 
-        if (Find(window.Content, "AppTitleBarContainer") is { } row)
+        if ((_row ??= Find(window.Content, "AppTitleBarContainer")) is { } row)
         {
             row.Visibility = shown ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
         }
@@ -275,7 +299,7 @@ public sealed class DesktopAppWindow : IAppWindow
     }
 
     /// <summary>The page, and its room for the title row, given back with the title bar.</summary>
-    private Microsoft.UI.Xaml.FrameworkElement? _page;
+    private Microsoft.UI.Xaml.FrameworkElement? _page, _row;
     private Microsoft.UI.Xaml.Thickness? _pageMargin;
 
     private static Microsoft.UI.Xaml.FrameworkElement? Find(Microsoft.UI.Xaml.DependencyObject? element, string name)

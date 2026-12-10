@@ -298,6 +298,31 @@ if (navigator.storage && navigator.storage.persist) {
         copyText: async (text) => {
             try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
         },
+        // The Windows app's small window moves from `handle` (#313, #317): the page follows the mouse and tells .NET how
+        // far it went since the button was pressed, in screen pixels, once per frame. No system move loop: it froze the page.
+        dragWindow: (handle, dotnet) => {
+            let start = null, pending = null;
+            handle.addEventListener("pointerdown", e => {
+                if (e.button !== 0) return;
+                start = { x: e.screenX, y: e.screenY };
+                handle.setPointerCapture(e.pointerId);
+                dotnet.invokeMethodAsync("MoveStart");
+            });
+            handle.addEventListener("pointermove", e => {
+                if (!start) return;
+                const first = pending === null;
+                pending = [Math.round((e.screenX - start.x) * devicePixelRatio), Math.round((e.screenY - start.y) * devicePixelRatio)];
+                if (first) requestAnimationFrame(() => { dotnet.invokeMethodAsync("MoveBy", pending[0], pending[1]); pending = null; });
+            });
+            const end = e => {
+                if (!start) return;
+                start = null;
+                if (handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+                dotnet.invokeMethodAsync("MoveEnd");
+            };
+            handle.addEventListener("pointerup", end);
+            handle.addEventListener("pointercancel", end);
+        },
         canScan: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
         // Shows the back camera in `video` and reads QR codes until one starts with `prefix`: calls `Scanned(text)`.
         // Returns a handle whose `dispose()` stops the camera; null when the camera can't be opened.
