@@ -14,9 +14,8 @@
     var list = lists[_index];
 }
 <div class="mini-overlay" data-testid="mini" tabindex="-1" @onkeydown="OnKeyDown">
-    @* The window's top edge moves it too (#321), above the bar's buttons. *@
-    <div class="overlay-grip" title="Drag to move" data-testid="mini-grip" @ref="_grip"></div>
-    <div class="overlay-bar">
+    @* The window moves from its whole top bar, up to its top edge, but not from the buttons (#313, #325). *@
+    <div class="overlay-bar" title="Drag to move" data-testid="mini-move" @ref="_handle">
         @if (lists.Count > 1)
         {
             <button type="button" class="icon-btn" aria-label="Previous list" title="Previous list" data-testid="mini-prev" @onclick="() => Move(-1)">‹</button>
@@ -28,8 +27,7 @@
             </span>
             <button type="button" class="icon-btn" aria-label="Next list" title="Next list" data-testid="mini-next" @onclick="() => Move(1)">›</button>
         }
-        @* The window has no title bar: it moves from here (#313). *@
-        <span class="overlay-space" title="Drag to move" data-testid="mini-move" @ref="_handle"></span>
+        <span class="overlay-space"></span>
         <button type="button" class="icon-btn" aria-label="Open the app" title="Open the app" data-testid="mini-expand" @onclick="Window.ExpandAsync">⤢</button>
         <button type="button" class="icon-btn" aria-label="Hide" title="Hide (click its icon next to the clock to show it)" data-testid="mini-hide" @onclick="Window.HideAsync">–</button>
     </div>
@@ -59,7 +57,7 @@
         _index = ((_index + step) % count + count) % count;
     }
 
-    private ElementReference _handle, _grip;
+    private ElementReference _handle;
     private DotNetObjectReference<MiniPage>? _self;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,7 +66,6 @@
         {
             _self = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("tracker.dragWindow", _handle, _self);
-            await JS.InvokeVoidAsync("tracker.dragWindow", _grip, _self);
         }
     }
 
@@ -76,7 +73,7 @@
     public void MoveStart() => Window.MoveStart();
 
     [JSInvokable]
-    public void MoveBy(int x, int y) => Window.MoveBy(x, y);
+    public void Moving() => Window.Moving();
 
     [JSInvokable]
     public void MoveEnd() => Window.MoveEnd();

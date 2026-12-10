@@ -298,25 +298,24 @@ if (navigator.storage && navigator.storage.persist) {
         copyText: async (text) => {
             try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
         },
-        // The Windows app's small window moves from `handle` (#313, #317): the page follows the mouse and tells .NET how
-        // far it went since the button was pressed, in screen pixels, once per frame. No system move loop: it froze the page.
+        // The Windows app's small window moves from `handle`, not from its buttons (#313, #325): .NET follows the
+        // mouse itself (the page's own coordinates shook while the window moved); the page only says when, once per frame.
         dragWindow: (handle, dotnet) => {
-            let start = null, pending = null;
+            let moving = false, queued = false;
             handle.addEventListener("pointerdown", e => {
-                if (e.button !== 0) return;
-                start = { x: e.screenX, y: e.screenY };
+                if (e.button !== 0 || e.target.closest("button")) return;
+                moving = true;
                 handle.setPointerCapture(e.pointerId);
                 dotnet.invokeMethodAsync("MoveStart");
             });
-            handle.addEventListener("pointermove", e => {
-                if (!start) return;
-                const first = pending === null;
-                pending = [Math.round((e.screenX - start.x) * devicePixelRatio), Math.round((e.screenY - start.y) * devicePixelRatio)];
-                if (first) requestAnimationFrame(() => { dotnet.invokeMethodAsync("MoveBy", pending[0], pending[1]); pending = null; });
+            handle.addEventListener("pointermove", () => {
+                if (!moving || queued) return;
+                queued = true;
+                requestAnimationFrame(() => { queued = false; if (moving) dotnet.invokeMethodAsync("Moving"); });
             });
             const end = e => {
-                if (!start) return;
-                start = null;
+                if (!moving) return;
+                moving = false;
                 if (handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
                 dotnet.invokeMethodAsync("MoveEnd");
             };

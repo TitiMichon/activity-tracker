@@ -23,11 +23,11 @@ public interface IAppWindow
     /// <summary>Out of sight, until its icon next to the clock is clicked (#306).</summary>
     Task HideAsync();
 
-    /// <summary>A move starts (#313): <see cref="MoveBy"/> counts from where the window is now.</summary>
+    /// <summary>A move starts (#313): the window follows the mouse from now.</summary>
     void MoveStart();
 
-    /// <summary>The window, moved this far from where it was at <see cref="MoveStart"/>, in screen pixels.</summary>
-    void MoveBy(int x, int y);
+    /// <summary>The mouse moved: the window follows it (#325).</summary>
+    void Moving();
 
     /// <summary>The move is over: the window stays there, the next times too.</summary>
     void MoveEnd();
@@ -50,7 +50,7 @@ public sealed class NoAppWindow : IAppWindow
     {
     }
 
-    public void MoveBy(int x, int y)
+    public void Moving()
     {
     }
 

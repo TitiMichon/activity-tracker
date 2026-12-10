@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Windows app: the small window moves from its whole top bar, up to its top edge (not from its buttons), and no longer shakes while moved (#325).
+
 ### Fixed
 
 - Windows app: after an update, the restarted small window answers clicks again: the update waits for the old app's web view to close, and the window sets itself up even when Windows starts it in the background (#323).
