@@ -66,7 +66,7 @@ icon next to the clock.
    phone's data, link them in Settings → Sync.
 
 It updates itself: when a new version is out it shows **Update available**; click **Update** and it restarts in the
-new version. Your data is kept. Backups and exports go to Documents/Activity Tracker.
+new version. Your data is kept. Backups and exports go to Documents/Activity Tracker (Downloads/Activity Tracker when Windows protects Documents).
 
 ## Getting the updates
 

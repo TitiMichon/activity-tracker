@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows app: backups and exports go to Downloads/Activity Tracker when Windows' ransomware protection keeps the app out of Documents, instead of failing (#317).
+- Windows app: moving the small window no longer freezes it, and the black band no longer comes back at its top (#317).
+
 ## [2.22.3] - 2026-12-10
 
 ### Changed
