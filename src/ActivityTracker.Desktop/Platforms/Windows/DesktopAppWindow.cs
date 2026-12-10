@@ -38,6 +38,8 @@ public sealed class DesktopAppWindow : IAppWindow
                 return;
             }
 
+            _hitTest = OnHitTest;
+            SetWindowSubclass(WinRT.Interop.WindowNative.GetWindowHandle(native), _hitTest, 2, IntPtr.Zero);
             _tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(native), "Activity Tracker", Toggle,
                 ("Open the app", () => Expand()), ("Quit", Quit));
             native.AppWindow.Closing += (_, e) =>
@@ -131,6 +133,7 @@ public sealed class DesktopAppWindow : IAppWindow
         if (window.AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.SetBorderAndTitleBar(true, true);
+            presenter.IsMaximizable = true;
             presenter.IsAlwaysOnTop = false;
         }
 
@@ -161,6 +164,7 @@ public sealed class DesktopAppWindow : IAppWindow
         if (window.AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.SetBorderAndTitleBar(true, false);
+            presenter.IsMaximizable = false; // a double click there never makes it full screen (#311)
             presenter.IsAlwaysOnTop = true;
         }
 
@@ -180,6 +184,15 @@ public sealed class DesktopAppWindow : IAppWindow
     /// </summary>
     private void ShowTitleRow(Microsoft.UI.Xaml.Window window, bool shown)
     {
+        // Windows keeps a see-through strip over the title row that takes the clicks (drag, double click for full
+        // screen, #311): it goes with the row.
+        window.AppWindow.TitleBar.PreferredHeightOption = shown ? TitleBarHeightOption.Standard : TitleBarHeightOption.Collapsed;
+        if (Strip(WinRT.Interop.WindowNative.GetWindowHandle(window)) is var strip && strip != IntPtr.Zero && strip != _strip)
+        {
+            _strip = strip;
+            SetWindowSubclass(strip, _hitTest!, 3, IntPtr.Zero);
+        }
+
         if (Find(window.Content, "AppTitleBarContainer") is { } row)
         {
             row.Visibility = shown ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
@@ -232,6 +245,63 @@ public sealed class DesktopAppWindow : IAppWindow
 
         return null;
     }
+
+    /// <summary>Windows' see-through window over the title row, which takes its clicks.</summary>
+    private static IntPtr Strip(IntPtr window)
+    {
+        var found = IntPtr.Zero;
+        EnumChildWindows(window, (child, _) =>
+        {
+            var name = new System.Text.StringBuilder(64);
+            GetClassName(child, name, name.Capacity);
+            if (name.ToString() == "InputNonClientPointerSource")
+            {
+                found = child;
+                return false;
+            }
+
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    private delegate bool EnumProc(IntPtr window, IntPtr data);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr data);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int size);
+
+    private IntPtr _strip;
+    private static readonly IntPtr Transparent = new(-1);
+
+    private const uint HitTest = 0x0084;
+    private static readonly IntPtr Caption = new(2), Client = new(1);
+    private SubclassProc? _hitTest; // kept: Windows calls it as long as the window lives
+
+    /// <summary>
+    /// The small window has no title bar, but Windows still takes its top for one (MAUI's title row, hidden): the list
+    /// buttons there got dragged, and a double click made it full screen (#311). Small, it's all page.
+    /// </summary>
+    private IntPtr OnHitTest(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr data)
+    {
+        if (message == HitTest && _compact && window == _strip)
+        {
+            return Transparent; // the clicks go through to the page under it
+        }
+
+        var hit = DefSubclassProc(window, message, wParam, lParam);
+        return message == HitTest && _compact && hit == Caption ? Client : hit;
+    }
+
+    private delegate IntPtr SubclassProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr data);
+
+    [DllImport("comctl32.dll")]
+    private static extern bool SetWindowSubclass(IntPtr window, SubclassProc proc, nuint id, IntPtr data);
+
+    [DllImport("comctl32.dll")]
+    private static extern IntPtr DefSubclassProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     private static readonly IntPtr Topmost = new(-1), NotTopmost = new(-2);
 
