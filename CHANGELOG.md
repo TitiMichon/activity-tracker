@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.22.1] - 2026-12-10
+
 ### Fixed
 
 - Windows app: the ‹ › buttons at the top of the small window switch lists again, instead of dragging the window or, on a double click, making it full screen (#311).
