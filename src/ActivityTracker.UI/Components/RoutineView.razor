@@ -1,0 +1,212 @@
+@* A routine (#291): its elements (a plant...), each with its cares (water every 14 days...). A care shows when it was
+   last done and when it's next; ✓ marks it done today, due or not. Its to-do comes into Today by itself once due. *@
+@inherits TrackerComponentBase
+
+<div class="routine" data-testid="routine">
+    @foreach (var item in Items)
+    {
+        <section class="card routine-item" @key="item.Id" data-testid="routine-item">
+            @if (_editingItem == item.Id)
+            {
+                <form class="routine-form" data-testid="routine-item-edit" @onsubmit="() => SaveItemAsync(item)">
+                    <input class="input" aria-label="Name" maxlength="@RoutineItem.MaxNameLength" @bind="_itemName" @bind:event="oninput" />
+                    <IconPicker Value="@_itemIcon" ValueChanged="v => _itemIcon = v" />
+                    <div class="actions left">
+                        <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_itemName)">Save</button>
+                        <button type="button" class="btn" data-testid="routine-item-duplicate" @onclick="() => DuplicateItemAsync(item)">Duplicate</button>
+                        <span class="spacer"></span>
+                        <button type="button" class="btn ghost danger-text" data-testid="routine-item-delete" @onclick="() => DeleteItemAsync(item)">Delete</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <button type="button" class="routine-item-head" data-testid="routine-item-name" @onclick="() => EditItem(item)">
+                    <span class="routine-item-icon">@item.Icon</span><span>@item.Name</span>
+                </button>
+            }
+
+            <ul class="routine-cares">
+                @foreach (var care in item.Cares)
+                {
+                    var (last, next) = Tracker.CareDates(care);
+                    var late = next < Tracker.Today;
+                    <li class="routine-care @(late ? "late" : next == Tracker.Today ? "due" : "")" @key="care.Id" data-testid="routine-care">
+                        <button type="button" class="routine-care-main" data-testid="routine-care-name" @onclick="() => EditCare(item, care)">
+                            <span class="routine-care-name">@care.Name</span>
+                            <span class="routine-care-info">@Routines.Describe(care) · @Routines.LastDoneText(last, Tracker.Today)</span>
+                        </button>
+                        <span class="routine-care-next" data-testid="routine-care-next">
+                            @if (late)
+                            {
+                                <PixelGlyph Name="hourglass" />
+                            }
+                            @Routines.NextText(next, Tracker.Today)
+                        </span>
+                        <button type="button" class="routine-care-done" aria-label="@care.Name done today" title="Done today"
+                                disabled="@(last == Tracker.Today)" data-testid="routine-care-done" @onclick="() => Tracker.CareDoneAsync(care.Id)">✓</button>
+                    </li>
+                    @if (_care?.Id == care.Id && _careItem == item.Id)
+                    {
+                        <li>@CareForm(item, isNew: false)</li>
+                    }
+                }
+            </ul>
+
+            @if (_care is not null && _careItem == item.Id && item.Cares.All(c => c.Id != _care.Id))
+            {
+                @CareForm(item, isNew: true)
+            }
+            else
+            {
+                <button type="button" class="btn ghost routine-add-care" data-testid="routine-add-care" @onclick="() => NewCare(item)">+ Care</button>
+            }
+        </section>
+    }
+
+    <form class="todo-add" data-testid="routine-add-item-form" @onsubmit="AddItemAsync">
+        <input class="input" placeholder="@(Items.Count == 0 ? "First element, e.g. Begonia" : "Add an element")" aria-label="New element"
+               maxlength="@RoutineItem.MaxNameLength" data-testid="routine-add-item-input" @bind="_draft" @bind:event="oninput" />
+        <button type="submit" class="btn primary round" aria-label="Add" data-testid="routine-add-item" disabled="@string.IsNullOrWhiteSpace(_draft)"><NavIcon Name="plus" /></button>
+    </form>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TodoList List { get; set; } = default!;
+
+    private IReadOnlyList<RoutineItem> Items => List.Routine ?? [];
+
+    private string _draft = "";
+
+    private Guid? _editingItem;
+    private string _itemName = "";
+    private string _itemIcon = "";
+
+    // The care being edited or made, on a copy saved only with Save.
+    private RoutineCare? _care;
+    private Guid? _careItem;
+    private string _careDays = "";
+
+    private RenderFragment CareForm(RoutineItem item, bool isNew) => __builder =>
+    {
+        var care = _care!;
+        <form class="routine-form routine-care-form" data-testid="routine-care-edit" @onsubmit="() => SaveCareAsync(item)">
+            <input class="input" placeholder="Care, e.g. Water" aria-label="Care" maxlength="@RoutineCare.MaxNameLength" autofocus
+                   data-testid="routine-care-input" @bind="care.Name" @bind:event="oninput" />
+            <div class="routine-repeat">
+                @if (care.Repeat == CareRepeat.DaysOfMonth)
+                {
+                    <span>On the</span>
+                    <input class="input routine-days" inputmode="numeric" aria-label="Days of the month" placeholder="1, 15"
+                           data-testid="routine-care-days" @bind="_careDays" />
+                }
+                else
+                {
+                    <span>Every</span>
+                    <input class="input routine-every" type="number" min="1" max="@RoutineCare.MaxEvery" aria-label="Every"
+                           data-testid="routine-care-every" @bind="care.Every" />
+                }
+                <select class="input" aria-label="Repeat" data-testid="routine-care-repeat" @bind="care.Repeat">
+                    <option value="@CareRepeat.EveryDays">days</option>
+                    <option value="@CareRepeat.EveryWeeks">weeks</option>
+                    <option value="@CareRepeat.EveryMonths">months</option>
+                    <option value="@CareRepeat.DaysOfMonth">of the month</option>
+                </select>
+            </div>
+            @if (isNew)
+            {
+                <label class="routine-start">First time <input class="input" type="date" data-testid="routine-care-start" @bind="care.StartDate" /></label>
+            }
+            <div class="actions left">
+                <button type="submit" class="btn primary" data-testid="routine-care-save" disabled="@string.IsNullOrWhiteSpace(care.Name)">@(isNew ? "Add" : "Save")</button>
+                <button type="button" class="btn ghost" @onclick="() => _care = null">Cancel</button>
+                @if (!isNew)
+                {
+                    <span class="spacer"></span>
+                    <button type="button" class="btn ghost danger-text" data-testid="routine-care-delete" @onclick="() => DeleteCareAsync(item, care)">Delete</button>
+                }
+            </div>
+        </form>
+    };
+
+    private async Task AddItemAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_draft))
+        {
+            return;
+        }
+
+        var item = await Tracker.AddRoutineItemAsync(List.Id, _draft);
+        _draft = "";
+        NewCare(item); // an element is there for its cares
+    }
+
+    private void EditItem(RoutineItem item)
+    {
+        _editingItem = item.Id;
+        _itemName = item.Name;
+        _itemIcon = item.Icon;
+    }
+
+    private async Task SaveItemAsync(RoutineItem item)
+    {
+        if (string.IsNullOrWhiteSpace(_itemName))
+        {
+            return;
+        }
+
+        await Tracker.SaveRoutineItemAsync(List.Id, item.Id, _itemName, _itemIcon);
+        _editingItem = null;
+    }
+
+    private async Task DuplicateItemAsync(RoutineItem item)
+    {
+        var copy = await Tracker.DuplicateRoutineItemAsync(List.Id, item.Id);
+        EditItem(copy); // to name it
+    }
+
+    private async Task DeleteItemAsync(RoutineItem item)
+    {
+        await Tracker.DeleteRoutineItemAsync(List.Id, item.Id);
+        _editingItem = null;
+    }
+
+    private void NewCare(RoutineItem item)
+    {
+        _careItem = item.Id;
+        _care = new RoutineCare { StartDate = Tracker.Today };
+        _careDays = "1";
+    }
+
+    private void EditCare(RoutineItem item, RoutineCare care)
+    {
+        _careItem = item.Id;
+        _care = new RoutineCare { Id = care.Id, Name = care.Name, Repeat = care.Repeat, Every = care.Every, Days = care.Days?.ToList(), StartDate = care.StartDate };
+        _careDays = string.Join(", ", care.Days ?? [1]);
+    }
+
+    private async Task SaveCareAsync(RoutineItem item)
+    {
+        if (_care is not { } care || string.IsNullOrWhiteSpace(care.Name))
+        {
+            return;
+        }
+
+        care.Days = care.Repeat == CareRepeat.DaysOfMonth ? ParseDays(_careDays) : null;
+        await Tracker.SaveCareAsync(List.Id, item.Id, care);
+        _care = null;
+    }
+
+    private async Task DeleteCareAsync(RoutineItem item, RoutineCare care)
+    {
+        await Tracker.DeleteCareAsync(List.Id, item.Id, care.Id);
+        _care = null;
+    }
+
+    /// <summary>"1, 15" → [1, 15]: the numbers from 1 to 31.</summary>
+    public static List<int> ParseDays(string text) =>
+        text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => int.TryParse(p, out var day) ? day : 0)
+            .Where(d => d is >= 1 and <= 31)
+            .Distinct().Order().ToList();
+}

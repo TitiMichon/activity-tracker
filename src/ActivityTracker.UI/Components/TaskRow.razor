@@ -105,6 +105,10 @@
     /// <summary>The title and its badges.</summary>
     private RenderFragment TitleContent => __builder =>
     {
+        @if (Care is { } care)
+        {
+            <span class="todo-care-icon" aria-hidden="true">@care.Item.Icon</span>
+        }
         <span>@Item.Title</span>
         @if (SubtaskProgress.Text(Item) is { } progress)
         {
@@ -116,6 +120,15 @@
             @* An event's to-do (#248): a small clock and the days left before it. *@
             <span class="todo-countdown" title="@Event.Title" data-testid="task-countdown"
                   aria-label="@(left == 0 ? $"{Event.Title} today" : $"{Event.Title} in {left} days")"><PixelGlyph Name="clock" />@(left == 0 ? "today" : $"{left}d")</span>
+        }
+        else if (Care is not null)
+        {
+            @* A routine's care (#291): late, a yellow hourglass and the days late instead of the dates. *@
+            @if (Item is { IsDone: false, DueDate: { } due } && due < Tracker.Today)
+            {
+                var late = Tracker.Today.DayNumber - due.DayNumber;
+                <span class="todo-late" data-testid="task-late" aria-label="@late days late"><PixelGlyph Name="hourglass" />@(late)d</span>
+            }
         }
         else
         {
@@ -134,7 +147,8 @@
     ];
 
     /// <summary>"overdue" and "due-today" color the row, "soon" the due badge.</summary>
-    private string? UrgencyClass => TaskDates.Urgency(Item, Tracker.Today) switch
+    private string? UrgencyClass => Care is not null ? (Item is { IsDone: false } && Item.DueDate < Tracker.Today ? "late" : null)
+        : TaskDates.Urgency(Item, Tracker.Today) switch
     {
         TaskUrgency.Overdue => "overdue",
         TaskUrgency.DueToday => "due-today",
@@ -145,6 +159,9 @@
     /// <summary>The item's own list when it is not the one showing the row and it has colors.</summary>
     private TodoList? FromList => ShownIn is { } shown && Item.ListId != shown && Tracker.GetList(Item.ListId) is { } list
         && (list.Color is not null || list.TextColor is not null) ? list : null;
+
+    /// <summary>The care of a routine's to-do (#291): its element's icon, and the days late.</summary>
+    private CarePlace? Care => Tracker.CareOf(Item);
 
     /// <summary>The event of an event's to-do (#248): its color, and its countdown instead of the dates.</summary>
     private CalendarEvent? Event => Tracker.EventOf(Item);

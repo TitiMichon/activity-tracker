@@ -96,10 +96,14 @@ public sealed partial class TrackerService
         var name = source.Name.Length + " (copy)".Length > TodoList.MaxNameLength
             ? source.Name[..(TodoList.MaxNameLength - " (copy)".Length)] + " (copy)"
             : source.Name + " (copy)";
-        var copy = new TodoList { Name = name, Color = source.Color, TextColor = source.TextColor, ColorSlot = source.ColorSlot, OwnColor = source.OwnColor };
+        var copy = new TodoList
+        {
+            Name = name, Color = source.Color, TextColor = source.TextColor, ColorSlot = source.ColorSlot, OwnColor = source.OwnColor,
+            Icon = source.Icon, Routine = source.Routine?.Select(i => CopyOf(i, Today)).ToList(), // a routine: its elements and cares (#291)
+        };
         var index = _data.Lists.FindIndex(l => l.Id == id);
         _data.Lists.Insert(TodoList.IsBuiltIn(id) || index < 0 ? _data.Lists.Count : index + 1, copy);
-        foreach (var item in Services.TodoLists.Items(_data.Tasks, id, Today).ToList())
+        foreach (var item in Services.TodoLists.Items(_data.Tasks, id, Today).Where(t => t.CareId is null).ToList())
         {
             _data.Tasks.Add(new TaskItem
             {
@@ -286,6 +290,7 @@ public sealed partial class TrackerService
         {
             Services.TodoLists.Rollover(_data, Today);
             EventCalendar.Update(_data, Today, Now); // the events' to-dos whose day has come (#248)
+            Routines.Update(_data, Today, Now); // and the routines' cares that are due (#291)
         }
     }
 

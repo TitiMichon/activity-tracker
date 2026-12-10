@@ -317,6 +317,7 @@ public class UserJourneyTests(AppFixture app)
         // A list of my own, with an item also shown in Today: checking it there checks it in the list.
         await page.GetByRole(AriaRole.Link, new() { Name = "Todo" }).ClickAsync();
         await page.GetByTestId("todo-new").ClickAsync();
+        await page.GetByTestId("todo-new-list").ClickAsync(); // a plain list, not a routine (#291)
         await page.GetByTestId("todo-new-name").FillAsync("Holiday");
         await page.GetByTestId("todo-new-name").PressAsync("Enter");
         await Expect(page.GetByTestId("todo-view-name")).ToHaveTextAsync("Holiday");

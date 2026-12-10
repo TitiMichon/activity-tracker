@@ -48,6 +48,7 @@ public class TodoListViewTests : WebTestBase
         var cut = Render<TodoPage>();
 
         cut.Find("[data-testid=todo-new]").Click();
+        cut.Find("[data-testid=todo-new-list]").Click(); // a plain list, not a routine (#291)
         cut.Find("[data-testid=todo-new-name]").Input("Groceries");
         cut.Find("[data-testid=todo-new-form]").Submit();
 

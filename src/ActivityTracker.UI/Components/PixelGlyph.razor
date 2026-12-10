@@ -10,7 +10,7 @@
 </svg>
 
 @code {
-    /// <summary><c>calendar</c> or <c>clock</c>.</summary>
+    /// <summary><c>calendar</c>, <c>clock</c> or <c>hourglass</c>.</summary>
     [Parameter] public string Name { get; set; } = "calendar";
 
     // '#' is the line, '+' the inside, a little lighter.
@@ -39,6 +39,19 @@
             "#+++++++#",
             ".#+++++#.",
             "..#####..",
+        ],
+        // A routine's care late (#291).
+        ["hourglass"] =
+        [
+            "#########",
+            ".#+++++#.",
+            "..#+++#..",
+            "...#+#...",
+            "....#....",
+            "...#+#...",
+            "..#+++#..",
+            ".#+++++#.",
+            "#########",
         ],
     };
 
