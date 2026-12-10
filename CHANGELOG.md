@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-10
+
 ### Added
 
 - Windows app: the small window has no title bar and no taskbar button anymore, but an icon next to the clock (click to show or hide it, right-click to open the app or quit). Its buttons sit above the list: ‹ › (or the arrow keys) switch to-do lists, ⤢ opens the whole app, – hides it. Closing the whole app shrinks it back (#306).
