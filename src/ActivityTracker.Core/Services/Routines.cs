@@ -111,6 +111,8 @@ public static class Routines
     {
         var cares = Cares(data).ToDictionary(c => c.Care.Id);
         var changed = data.Tasks.RemoveAll(t => t is { CareId: { } id, IsDone: false } && !cares.ContainsKey(id)) > 0;
+        var items = data.Lists.Where(l => l.Routine is not null).SelectMany(l => l.Routine!).Select(i => i.Id).ToHashSet();
+        changed |= data.Tasks.RemoveAll(t => t is { RoutineItemId: { } item, IsDone: false } && !items.Contains(item)) > 0; // its element is gone (#296)
 
         foreach (var (list, item, care) in cares.Values)
         {

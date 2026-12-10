@@ -1420,7 +1420,9 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .todo-care-icon { margin-right: .3rem; }
 .routine-due { color: var(--late); opacity: 1; font-weight: 700; }
 .routine-card-icon { flex: none; }
-.todo-card-items .routine-card-when { margin-left: auto; flex: none; opacity: .7; font-size: .72rem; }
+.todo-card-items .routine-card-when { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 2px; --px: 1px; opacity: .75; font-size: .72rem; font-weight: 700; }
+.todo-card-items .routine-card-when.due { color: var(--warning); opacity: 1; }
+.todo-card-items .routine-card-when.late { color: var(--late); opacity: 1; }
 .todo-card-items li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .routine { display: flex; flex-direction: column; gap: .75rem; }
 .routine-item { display: flex; flex-direction: column; gap: .5rem; }
@@ -1446,7 +1448,6 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 }
 .routine-care.due .routine-care-done, .routine-care.late .routine-care-done { border-color: var(--late); }
 .routine-care-done:disabled { opacity: .4; cursor: default; }
-.routine-add-care { align-self: flex-start; }
 .routine-form { display: flex; flex-direction: column; gap: .45rem; }
 .routine-repeat { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .routine-every { width: 4.5rem; }
@@ -1481,3 +1482,7 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .sample-more { color: var(--muted); }
 .new-list-kind-name { font-weight: 700; text-align: center; }
 .routine-field { margin-bottom: 0; }
+/* An element's plain to-dos (#296). */
+.routine-adds { display: flex; gap: .4rem; flex-wrap: wrap; }
+.routine-todos { margin: 0; }
+.todo-element { margin-left: .3rem; color: var(--muted); font-size: .85em; }

@@ -105,11 +105,16 @@
     /// <summary>The title and its badges.</summary>
     private RenderFragment TitleContent => __builder =>
     {
-        @if (Care is { Item.Icon.Length: > 0 } care)
+        @if (Element is { } element && element.Item.Icon.Length > 0)
         {
-            <span class="todo-care-icon" aria-hidden="true">@care.Item.Icon</span>
+            <span class="todo-care-icon" aria-hidden="true">@element.Item.Icon</span>
         }
         <span>@Item.Title</span>
+        @if (Item.RoutineItemId is not null && ShownIn != Item.ListId && Element is { } of)
+        {
+            @* A plain to-do of a routine's element (#296), away from its routine: which element. *@
+            <span class="todo-element" data-testid="task-element">· @of.Item.Name</span>
+        }
         @if (SubtaskProgress.Text(Item) is { } progress)
         {
             <span class="todo-chip @(SubtaskProgress.AllDone(Item) ? "full" : "")" data-testid="subtask-progress"
@@ -162,6 +167,9 @@
 
     /// <summary>The care of a routine's to-do (#291): its element's icon, and the days late.</summary>
     private CarePlace? Care => Tracker.CareOf(Item);
+
+    /// <summary>The routine's element of a care's to-do or of a plain one (#296).</summary>
+    private (TodoList List, RoutineItem Item)? Element => Tracker.RoutineItemOf(Item);
 
     /// <summary>The event of an event's to-do (#248): its color, and its countdown instead of the dates.</summary>
     private CalendarEvent? Event => Tracker.EventOf(Item);

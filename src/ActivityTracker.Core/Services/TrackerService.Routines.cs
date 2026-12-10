@@ -111,6 +111,33 @@ public sealed partial class TrackerService
         await PersistAsync();
     }
 
+    /// <summary>A plain to-do for an element (#296): it shows under the element and in Today until checked.</summary>
+    /// <exception cref="ArgumentException">The title is empty or too long.</exception>
+    public async Task<TaskItem> AddRoutineTodoAsync(Guid listId, Guid itemId, string title)
+    {
+        var item = RoutineItemOf(listId, itemId);
+        var task = new TaskItem { Title = TaskValidator.CleanTitle(title), ListId = listId, RoutineItemId = item.Id, ViewIn = TodoList.TodayId, CreatedAt = Now };
+        _data.Tasks.Add(task);
+        await PersistAsync();
+        return task;
+    }
+
+    /// <summary>An element's plain to-dos (#296): the open ones, and the ones checked today.</summary>
+    public IReadOnlyList<TaskItem> RoutineTodos(Guid itemId) =>
+        _data.Tasks.Where(t => t.RoutineItemId == itemId && (!t.IsDone || DateOnly.FromDateTime(t.DoneAt!.Value) == Today)).ToList();
+
+    /// <summary>The element of a routine's to-do, plain (#296) or of a care (#291); null for any other item.</summary>
+    public (TodoList List, RoutineItem Item)? RoutineItemOf(TaskItem task)
+    {
+        if (CareOf(task) is { } care)
+        {
+            return (care.List, care.Item);
+        }
+
+        return task.RoutineItemId is { } id && _data.Lists.FirstOrDefault(l => l.Id == task.ListId) is { Routine: { } routine } list
+            && routine.FirstOrDefault(i => i.Id == id) is { } item ? (list, item) : null;
+    }
+
     /// <summary>The care of a routine's to-do (#291); null for any other item.</summary>
     public CarePlace? CareOf(TaskItem task) => task.CareId is { } id ? Routines.Find(_data, id) : null;
 

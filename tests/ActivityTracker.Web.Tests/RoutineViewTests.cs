@@ -108,6 +108,48 @@ public class RoutineViewTests : WebTestBase
     }
 
     [Fact]
+    public void An_element_gets_a_plain_to_do_that_goes_into_today()
+    {
+        var plants = Sync(Tracker.CreateRoutineAsync("Plants"));
+        var monstera = Sync(Tracker.AddRoutineItemAsync(plants.Id, "Monstera", "🌿"));
+        var cut = Open(plants);
+
+        cut.Find("[data-testid=routine-add-todo]").Click();
+        cut.Find("[data-testid=routine-todo-input]").Input("Insecticide");
+        cut.Find("[data-testid=routine-todo-form]").Submit();
+
+        Assert.Contains("Insecticide", cut.Find("[data-testid=routine-todo]").TextContent);
+        Assert.Empty(cut.FindAll("[data-testid=task-element]")); // on its routine, no need to say which element
+        var row = RenderToday().FindAll("li.todo").Single(r => r.TextContent.Contains("Insecticide"));
+        Assert.Contains("🌿", row.TextContent);
+        Assert.Equal("· Monstera", row.QuerySelector("[data-testid=task-element]")!.TextContent);
+
+        cut.Find("[data-testid=routine-todo] .todo-check").Change(true);
+        Assert.True(Assert.Single(Tracker.RoutineTodos(monstera.Id)).IsDone); // checked today: still shown
+
+        Sync(Tracker.AddRoutineTodoAsync(plants.Id, monstera.Id, "Repot it"));
+        Sync(Tracker.DeleteRoutineItemAsync(plants.Id, monstera.Id));
+        Assert.DoesNotContain(Tracker.TodoItems(TodoList.TodayId), t => t.Title == "Repot it"); // its element is gone
+    }
+
+    [Fact]
+    public void The_routine_card_shows_its_elements_with_the_days_before_their_next_task()
+    {
+        var plants = Sync(Tracker.CreateRoutineAsync("Plants"));
+        var begonia = Sync(Tracker.AddRoutineItemAsync(plants.Id, "Begonia"));
+        Sync(Tracker.AddRoutineItemAsync(plants.Id, "Monstera"));
+        Sync(Tracker.SaveCareAsync(plants.Id, begonia.Id, new RoutineCare { Name = "Water", Every = 7, StartDate = Today.AddDays(9) }));
+        Sync(Tracker.SaveCareAsync(plants.Id, begonia.Id, new RoutineCare { Name = "Fertilize", Every = 30, StartDate = Today.AddDays(7) }));
+
+        var elements = Render<TodoPage>().FindAll($"[data-list='{plants.Id}'] [data-testid=routine-card-element]");
+
+        Assert.Equal(2, elements.Count);
+        Assert.StartsWith("Begonia", elements[0].TextContent.Trim());
+        Assert.Equal("7d", elements[0].QuerySelector("[data-testid=routine-card-when]")!.TextContent.Trim()); // the soonest
+        Assert.Null(elements[1].QuerySelector("[data-testid=routine-card-when]")); // no task yet
+    }
+
+    [Fact]
     public void Days_of_the_month_are_typed_as_numbers()
     {
         Assert.Equal([1, 15, 31], ActivityTracker.UI.Components.RoutineView.ParseDays("15, 1 31, 40, x, 1"));
