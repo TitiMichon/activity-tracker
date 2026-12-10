@@ -45,6 +45,20 @@ public sealed class TodoList
     /// <summary>Shown on Today as a card with its items (#143). Not for Today itself.</summary>
     public bool PinnedOnToday { get; set; }
 
+    /// <summary>
+    /// A routine (#291) instead of a plain list: its elements and their cares, whose to-dos come by themselves. Null for a
+    /// plain list. An optional field: older apps ignore it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<RoutineItem>? Routine { get; set; }
+
+    /// <summary>The icon before its name (#291); null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Icon { get; set; }
+
+    [JsonIgnore]
+    public bool IsRoutine => Routine is not null;
+
     public static bool IsBuiltIn(Guid id) => id == TodayId || id == BacklogId;
 }
 

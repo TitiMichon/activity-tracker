@@ -60,6 +60,10 @@ public sealed class TaskItem
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateOnly? EventDate { get; set; }
 
+    /// <summary>For the to-do of a routine's care (#291): the care. Its <see cref="ListId"/> is the routine.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? CareId { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     /// <summary>When the task was ticked; null while it is still to do.</summary>
