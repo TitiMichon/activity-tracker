@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.20.1] - 2026-12-10
+
 ### Fixed
 
 - Settings → Sync: a linked phone can scan a code again, and when linking, the phone's data is the highlighted choice, so a quick tap never replaces it with the computer's (#304).
