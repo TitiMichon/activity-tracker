@@ -47,7 +47,8 @@ icon next to the clock.
    back), **–** hides it: click its icon next to the clock to show it again. Right-click the icon to quit. To get your
    phone's data, link them in Settings → Sync.
 
-To update, download the new zip and unzip it over the old folder: your data is kept.
+It updates itself: when a new version is out it shows **Update available**; click **Update** and it restarts in the
+new version. Your data is kept. Backups and exports go to Documents/Activity Tracker.
 
 ## Getting the updates
 
