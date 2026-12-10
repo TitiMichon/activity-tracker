@@ -1486,3 +1486,12 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .routine-adds { display: flex; gap: .4rem; flex-wrap: wrap; }
 .routine-todos { margin: 0; }
 .todo-element { margin-left: .3rem; color: var(--muted); font-size: .85em; }
+/* Routines in the calendar (#298). */
+.cal-routine { display: inline-flex; font-size: .7rem; line-height: 1; }
+.cal-routine.done, .cal-routine-item.done { opacity: .45; }
+.cal-routine-item.done .week-item-text { text-decoration: line-through; }
+.dp-routines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.dp-routines li { display: flex; align-items: center; gap: .4rem; }
+.dp-routines .cal-routine { font-size: 1rem; }
+.dp-routines small { margin-left: auto; color: var(--muted); }
+.dp-routines li.done span:nth-child(2) { text-decoration: line-through; color: var(--muted); }

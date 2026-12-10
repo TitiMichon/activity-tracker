@@ -28,6 +28,21 @@
         </button>
     </div>
 
+    @if (Tracker.RoutinesOn(Date) is { Count: > 0 } routines)
+    {
+        @* The routines shown in the calendar (#298): their tasks done, due or planned that day. *@
+        <ul class="dp-routines" data-testid="day-panel-routines">
+            @foreach (var r in routines)
+            {
+                <li class="@(r.State == RoutineDayState.Done ? "done" : "")" data-testid="day-panel-routine">
+                    <span class="cal-routine">@ActivityTracker.UI.Pages.CalendarPage.RoutineIcon(r.Place.List)</span>
+                    <span>@Routines.Title(r.Place.Item, r.Place.Care)</span>
+                    <small>@(r.State switch { RoutineDayState.Done => "done", RoutineDayState.Due => "to do", _ => "planned" })</small>
+                </li>
+            }
+        </ul>
+    }
+
     <div class="dp-activities" data-testid="day-panel-activities">
         @foreach (var e in Entries)
         {

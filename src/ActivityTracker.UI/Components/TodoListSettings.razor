@@ -69,6 +69,10 @@
     {
         <Toggle Value="List.PinnedOnToday" ValueChanged="v => Tracker.SetListPinnedAsync(List.Id, v)" TestId="todo-pin">Pin on Today</Toggle>
     }
+    @if (List.IsRoutine)
+    {
+        <Toggle Value="List.ShowInCalendar" ValueChanged="v => Tracker.SetShowInCalendarAsync(List.Id, v)" TestId="todo-calendar">Show in calendar</Toggle>
+    }
     <Toggle Value="List.Locked" ValueChanged="v => Tracker.SetListLockedAsync(List.Id, v)" TestId="todo-lock">Lock</Toggle>
 
     <div class="todo-settings-row">
