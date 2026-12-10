@@ -78,6 +78,21 @@ public static class Routines
         return after.AddDays(1); // never reached: every month has a first day
     }
 
+    /// <summary>
+    /// The days in <paramref name="from"/>..<paramref name="to"/> a care will be due (#298): <paramref name="next"/>, then
+    /// each next round as if done on its day.
+    /// </summary>
+    public static IEnumerable<DateOnly> Planned(RoutineCare care, DateOnly next, DateOnly from, DateOnly to)
+    {
+        for (var day = next; day <= to; day = NextDue(care, day))
+        {
+            if (day >= from)
+            {
+                yield return day;
+            }
+        }
+    }
+
     /// <summary>"every 14 days", "every month", "on the 1st and 15th".</summary>
     public static string Describe(RoutineCare care)
     {

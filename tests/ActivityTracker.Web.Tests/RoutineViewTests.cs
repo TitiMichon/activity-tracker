@@ -150,6 +150,25 @@ public class RoutineViewTests : WebTestBase
     }
 
     [Fact]
+    public void A_routine_shows_in_the_calendar_once_its_setting_is_on()
+    {
+        var plants = Sync(Tracker.CreateRoutineAsync("Plants", "🪴"));
+        var begonia = Sync(Tracker.AddRoutineItemAsync(plants.Id, "Begonia"));
+        Sync(Tracker.SaveCareAsync(plants.Id, begonia.Id, new RoutineCare { Name = "Water", Every = 7, StartDate = Today.AddDays(2) }));
+        AngleSharp.Dom.IElement Day(IRenderedComponent<CalendarPage> month) =>
+            month.FindAll(".month-day").First(d => d.GetAttribute("data-date") == Today.AddDays(2).ToString("yyyy-MM-dd"));
+        Assert.Null(Day(Render<CalendarPage>()).QuerySelector("[data-testid=calendar-routine]"));
+
+        var settings = Open(plants);
+        settings.Find("[data-testid=todo-settings-open]").Click();
+        settings.Find("[data-testid=todo-calendar]").Change(true);
+
+        var routine = Day(Render<CalendarPage>()).QuerySelector("[data-testid=calendar-routine]")!;
+        Assert.Equal("🪴", routine.TextContent);
+        Assert.Equal("Water · Begonia", routine.GetAttribute("title"));
+    }
+
+    [Fact]
     public void Days_of_the_month_are_typed_as_numbers()
     {
         Assert.Equal([1, 15, 31], ActivityTracker.UI.Components.RoutineView.ParseDays("15, 1 31, 40, x, 1"));

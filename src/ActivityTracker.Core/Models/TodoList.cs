@@ -59,6 +59,10 @@ public sealed class TodoList
     [JsonIgnore]
     public bool IsRoutine => Routine is not null;
 
+    /// <summary>A routine's tasks shown in the calendar (#298), with its icon. An optional field: older apps ignore it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ShowInCalendar { get; set; }
+
     public static bool IsBuiltIn(Guid id) => id == TodayId || id == BacklogId;
 }
 

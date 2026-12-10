@@ -60,6 +60,14 @@
                             <span class="week-item-text">@ev.Title <small>@ev.Time?.ToString("HH:mm")</small></span>
                         </span>
                     }
+                    @foreach (var r in Tracker.RoutinesOn(day))
+                    {
+                        @* A routine shown in the calendar (#298): its task, with the routine's icon. *@
+                        <span class="week-item cal-routine-item @(r.State == RoutineDayState.Done ? "done" : "")" data-testid="calendar-routine">
+                            <span class="cal-routine">@RoutineIcon(r.Place.List)</span>
+                            <span class="week-item-text">@Routines.Title(r.Place.Item, r.Place.Care)</span>
+                        </span>
+                    }
                     @foreach (var e in entries)
                     {
                         if (Tracker.GetActivity(e.ActivityId) is not { IsTracker: false } a)
@@ -120,6 +128,13 @@
                             {
                                 @* A small calendar in the event's color next to the day (#248). *@
                                 <span class="cal-event-icon" style="--c:@ev.Color" title="@ev.Title" data-testid="calendar-event"><PixelGlyph /></span>
+                            }
+                            @foreach (var routine in Tracker.RoutinesOn(day).GroupBy(r => r.Place.List.Id).Take(2))
+                            {
+                                @* A routine with a task that day (#298): its icon, faded once all done. *@
+                                <span class="cal-routine @(routine.All(r => r.State == RoutineDayState.Done) ? "done" : "")"
+                                      title="@string.Join(", ", routine.Select(r => Routines.Title(r.Place.Item, r.Place.Care)))"
+                                      data-testid="calendar-routine">@RoutineIcon(routine.First().Place.List)</span>
                             }
                             @if (hasNote)
                             {
@@ -253,6 +268,9 @@
         !activity.HideFromCalendar;
 
     /// <summary>One badge per activity and look: repeated check-ins (e.g. water) show a count.</summary>
+    /// <summary>A routine's icon in the calendar (#298); 🔁 when it has none.</summary>
+    public static string RoutineIcon(TodoList list) => list.Icon ?? "🔁";
+
     /// <summary>", events: Drawing evening, Birthday" (#248).</summary>
     private string EventsLabel(DateOnly day) =>
         Tracker.EventsOn(day) is { Count: > 0 } events ? $", events: {string.Join(", ", events.Select(e => e.Title))}" : "";

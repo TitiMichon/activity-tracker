@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Routines in the calendar: turn on "Show in calendar" in a routine's settings to see its icon on the days its tasks were done, are due, or are planned, and its tasks in the day panel (#298).
+
 ## [2.18.0] - 2026-12-10
 
 ### Added
