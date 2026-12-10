@@ -113,23 +113,36 @@ public sealed class DesktopAppWindow : IAppWindow
     }
 
     private PointInt32 _moveFrom;
+    private Point _mouseFrom;
 
-    /// <summary>A move from the page starts (#313, #317): the page follows the mouse, no system move loop.</summary>
+    /// <summary>
+    /// A move from the page starts (#313, #317): the window follows the mouse as Windows sees it (#325: the page's own
+    /// coordinates shook while the window moved), no system move loop.
+    /// </summary>
     public void MoveStart() => MainThread.BeginInvokeOnMainThread(() =>
     {
-        if (Native() is { } window)
+        if (Native() is { } window && GetCursorPos(out _mouseFrom))
         {
             _moveFrom = window.AppWindow.Position;
         }
     });
 
-    public void MoveBy(int x, int y) => MainThread.BeginInvokeOnMainThread(() =>
+    public void Moving() => MainThread.BeginInvokeOnMainThread(() =>
     {
-        if (_compact && Native() is { } window)
+        if (_compact && Native() is { } window && GetCursorPos(out var mouse))
         {
-            window.AppWindow.Move(new PointInt32(_moveFrom.X + x, _moveFrom.Y + y));
+            window.AppWindow.Move(new PointInt32(_moveFrom.X + mouse.X - _mouseFrom.X, _moveFrom.Y + mouse.Y - _mouseFrom.Y));
         }
     });
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X, Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out Point point);
 
     /// <summary>It stays there, the next times too.</summary>
     public void MoveEnd() => MainThread.BeginInvokeOnMainThread(() =>

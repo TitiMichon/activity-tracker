@@ -1500,12 +1500,12 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .dp-routines li.done span:nth-child(2) { text-decoration: line-through; color: var(--muted); }
 
 /* The Windows app's small window (#302): a to-do list (the window itself is a bit see-through), its buttons above (#306). */
-.app.mini .content { padding: .5rem; max-width: none; height: 100vh; overflow-y: auto; scrollbar-width: thin; gap: .35rem; }
+.app.mini .content { padding: 0 .5rem .5rem; max-width: none; height: 100vh; overflow-y: auto; scrollbar-width: thin; gap: .35rem; }
 .mini-overlay { outline: none; display: flex; flex-direction: column; gap: .35rem; }
-.overlay-bar { display: flex; align-items: center; gap: .15rem; }
+.overlay-bar { display: flex; align-items: center; gap: .15rem; padding-top: .5rem; cursor: move; position: sticky; top: 0; z-index: 5; background: var(--bg); }
+.overlay-bar .icon-btn { cursor: pointer; }
 .overlay-bar .icon-btn { width: 32px; height: 32px; font-size: 1.1rem; }
-.overlay-grip { position: fixed; top: 0; left: 0; right: 0; height: .5rem; cursor: move; z-index: 5; }
-.overlay-space { flex: 1; align-self: stretch; min-height: 32px; cursor: move; }
+.overlay-space { flex: 1; }
 .overlay-dots { display: flex; gap: 4px; }
 .overlay-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .45; }
 .overlay-dot.on { background: var(--accent); opacity: 1; }
