@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-12-10
+
 ### Added
 
 - Windows app: Settings → Windows puts a shortcut on the desktop and starts the app with Windows (#324).
