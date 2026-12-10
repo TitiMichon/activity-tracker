@@ -9,18 +9,44 @@ namespace ActivityTracker.Desktop;
 /// </summary>
 public static class WindowsFolders
 {
-    public const string Name = "Documents/Activity Tracker";
+    private static readonly Lazy<(string Path, string Name)> Chosen = new(Choose);
 
-    public static string Documents => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Activity Tracker");
+    /// <summary>Where the files go: Documents/Activity Tracker, or Downloads/Activity Tracker when Windows protects Documents.</summary>
+    public static string Folder => Chosen.Value.Path;
+
+    /// <summary>The folder's name, shown in Settings.</summary>
+    public static string Name => Chosen.Value.Name;
+
+    /// <summary>
+    /// Documents when the app can write there. Windows' controlled folder access (ransomware protection) keeps apps it
+    /// doesn't know out of Documents (#317): Downloads then, which it leaves open.
+    /// </summary>
+    private static (string, string) Choose()
+    {
+        var documents = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Activity Tracker");
+        try
+        {
+            Directory.CreateDirectory(documents);
+            var probe = System.IO.Path.Combine(documents, ".write-test");
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+            return (documents, "Documents/Activity Tracker");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            var downloads = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "Activity Tracker");
+            return (downloads, "Downloads/Activity Tracker");
+        }
+    }
 }
 
-/// <summary>Saves the file in Documents/Activity Tracker and shows it in the Explorer.</summary>
+/// <summary>Saves the file in the app's folder (<see cref="WindowsFolders"/>) and shows it in the Explorer.</summary>
 public sealed class WindowsFileExporter : IFileExporter
 {
     public async Task ExportAsync(string fileName, string contentType, string content)
     {
-        Directory.CreateDirectory(WindowsFolders.Documents);
-        var path = Path.Combine(WindowsFolders.Documents, fileName);
+        Directory.CreateDirectory(WindowsFolders.Folder);
+        var path = Path.Combine(WindowsFolders.Folder, fileName);
         await File.WriteAllTextAsync(path, content);
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
     }
@@ -37,14 +63,14 @@ public sealed class WindowsDeviceDetails : IDeviceDetails
     }
 }
 
-/// <summary>Backups written on their own in Documents/Activity Tracker, kept when the app is deleted.</summary>
+/// <summary>Backups written on their own in the app's folder (<see cref="WindowsFolders"/>), kept when the app is deleted.</summary>
 public sealed class WindowsBackupFolder : IBackupFolder
 {
     public const string FolderId = "documents";
 
     public bool IsSupported => true;
 
-    public BackupFolderChoice? Default { get; } = new(FolderId, WindowsFolders.Name);
+    public BackupFolderChoice? Default => new(FolderId, WindowsFolders.Name);
 
     public Task RequestAccessAsync() => Task.CompletedTask;
 
@@ -52,8 +78,8 @@ public sealed class WindowsBackupFolder : IBackupFolder
     {
         try
         {
-            Directory.CreateDirectory(WindowsFolders.Documents);
-            await File.WriteAllTextAsync(Path.Combine(WindowsFolders.Documents, fileName), content);
+            Directory.CreateDirectory(WindowsFolders.Folder);
+            await File.WriteAllTextAsync(Path.Combine(WindowsFolders.Folder, fileName), content);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -62,13 +88,13 @@ public sealed class WindowsBackupFolder : IBackupFolder
     }
 
     public Task<IReadOnlyList<string>> ListAsync(string folder) => Task.FromResult<IReadOnlyList<string>>(
-        Directory.Exists(WindowsFolders.Documents)
-            ? Directory.GetFiles(WindowsFolders.Documents).Select(f => Path.GetFileName(f)!).ToList()
+        Directory.Exists(WindowsFolders.Folder)
+            ? Directory.GetFiles(WindowsFolders.Folder).Select(f => Path.GetFileName(f)!).ToList()
             : []);
 
     public Task DeleteAsync(string folder, string fileName)
     {
-        File.Delete(Path.Combine(WindowsFolders.Documents, fileName));
+        File.Delete(Path.Combine(WindowsFolders.Folder, fileName));
         return Task.CompletedTask;
     }
 }

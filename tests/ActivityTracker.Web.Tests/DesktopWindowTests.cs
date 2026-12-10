@@ -50,15 +50,20 @@ public class DesktopWindowTests : WebTestBase
     }
 
     [Fact]
-    public void The_small_window_moves_from_the_space_in_its_bar()
+    public async Task The_small_window_moves_from_the_space_in_its_bar()
     {
+        AppWindow.CanCompact = true;
+        var drag = JSInterop.SetupVoid("tracker.dragWindow", _ => true);
         var cut = Render<MiniPage>();
 
-        cut.Find("[data-testid=mini-move]").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { Button = 2 });
-        Assert.Empty(AppWindow.Calls); // a right click doesn't
-
-        cut.Find("[data-testid=mini-move]").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { Button = 0 });
-        Assert.Equal(["move"], AppWindow.Calls);
+        Assert.Single(drag.Invocations); // the page follows the mouse from there
+        await cut.InvokeAsync(() =>
+        {
+            cut.Instance.MoveStart();
+            cut.Instance.MoveBy(-40, 12);
+            cut.Instance.MoveEnd();
+        });
+        Assert.Equal(["move start", "move -40,12", "move end"], AppWindow.Calls);
     }
 
     [Fact]
@@ -185,5 +190,9 @@ public sealed class FakeAppWindow : IAppWindow
         return Task.CompletedTask;
     }
 
-    public void StartMove() => Calls.Add("move");
+    public void MoveStart() => Calls.Add("move start");
+
+    public void MoveBy(int x, int y) => Calls.Add($"move {x},{y}");
+
+    public void MoveEnd() => Calls.Add("move end");
 }
