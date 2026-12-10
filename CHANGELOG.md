@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-10
+
 ### Fixed
 
 - The gold recap bubble in the shop floats over the page again with a theme on, instead of pushing the shop down and showing through (#299).
