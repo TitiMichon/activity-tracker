@@ -111,6 +111,27 @@ public class DesktopWindowTests : WebTestBase
     }
 
     [Fact]
+    public async Task The_small_window_offers_updates_too()
+    {
+        Updater.IsSupported = true;
+        Services.AddSingleton<IKeyValueStorage>(new MemoryKeyValueStorage());
+        Releases.Add("v99.0.0");
+        await Services.GetRequiredService<ActivityTracker.UI.Services.UpdateService>().CheckAsync();
+        Nav.NavigateTo(MiniPage.Path);
+
+        var cut = RenderLayout();
+
+        Assert.Contains("v99.0.0", cut.Find("[data-testid=update-banner]").TextContent);
+    }
+
+    [Fact]
+    public void The_windows_app_downloads_the_releases_zip()
+    {
+        Assert.Equal("https://github.com/TitiMichon/activity-tracker/releases/download/v2.22.0/activity-tracker-v2.22.0-windows.zip",
+            ActivityTracker.UI.Services.GitHubReleaseFeed.WindowsZipUrl("v2.22.0"));
+    }
+
+    [Fact]
     public void The_whole_app_keeps_its_tabs_and_theme()
     {
         Sync(Tracker.ApplyThemeAsync(TestTheme));

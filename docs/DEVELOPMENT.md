@@ -85,6 +85,11 @@ whole app (`IAppWindow.ExpandAsync`); **⤡** on Today or closing it makes it sm
 the layout, which shows the matching page. Its data is a file in the user's app data folder; it links to the phone with
 Settings → Sync.
 
+Its platform services are native (#308): services living outside the page can't run its JavaScript in a
+BlazorWebView. Backups and exports go to Documents/Activity Tracker. It updates itself (`WindowsAppUpdater`, #309):
+it downloads the release's `-windows.zip`, and a small script waits for the app to close, copies the new files over it
+and starts it again.
+
 A see-through web view can't show a blurred (acrylic) backdrop in WinUI 3: it paints the theme's page color instead. So
 the whole window is made see-through (a layered window), not blurred.
 

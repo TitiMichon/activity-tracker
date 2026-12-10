@@ -109,7 +109,8 @@ public sealed class DesktopAppWindow : IAppWindow
         }
     }
 
-    private void Quit()
+    /// <summary>Closes the app for good (the icon's menu, or an update).</summary>
+    public void Quit()
     {
         _quitting = true;
         _tray?.Dispose();
