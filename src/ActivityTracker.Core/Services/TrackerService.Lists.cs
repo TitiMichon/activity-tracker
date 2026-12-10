@@ -105,7 +105,7 @@ public sealed partial class TrackerService
         };
         var index = _data.Lists.FindIndex(l => l.Id == id);
         _data.Lists.Insert(TodoList.IsBuiltIn(id) || index < 0 ? _data.Lists.Count : index + 1, copy);
-        foreach (var item in Services.TodoLists.Items(_data.Tasks, id, Today).Where(t => t.CareId is null).ToList())
+        foreach (var item in Services.TodoLists.Items(_data.Tasks, id, Today).Where(t => t is { CareId: null, RoutineItemId: null }).ToList())
         {
             _data.Tasks.Add(new TaskItem
             {

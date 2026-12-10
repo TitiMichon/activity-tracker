@@ -64,6 +64,10 @@ public sealed class TaskItem
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? CareId { get; set; }
 
+    /// <summary>For a plain to-do of a routine's element (#296), e.g. "Insecticide" for the Monstera.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? RoutineItemId { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     /// <summary>When the task was ticked; null while it is still to do.</summary>
