@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.22.4] - 2026-12-10
+
 ### Fixed
 
 - Windows app: backups and exports go to Downloads/Activity Tracker when Windows' ransomware protection keeps the app out of Documents, instead of failing (#317).
