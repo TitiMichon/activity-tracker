@@ -62,8 +62,9 @@ icon next to the clock.
    `activity-tracker-vX.Y.Z-windows.zip` and unzip it where you like (e.g. in Documents).
 2. Run `ActivityTracker.Desktop.exe`. Windows may say it protected your PC: click **More info** → **Run anyway**.
 3. **‹ ›** (or the arrow keys) switch lists, **⤢** opens the whole app (**⤡** on Today, or closing it, shrinks it
-   back), **–** hides it: click its icon next to the clock to show it again. Drag it from the empty space at its top to move it. Right-click the icon to quit. To get your
+   back), **–** hides it: click its icon next to the clock to show it again. Drag it from its top bar to move it. Right-click the icon to quit. To get your
    phone's data, link them in Settings → Sync.
+4. Settings → Windows: **Add to desktop** puts a shortcut on your desktop, **Start with Windows** opens it when you log in.
 
 It updates itself: when a new version is out it shows **Update available**; click **Update** and it restarts in the
 new version. Your data is kept. Backups and exports go to Documents/Activity Tracker (Downloads/Activity Tracker when Windows protects Documents).
