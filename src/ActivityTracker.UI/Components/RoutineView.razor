@@ -56,13 +56,36 @@
                 }
             </ul>
 
+            @{ var todos = Tracker.RoutineTodos(item.Id); }
+            @if (todos.Count > 0)
+            {
+                @* Its plain to-dos (#296), also in Today until checked. *@
+                <ul class="todo-list routine-todos" data-testid="routine-todos">
+                    @foreach (var todo in todos)
+                    {
+                        <TaskRow @key="todo.Id" Item="todo" TestId="routine-todo" ShownIn="List.Id" ShowActivity="false" />
+                    }
+                </ul>
+            }
+
             @if (_care is not null && _careItem == item.Id && item.Cares.All(c => c.Id != _care.Id))
             {
                 @CareForm(item, isNew: true)
             }
+            else if (_todoItem == item.Id)
+            {
+                <form class="todo-add" data-testid="routine-todo-form" @onsubmit="() => AddTodoAsync(item)">
+                    <input class="input" aria-label="New to-do for @item.Name" maxlength="@TaskItem.MaxTitleLength" autofocus
+                           data-testid="routine-todo-input" @bind="_todoDraft" @bind:event="oninput" />
+                    <button type="submit" class="btn primary round" aria-label="Add" data-testid="routine-todo-add" disabled="@string.IsNullOrWhiteSpace(_todoDraft)"><NavIcon Name="plus" /></button>
+                </form>
+            }
             else
             {
-                <button type="button" class="btn ghost routine-add-care" data-testid="routine-add-care" @onclick="() => NewCare(item)">+ Task</button>
+                <div class="routine-adds">
+                    <button type="button" class="btn ghost" data-testid="routine-add-care" @onclick="() => NewCare(item)">+ Task</button>
+                    <button type="button" class="btn ghost" data-testid="routine-add-todo" @onclick="() => { _todoItem = item.Id; _todoDraft = string.Empty; _care = null; }">+ To-do</button>
+                </div>
             }
         </section>
     }
@@ -80,6 +103,21 @@
     private IReadOnlyList<RoutineItem> Items => List.Routine ?? [];
 
     private string _draft = "";
+
+    // The element getting a plain to-do (#296).
+    private Guid? _todoItem;
+    private string _todoDraft = "";
+
+    private async Task AddTodoAsync(RoutineItem item)
+    {
+        if (string.IsNullOrWhiteSpace(_todoDraft))
+        {
+            return;
+        }
+
+        await Tracker.AddRoutineTodoAsync(List.Id, item.Id, _todoDraft);
+        _todoItem = null;
+    }
 
     private Guid? _editingItem;
     private string _itemName = "";
@@ -178,6 +216,7 @@
 
     private void NewCare(RoutineItem item)
     {
+        _todoItem = null;
         _careItem = item.Id;
         _care = new RoutineCare { StartDate = Tracker.Today };
         _careDays = "1";

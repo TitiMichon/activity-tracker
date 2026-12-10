@@ -44,9 +44,23 @@
             @if (list.IsRoutine)
             {
                 <ul class="todo-card-items" aria-hidden="true">
-                    @foreach (var (careIcon, name, when) in RoutinePreview(list).Take(PreviewSize))
+                    @foreach (var (element, next) in RoutinePreview(list).Take(PreviewSize))
                     {
-                        <li><span class="routine-card-icon">@careIcon</span><span>@name</span><span class="routine-card-when">@when</span></li>
+                        @* Its elements only (#296), each with the days before its next task. *@
+                        <li data-testid="routine-card-element">
+                            @if (element.Icon.Length > 0)
+                            {
+                                <span class="routine-card-icon">@element.Icon</span>
+                            }
+                            <span>@element.Name</span>
+                            @if (next is { } day)
+                            {
+                                var days = day.DayNumber - Tracker.Today.DayNumber;
+                                <span class="routine-card-when @(days < 0 ? "late" : days == 0 ? "due" : "")" data-testid="routine-card-when">
+                                    <PixelGlyph Name="@(days < 0 ? "hourglass" : "clock")" />@(days == 0 ? "today" : $"{Math.Abs(days)}d")
+                                </span>
+                            }
+                        </li>
                     }
                 </ul>
             }
@@ -79,11 +93,7 @@
         Nav.NavigateTo(TodoListPage.Href(list.Id));
     }
 
-    /// <summary>A routine's cares, the soonest first: its element's icon, "Water · Begonia" and when.</summary>
-    private IEnumerable<(string Icon, string Name, string When)> RoutinePreview(TodoList list) =>
-        (list.Routine ?? [])
-            .SelectMany(item => item.Cares.Select(care => (item, care, Tracker.CareDates(care).Next)))
-            .OrderBy(c => c.Next)
-            .Select(c => (c.item.Icon, ActivityTracker.Core.Services.Routines.Title(c.item, c.care),
-                ActivityTracker.Core.Services.Routines.NextText(c.Next, Tracker.Today)));
+    /// <summary>A routine's elements, in order, with the day of their next task (null without tasks).</summary>
+    private IEnumerable<(RoutineItem Element, DateOnly? Next)> RoutinePreview(TodoList list) =>
+        (list.Routine ?? []).Select(item => (item, item.Cares.Select(care => (DateOnly?)Tracker.CareDates(care).Next).Min()));
 }
