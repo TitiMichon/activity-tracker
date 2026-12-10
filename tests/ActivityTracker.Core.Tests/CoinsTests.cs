@@ -97,6 +97,48 @@ public class CoinsTests
     }
 
     [Fact]
+    public void Steps_give_2_gold_at_the_target_and_5_more_at_the_stretch()
+    {
+        var day = new DateOnly(2026, 12, 14); // after the rule came (#288)
+        var steps = new Activity
+        {
+            Name = "Steps", Kind = ActivityKind.Quantity, Unit = "steps", Source = Activity.StepsSource, StartDate = day.AddDays(-30),
+            Schedule = new Schedule { Frequency = Frequency.Daily }, Goal = ActivityTemplates.StepsGoal(),
+        };
+        var data = new TrackerData { Activities = [steps] };
+        void Walk(double count) => data.Entries.Add(new Entry { ActivityId = steps.Id, Timestamp = day.ToDateTime(new TimeOnly(18, 0)), Value = count });
+        int Gold() => Rewards.Compute(data, day).Where(r => r.Source == RewardSource.Activity).Sum(r => r.Gold);
+        int Left() => Coins.ActivityGoldLeft(data, steps, Rewards.Compute(data, day), day);
+
+        Walk(3000);
+        Assert.Equal(0, Gold()); // logged, but not the usual 5
+        Assert.Equal(Rewards.StepsTargetGold + Rewards.StepsStretchGold, Left());
+
+        Walk(3500);
+        Assert.Equal(Rewards.StepsTargetGold, Gold());
+        Assert.Equal(Rewards.StepsStretchGold, Left());
+        Assert.Equal(CoinState.Possible, Coins.ActivityToday(data, steps, Rewards.Compute(data, day), day));
+
+        Walk(4000);
+        Assert.Equal(Rewards.StepsTargetGold + Rewards.StepsStretchGold, Gold());
+        Assert.Equal(0, Left());
+        Assert.Equal(CoinState.Earned, Coins.ActivityToday(data, steps, Rewards.Compute(data, day), day));
+    }
+
+    [Fact]
+    public void Steps_gold_before_the_rule_stays()
+    {
+        var steps = new Activity
+        {
+            Name = "Steps", Kind = ActivityKind.Quantity, Source = Activity.StepsSource, StartDate = Monday.AddDays(-30),
+            Schedule = new Schedule { Frequency = Frequency.Daily }, Goal = ActivityTemplates.StepsGoal(),
+        };
+        var data = new TrackerData { Activities = [steps], Entries = [new Entry { ActivityId = steps.Id, Timestamp = Monday.ToDateTime(new TimeOnly(18, 0)), Value = 100 }] };
+
+        Assert.Equal(Rewards.ActivityGold, Rewards.Compute(data, Monday).Where(r => r.Source == RewardSource.Activity).Sum(r => r.Gold));
+    }
+
+    [Fact]
     public void Gold_earned_before_the_rule_stays()
     {
         var gym = Check("Gym");
