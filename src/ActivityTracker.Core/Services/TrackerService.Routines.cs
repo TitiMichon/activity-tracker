@@ -138,6 +138,52 @@ public sealed partial class TrackerService
             && routine.FirstOrDefault(i => i.Id == id) is { } item ? (list, item) : null;
     }
 
+    /// <summary>A routine shown in the calendar or not (#298).</summary>
+    public async Task SetShowInCalendarAsync(Guid listId, bool show)
+    {
+        RequireOwnList(listId).ShowInCalendar = show;
+        await PersistAsync();
+    }
+
+    /// <summary>
+    /// The routines' tasks on a day (#298), for the routines shown in the calendar: done that day; due that day (open, or
+    /// still open and late on today); or planned for a day to come.
+    /// </summary>
+    public IReadOnlyList<RoutineDay> RoutinesOn(DateOnly day)
+    {
+        var shown = Routines.Cares(_data).Where(c => c.List.ShowInCalendar).ToList();
+        if (shown.Count == 0)
+        {
+            return [];
+        }
+
+        RollTodoDay();
+        var today = Today;
+        var result = new List<RoutineDay>();
+        foreach (var place in shown)
+        {
+            var tasks = _data.Tasks.Where(t => t.CareId == place.Care.Id).ToList();
+            if (tasks.Any(t => t.DoneAt is { } at && DateOnly.FromDateTime(at) == day))
+            {
+                result.Add(new RoutineDay(place, RoutineDayState.Done));
+            }
+            else if (day == today && tasks.Any(t => !t.IsDone && t.DueDate <= today))
+            {
+                result.Add(new RoutineDay(place, RoutineDayState.Due));
+            }
+            else if (day > today && Routines.Planned(place.Care, PlannedFrom(place.Care, today), day, day).Any())
+            {
+                result.Add(new RoutineDay(place, RoutineDayState.Planned));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>The next day a care is planned after today: its next, or once done today when it's due or late.</summary>
+    private DateOnly PlannedFrom(RoutineCare care, DateOnly today) =>
+        CareDates(care).Next is var next && next > today ? next : Routines.NextDue(care, today);
+
     /// <summary>The care of a routine's to-do (#291); null for any other item.</summary>
     public CarePlace? CareOf(TaskItem task) => task.CareId is { } id ? Routines.Find(_data, id) : null;
 
@@ -189,4 +235,14 @@ public sealed partial class TrackerService
     }
 
     private static string? CleanIcon(string? icon) => string.IsNullOrWhiteSpace(icon) ? null : icon.Trim();
+}
+
+/// <summary>A routine's task on a day of the calendar (#298).</summary>
+public sealed record RoutineDay(CarePlace Place, RoutineDayState State);
+
+public enum RoutineDayState
+{
+    Done,
+    Due,
+    Planned,
 }
