@@ -56,6 +56,15 @@ public static class Rewards
     /// </summary>
     public static readonly DateOnly SessionGoldUntilObjectiveSince = new(2026, 12, 10);
     public const int WeeklyObjectiveGold = 25, WeeklyObjectiveXp = 20;
+
+    /// <summary>
+    /// The Steps activity's own gold (#288), from <see cref="StepsGoldSince"/>: its daily target reached (6,000 steps by
+    /// default) gives 2, its stretch (10,000) 5 more; it no longer gives the gold of a day logged (it logs itself).
+    /// </summary>
+    public const int StepsTargetGold = 2, StepsStretchGold = 5;
+
+    public static readonly DateOnly StepsGoldSince = new(2026, 12, 10);
+
     /// <summary>An event's to-dos all done by its day (#248): XP only since #265, no gold.</summary>
     public const int EventReadyGold = 0, EventReadyXp = 5;
 
@@ -154,7 +163,8 @@ public static class Rewards
 
                 var xp = done ? Math.Min(ActivityXp, xpLeft) : 0;
                 xpLeft -= xp;
-                var gold = ObjectiveMetBefore(data, activity, day) ? 0 : ActivityGold;
+                var gold = HasStepsGold(activity, day) ? StepsGold(activity, entries, day)
+                    : ObjectiveMetBefore(data, activity, day) ? 0 : ActivityGold;
                 if (xp > 0 || gold > 0)
                 {
                     rewards.Add(new Reward(day, RewardSource.Activity, xp, gold, activity.Id));
@@ -255,6 +265,26 @@ public static class Rewards
         var before = data.Entries.Where(e => e.ActivityId == activity.Id && e.Date >= start && e.Date < day).ToList();
         return GoalCalculator.Progress(activity, before, day.AddDays(-1), firstDay)?.IsMet == true;
     }
+
+    /// <summary>True when <paramref name="activity"/> earns the Steps gold (#288) on <paramref name="day"/>.</summary>
+    public static bool HasStepsGold(Activity activity, DateOnly day) =>
+        activity is { IsSteps: true, Goal: { Period: GoalPeriod.Day, IsLimit: false } } && day >= StepsGoldSince;
+
+    /// <summary>The Steps gold (#288) the day's steps give: 2 at the target, 7 at the stretch.</summary>
+    /// <param name="entries">Entries of that day or more; only the activity's on that day count.</param>
+    public static int StepsGold(Activity activity, IEnumerable<Entry> entries, DateOnly day)
+    {
+        if (activity.Goal is not { } goal)
+        {
+            return 0;
+        }
+
+        var steps = entries.Where(e => e.ActivityId == activity.Id && e.Date == day).Sum(e => e.Value ?? 0);
+        return (steps >= goal.Target ? StepsTargetGold : 0) + (goal.Stretch is { } stretch && steps >= stretch ? StepsStretchGold : 0);
+    }
+
+    /// <summary>The most Steps gold (#288) a day can give.</summary>
+    public static int StepsGoldMax(Activity activity) => StepsTargetGold + (activity.Goal?.Stretch is not null ? StepsStretchGold : 0);
 
     /// <summary>The claim of an activity's objective for the week from <paramref name="weekStart"/> (#249).</summary>
     public static string ClaimId(Guid activityId, DateOnly weekStart) =>

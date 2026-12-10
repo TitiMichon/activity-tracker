@@ -63,6 +63,12 @@ public static class Coins
             return CoinState.None;
         }
 
+        if (Rewards.HasStepsGold(activity, today))
+        {
+            // Its own gold (#288): earned once the stretch is reached.
+            return StepsGoldEarned(activity, rewards, today) >= Rewards.StepsGoldMax(activity) ? CoinState.Earned : CoinState.Possible;
+        }
+
         if (rewards.Any(r => r.Date == today && r.Source == RewardSource.Activity && r.ActivityId == activity.Id && r.Gold > 0))
         {
             return CoinState.Earned;
@@ -70,6 +76,15 @@ public static class Coins
 
         return Rewards.ObjectiveMetBefore(data, activity, today) ? CoinState.None : CoinState.Possible;
     }
+
+    /// <summary>The gold an activity can still give today (#269, #288).</summary>
+    public static int ActivityGoldLeft(TrackerData data, Activity activity, IReadOnlyList<Reward> rewards, DateOnly today) =>
+        ActivityToday(data, activity, rewards, today) != CoinState.Possible ? 0
+        : Rewards.HasStepsGold(activity, today) ? Rewards.StepsGoldMax(activity) - StepsGoldEarned(activity, rewards, today)
+        : Rewards.ActivityGold;
+
+    private static int StepsGoldEarned(Activity activity, IReadOnlyList<Reward> rewards, DateOnly today) =>
+        rewards.Where(r => r.Date == today && r.Source == RewardSource.Activity && r.ActivityId == activity.Id).Sum(r => r.Gold);
 
     /// <summary>An activity's weekly objective this week: earned once met, still possible until then.</summary>
     public static CoinState Objective(TrackerData data, Activity activity, IReadOnlyList<Reward> rewards, DateOnly today)
