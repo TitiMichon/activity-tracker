@@ -1418,12 +1418,10 @@ form.todo-card.new { align-items: stretch; cursor: default; }
     color: var(--late); --px: 1px; vertical-align: middle; white-space: nowrap;
 }
 .todo-care-icon { margin-right: .3rem; }
-.todo-new-kinds { display: flex; flex-direction: column; gap: .4rem; justify-content: center; }
 .routine-due { color: var(--late); opacity: 1; font-weight: 700; }
 .routine-card-icon { flex: none; }
 .todo-card-items .routine-card-when { margin-left: auto; flex: none; opacity: .7; font-size: .72rem; }
 .todo-card-items li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.routine-icon-btn { background: none; border: 0; padding: 0 .2rem 0 0; font: inherit; cursor: pointer; }
 .routine { display: flex; flex-direction: column; gap: .75rem; }
 .routine-item { display: flex; flex-direction: column; gap: .5rem; }
 .routine-item-head {
@@ -1456,3 +1454,30 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .routine-repeat select { width: auto; }
 .routine-start { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); }
 .routine-start .input { width: auto; }
+
+/* The new list pop-up (#294): a list or a routine, each as a little example, then its name, icon and color. */
+.todo-view-icon { margin-right: .3rem; }
+.todo-icon { margin-bottom: .5rem; }
+.new-list-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.new-list-kind {
+    display: flex; flex-direction: column; gap: .5rem; padding: .6rem; border: 1.5px solid var(--border); border-radius: 14px;
+    background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.new-list-kind:hover, .new-list-kind:focus-visible { border-color: var(--accent, #4f46e5); }
+.new-list-sample {
+    display: flex; flex-direction: column; gap: .3rem; padding: .55rem; border-radius: 10px; background: var(--surface);
+    font-size: .72rem; min-height: 9.5rem; pointer-events: none;
+}
+.new-list-sample b { font-size: .85rem; margin-bottom: .1rem; }
+.sample-item { display: flex; align-items: center; gap: .35rem; }
+.sample-item.done { color: var(--muted); text-decoration: line-through; }
+.sample-box {
+    display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px; border: 1.5px solid var(--muted);
+    border-radius: 3px; font-size: .5rem; line-height: 1;
+}
+.sample-element { font-weight: 700; margin-top: .15rem; }
+.sample-care { display: flex; flex-direction: column; padding-left: .5rem; font-weight: 600; }
+.sample-care small { font-weight: 400; color: var(--muted); font-size: .62rem; }
+.sample-more { color: var(--muted); }
+.new-list-kind-name { font-weight: 700; text-align: center; }
+.routine-field { margin-bottom: 0; }

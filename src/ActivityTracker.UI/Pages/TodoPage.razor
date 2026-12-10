@@ -7,6 +7,11 @@
 
 <PageTitle>Todo · Activity Tracker</PageTitle>
 
+@if (_creating)
+{
+    <NewListDialog OnClose="() => _creating = false" OnCreated="Opened" />
+}
+
 <div class="page-head">
     <h1>Todo</h1>
 </div>
@@ -57,49 +62,21 @@
         </a>
     }
 
-    @if (_choosing)
-    {
-        @* A plain list or a routine (#291). *@
-        <div class="todo-card new todo-new-kinds" data-testid="todo-new-kinds">
-            <button type="button" class="btn" data-testid="todo-new-list" @onclick="() => Name(false)">☑️ List</button>
-            <button type="button" class="btn" data-testid="todo-new-routine" @onclick="() => Name(true)">🔁 Routine</button>
-            <button type="button" class="btn ghost" @onclick="() => _choosing = false">Cancel</button>
-        </div>
-    }
-    else if (_naming)
-    {
-        <form class="todo-card new" data-testid="todo-new-form" @onsubmit="CreateAsync">
-            <input class="input" placeholder="@(_routine ? "Routine name" : "List name")" aria-label="New list name" maxlength="@TodoList.MaxNameLength" autofocus
-                   data-testid="todo-new-name" @bind="_name" @bind:event="oninput" @onkeydown="OnKeyDown" />
-            <span class="todo-new-actions">
-                <button type="button" class="btn ghost" @onclick="() => _naming = false">Cancel</button>
-                <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_name)">Create</button>
-            </span>
-        </form>
-    }
-    else
-    {
-        <button type="button" class="todo-card new" data-testid="todo-new" aria-label="New list" @onclick="() => _choosing = true">
-            <NavIcon Name="plus" />
-        </button>
-    }
+    <button type="button" class="todo-card new" data-testid="todo-new" aria-label="New list" @onclick="() => _creating = true">
+        <NavIcon Name="plus" />
+    </button>
 </div>
 
 @code {
     /// <summary>Items shown on a card.</summary>
     public const int PreviewSize = 4;
 
-    private bool _choosing;
-    private bool _naming;
-    private bool _routine;
-    private string _name = "";
+    private bool _creating;
 
-    private void Name(bool routine)
+    private void Opened(TodoList list)
     {
-        _choosing = false;
-        _routine = routine;
-        _naming = true;
-        _name = string.Empty;
+        _creating = false;
+        Nav.NavigateTo(TodoListPage.Href(list.Id));
     }
 
     /// <summary>A routine's cares, the soonest first: its element's icon, "Water · Begonia" and when.</summary>
@@ -109,24 +86,4 @@
             .OrderBy(c => c.Next)
             .Select(c => (c.item.Icon, ActivityTracker.Core.Services.Routines.Title(c.item, c.care),
                 ActivityTracker.Core.Services.Routines.NextText(c.Next, Tracker.Today)));
-
-    private async Task CreateAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_name))
-        {
-            return;
-        }
-
-        var list = _routine ? await Tracker.CreateRoutineAsync(_name, "🪴") : await Tracker.CreateListAsync(_name);
-        _naming = false;
-        Nav.NavigateTo(TodoListPage.Href(list.Id));
-    }
-
-    private void OnKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            _naming = false;
-        }
-    }
 }

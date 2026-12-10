@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- The + of the Todo tab opens a pop-up: pick a List or a Routine from a little example of each, then give it a name, an icon and a color. Any list can have an icon (also in its settings). Routines have no example texts and no plant icon by default, and their parts are called tasks (#294).
+
 ## [2.16.0] - 2026-12-10
 
 ### Added

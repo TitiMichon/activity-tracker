@@ -14,7 +14,8 @@ public sealed class RoutineItem
 
     public string Name { get; set; } = "";
 
-    public string Icon { get; set; } = "🌱";
+    /// <summary>Its icon; empty for none (#294).</summary>
+    public string Icon { get; set; } = "";
 
     public List<RoutineCare> Cares { get; set; } = [];
 }

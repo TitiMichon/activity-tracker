@@ -29,6 +29,42 @@ public class RoutineViewTests : WebTestBase
     }
 
     [Fact]
+    public void The_pop_up_shows_both_kinds_then_takes_a_name_an_icon_and_a_color()
+    {
+        var cut = Render<TodoPage>();
+
+        cut.Find("[data-testid=todo-new]").Click();
+        Assert.Contains("Item 1", cut.Find("[data-testid=todo-new-list]").TextContent);
+        Assert.Contains("every 14 days", cut.Find("[data-testid=todo-new-routine]").TextContent);
+        cut.Find("[data-testid=todo-new-list]").Click();
+        cut.Find("[data-testid=todo-new-name]").Input("Groceries");
+        cut.Find("[data-testid=todo-new-dialog] .icon-input").Change("🛒");
+        cut.Find("[data-testid=todo-new-dialog] .swatch").Click();
+        cut.Find("[data-testid=todo-new-form]").Submit();
+
+        var list = Assert.Single(Tracker.TodoLists, l => l.Name == "Groceries");
+        Assert.False(list.IsRoutine);
+        Assert.Equal("🛒", list.Icon);
+        Assert.Equal(ActivityTracker.UI.Components.ColorPicker.Palette[0], list.Color);
+        Assert.Null(list.ColorSlot); // picked by hand: it stays under every preset
+    }
+
+    [Fact]
+    public void Routines_have_no_example_texts_and_no_icon_by_default()
+    {
+        var plants = Sync(Tracker.CreateRoutineAsync("Plants"));
+        var cut = Open(plants);
+
+        Assert.Null(cut.Find("[data-testid=routine-add-item-input]").GetAttribute("placeholder"));
+        cut.Find("[data-testid=routine-add-item-input]").Input("Begonia");
+        cut.Find("[data-testid=routine-add-item-form]").Submit();
+
+        Assert.Null(cut.Find("[data-testid=routine-care-input]").GetAttribute("placeholder"));
+        Assert.Empty(cut.FindAll(".routine-item-icon"));
+        Assert.Equal("", Assert.Single(Tracker.GetList(plants.Id)!.Routine!).Icon);
+    }
+
+    [Fact]
     public void An_element_and_its_care_are_added_and_the_care_comes_into_today()
     {
         var plants = Sync(Tracker.CreateRoutineAsync("Plants", "🪴"));

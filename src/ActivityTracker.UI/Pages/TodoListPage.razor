@@ -23,9 +23,9 @@ else
         <div class="todo-view-head">
             <button type="button" class="icon-btn" aria-label="Previous list" data-testid="todo-view-prev" @onclick="() => Go(-1)"><NavIcon Name="prev" /></button>
             <h1 data-testid="todo-view-name">
-                @if (list.IsRoutine)
+                @if (list.Icon is { } icon)
                 {
-                    <button type="button" class="routine-icon-btn" aria-label="Icon" data-testid="routine-icon" @onclick="() => _icon = !_icon">@(list.Icon ?? "🔁")</button>
+                    <span class="todo-view-icon" data-testid="todo-view-icon">@icon</span>
                 }
                 @list.Name
                 @if (list.Locked)
@@ -55,10 +55,6 @@ else
 
         @if (list.IsRoutine)
         {
-            @if (_icon)
-            {
-                <IconPicker Value="@(list.Icon ?? "")" Label="Routine icon" ValueChanged="SetIconAsync" />
-            }
             <RoutineView List="list" />
         }
         else
@@ -103,16 +99,7 @@ else
     private TodoList? List => ParseKey(Key) is { } id ? Tracker.GetList(id) : null;
 
     private string _draft = "";
-    private bool _icon;
 
-    private async Task SetIconAsync(string icon)
-    {
-        if (List is { } list)
-        {
-            await Tracker.SetListIconAsync(list.Id, icon);
-            _icon = false;
-        }
-    }
     private bool _settings;
     private IReadOnlyList<TaskItem>? _menu;
     private bool _selecting;

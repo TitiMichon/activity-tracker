@@ -1,0 +1,83 @@
+@* A new list (#294): first a list or a routine, each shown as a little example; then its name, icon and color. *@
+@inherits TrackerComponentBase
+
+<div class="modal-backdrop" @onclick="OnClose"></div>
+<div class="modal card new-list" role="dialog" aria-modal="true" aria-labelledby="new-list-title" data-testid="todo-new-dialog">
+    <div class="modal-head">
+        <h2 id="new-list-title">@(_routine is null ? "New" : _routine == true ? "New routine" : "New list")</h2>
+        <button type="button" class="icon-btn" aria-label="Close" @onclick="OnClose"><NavIcon Name="close" /></button>
+    </div>
+
+    @if (_routine is null)
+    {
+        <div class="new-list-kinds">
+            <button type="button" class="new-list-kind" data-testid="todo-new-list" @onclick="() => _routine = false">
+                <span class="new-list-sample" aria-hidden="true">
+                    <b>Name</b>
+                    <span class="sample-item"><span class="sample-box"></span>Item 1</span>
+                    <span class="sample-item"><span class="sample-box"></span>Item 2</span>
+                    <span class="sample-item done"><span class="sample-box">✓</span>Item 3</span>
+                    <span class="sample-item done"><span class="sample-box">✓</span>Item 4</span>
+                </span>
+                <span class="new-list-kind-name">List</span>
+            </button>
+            <button type="button" class="new-list-kind" data-testid="todo-new-routine" @onclick="() => _routine = true">
+                <span class="new-list-sample" aria-hidden="true">
+                    <b>Name</b>
+                    <span class="sample-element">First element</span>
+                    <span class="sample-care">Task 1<small>every 10 days</small></span>
+                    <span class="sample-care">Task 2<small>every 14 days</small></span>
+                    <span class="sample-element">Element 2</span>
+                    <span class="sample-more">…</span>
+                </span>
+                <span class="new-list-kind-name">Routine</span>
+            </button>
+        </div>
+    }
+    else
+    {
+        <form data-testid="todo-new-form" @onsubmit="CreateAsync">
+            <label class="field">
+                <span>Name</span>
+                <input class="input" maxlength="@TodoList.MaxNameLength" autofocus data-testid="todo-new-name" @bind="_name" @bind:event="oninput" />
+            </label>
+            <div class="field">
+                <span>Icon</span>
+                <IconPicker Value="@_icon" ValueChanged="v => _icon = v" Placeholder="" />
+            </div>
+            <div class="field">
+                <span>Color</span>
+                <ColorPicker Value="@(_color ?? "")" ValueChanged="c => _color = c" />
+            </div>
+            <div class="actions">
+                <button type="button" class="btn ghost" data-testid="todo-new-back" @onclick="() => _routine = null">Back</button>
+                <button type="submit" class="btn primary" data-testid="todo-new-create" disabled="@string.IsNullOrWhiteSpace(_name)">Create</button>
+            </div>
+        </form>
+    }
+</div>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public EventCallback<TodoList> OnCreated { get; set; }
+
+    /// <summary>Null while choosing; then true for a routine.</summary>
+    private bool? _routine;
+    private string _name = "";
+    private string _icon = "";
+    private string? _color;
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            return;
+        }
+
+        var list = _routine == true
+            ? await Tracker.CreateRoutineAsync(_name, _icon, _color)
+            : await Tracker.CreateListAsync(_name, _icon, _color);
+        await OnCreated.InvokeAsync(list);
+    }
+}
