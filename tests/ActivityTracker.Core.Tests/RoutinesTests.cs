@@ -130,6 +130,25 @@ public class RoutinesTests
     }
 
     [Fact]
+    public async Task The_calendar_shows_a_routine_s_tasks_done_due_and_planned_once_asked()
+    {
+        var (sut, plants, _, water) = await Watered(every: 7);
+        Assert.Empty(sut.RoutinesOn(Day)); // not asked
+
+        await sut.SetShowInCalendarAsync(plants.Id, true);
+        Assert.Equal(RoutineDayState.Due, Assert.Single(sut.RoutinesOn(Day)).State);
+        Assert.Equal(RoutineDayState.Planned, Assert.Single(sut.RoutinesOn(Day.AddDays(7))).State); // as if done today
+        Assert.Empty(sut.RoutinesOn(Day.AddDays(3)));
+
+        Go(2);
+        await sut.CareDoneAsync(water.Id); // done 2 days late
+        Assert.Equal(RoutineDayState.Done, Assert.Single(sut.RoutinesOn(Day.AddDays(2))).State);
+        Assert.Empty(sut.RoutinesOn(Day.AddDays(7)));
+        Assert.Single(sut.RoutinesOn(Day.AddDays(9)));
+        Assert.Single(sut.RoutinesOn(Day.AddDays(16)));
+    }
+
+    [Fact]
     public async Task A_routine_survives_saving_and_loading()
     {
         var store = EmptyStore();
