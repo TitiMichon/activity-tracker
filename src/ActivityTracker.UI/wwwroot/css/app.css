@@ -1290,9 +1290,12 @@ form.todo-card.new { align-items: stretch; cursor: default; }
     position: absolute; z-index: 40; right: 1rem; top: 3.4rem; width: min(320px, calc(100vw - 2rem));
     display: flex; flex-direction: column; gap: .5rem; box-shadow: 0 10px 30px rgb(0 0 0 / .2);
 }
-.gold-recap::before {
-    content: ""; position: absolute; top: -7px; right: 1.6rem; width: 12px; height: 12px; background: inherit;
-    transform: rotate(45deg); box-shadow: -1px -1px 0 var(--border);
+/* Solid and with its arrow under a theme too, whose boxes are see-through (#299). */
+.app .card.gold-recap { background: var(--surface); }
+.app .card.gold-recap::before {
+    content: ""; position: absolute; inset: auto; top: -7px; right: 1.6rem; width: 12px; height: 12px; z-index: auto;
+    background: var(--surface); transform: rotate(45deg); box-shadow: -1px -1px 0 var(--border); border-radius: 0;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .gold-recap h2 { margin: 0; font-size: 1rem; }
 .gold-recap ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; font-size: .88rem; }
