@@ -105,7 +105,7 @@
     /// <summary>The title and its badges.</summary>
     private RenderFragment TitleContent => __builder =>
     {
-        @if (Care is { } care)
+        @if (Care is { Item.Icon.Length: > 0 } care)
         {
             <span class="todo-care-icon" aria-hidden="true">@care.Item.Icon</span>
         }

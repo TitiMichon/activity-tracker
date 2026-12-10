@@ -20,6 +20,10 @@
 
     @if (!List.Locked)
     {
+        @* Its icon (#294), before its name. *@
+        <div class="todo-icon" data-testid="todo-icon">
+            <IconPicker Value="@(List.Icon ?? "")" Label="List icon" Placeholder="" ValueChanged="v => Tracker.SetListIconAsync(List.Id, v)" />
+        </div>
         <div class="todo-colors">
             <span class="todo-color">
                 <ColorWheel Value="@(_color ?? List.Color ?? DefaultColor)" ValueChanged="c => _color = c" OnPicked="c => SaveColorsAsync(c, List.TextColor)"

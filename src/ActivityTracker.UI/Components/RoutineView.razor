@@ -10,7 +10,7 @@
             {
                 <form class="routine-form" data-testid="routine-item-edit" @onsubmit="() => SaveItemAsync(item)">
                     <input class="input" aria-label="Name" maxlength="@RoutineItem.MaxNameLength" @bind="_itemName" @bind:event="oninput" />
-                    <IconPicker Value="@_itemIcon" ValueChanged="v => _itemIcon = v" />
+                    <IconPicker Value="@_itemIcon" ValueChanged="v => _itemIcon = v" Placeholder="" />
                     <div class="actions left">
                         <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_itemName)">Save</button>
                         <button type="button" class="btn" data-testid="routine-item-duplicate" @onclick="() => DuplicateItemAsync(item)">Duplicate</button>
@@ -22,7 +22,10 @@
             else
             {
                 <button type="button" class="routine-item-head" data-testid="routine-item-name" @onclick="() => EditItem(item)">
-                    <span class="routine-item-icon">@item.Icon</span><span>@item.Name</span>
+                    @if (item.Icon.Length > 0)
+                    {
+                        <span class="routine-item-icon">@item.Icon</span>
+                    }<span>@item.Name</span>
                 </button>
             }
 
@@ -59,13 +62,13 @@
             }
             else
             {
-                <button type="button" class="btn ghost routine-add-care" data-testid="routine-add-care" @onclick="() => NewCare(item)">+ Care</button>
+                <button type="button" class="btn ghost routine-add-care" data-testid="routine-add-care" @onclick="() => NewCare(item)">+ Task</button>
             }
         </section>
     }
 
     <form class="todo-add" data-testid="routine-add-item-form" @onsubmit="AddItemAsync">
-        <input class="input" placeholder="@(Items.Count == 0 ? "First element, e.g. Begonia" : "Add an element")" aria-label="New element"
+        <input class="input" aria-label="New element"
                maxlength="@RoutineItem.MaxNameLength" data-testid="routine-add-item-input" @bind="_draft" @bind:event="oninput" />
         <button type="submit" class="btn primary round" aria-label="Add" data-testid="routine-add-item" disabled="@string.IsNullOrWhiteSpace(_draft)"><NavIcon Name="plus" /></button>
     </form>
@@ -91,14 +94,16 @@
     {
         var care = _care!;
         <form class="routine-form routine-care-form" data-testid="routine-care-edit" @onsubmit="() => SaveCareAsync(item)">
-            <input class="input" placeholder="Care, e.g. Water" aria-label="Care" maxlength="@RoutineCare.MaxNameLength" autofocus
-                   data-testid="routine-care-input" @bind="care.Name" @bind:event="oninput" />
+            <label class="field routine-field">
+                <span>Task</span>
+                <input class="input" maxlength="@RoutineCare.MaxNameLength" autofocus
+                       data-testid="routine-care-input" @bind="care.Name" @bind:event="oninput" />
+            </label>
             <div class="routine-repeat">
                 @if (care.Repeat == CareRepeat.DaysOfMonth)
                 {
                     <span>On the</span>
-                    <input class="input routine-days" inputmode="numeric" aria-label="Days of the month" placeholder="1, 15"
-                           data-testid="routine-care-days" @bind="_careDays" />
+                    <input class="input routine-days" inputmode="numeric" aria-label="Days of the month" data-testid="routine-care-days" @bind="_careDays" />
                 }
                 else
                 {

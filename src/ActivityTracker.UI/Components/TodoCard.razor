@@ -12,7 +12,7 @@
         var items = all.Where(t => !(t.IsDone && _doneBefore.Contains(t.Id))).ToList();
     }
     <div class="card-head">
-        <h2><a class="today-todo-name" href="@ActivityTracker.UI.Pages.TodoListPage.Href(List.Id)">@(Title ?? List.Name)</a></h2>
+        <h2><a class="today-todo-name" href="@ActivityTracker.UI.Pages.TodoListPage.Href(List.Id)">@(List.Icon is { } icon ? $"{icon} " : "")@(Title ?? List.Name)</a></h2>
         @if (all.Count > 0)
         {
             <span class="muted" data-testid="@Prefix-summary">@all.Count(t => t.IsDone) / @all.Count</span>
