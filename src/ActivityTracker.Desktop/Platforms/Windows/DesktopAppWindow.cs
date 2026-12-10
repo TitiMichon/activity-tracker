@@ -7,7 +7,7 @@ namespace ActivityTracker.Desktop;
 
 /// <summary>
 /// The Windows app's window (#302): small and a bit see-through in the bottom-right corner over the other windows, or
-/// the whole app in a normal window.
+/// the whole app in a normal window. Its icon next to the clock shows or hides it (#306).
 /// </summary>
 public sealed class DesktopAppWindow : IAppWindow
 {
@@ -20,22 +20,53 @@ public sealed class DesktopAppWindow : IAppWindow
     private const int Margin = 16;
 
     private Microsoft.Maui.Controls.Window? _window;
+    private TrayIcon? _tray;
+    private bool _compact, _quitting;
 
     public bool CanCompact => true;
 
-    /// <summary>Keeps the MAUI window, made compact once it's shown.</summary>
+    public event Action<bool>? Changed;
+
+    /// <summary>Keeps the MAUI window, made compact once it's shown, with its icon next to the clock (#306).</summary>
     public void Attach(Microsoft.Maui.Controls.Window window)
     {
         _window = window;
-        var shown = false;
         window.Activated += (_, _) =>
         {
-            if (!shown)
+            if (_tray is not null || Native() is not { } native)
             {
-                shown = true;
-                Compact();
+                return;
             }
+
+            _tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(native), "Activity Tracker", Toggle,
+                ("Open the app", () => Expand()), ("Quit", Quit));
+            native.AppWindow.Closing += (_, e) =>
+            {
+                // Closing the whole app goes back to the small window; the small one hides. Quit is in the icon's menu.
+                if (!_quitting)
+                {
+                    e.Cancel = true;
+                    if (_compact)
+                    {
+                        native.AppWindow.Hide();
+                    }
+                    else
+                    {
+                        Compact();
+                    }
+                }
+            };
+            Compact();
         };
+    }
+
+    /// <summary>Once the page is there: MAUI's title row exists only then, and the small window has none.</summary>
+    public void PageShown()
+    {
+        if (_compact && Native() is { } window)
+        {
+            ShowTitleRow(window, false);
+        }
     }
 
     public Task CompactAsync()
@@ -46,25 +77,76 @@ public sealed class DesktopAppWindow : IAppWindow
 
     public Task ExpandAsync()
     {
-        if (Native() is { } window)
-        {
-            var area = WorkArea(window);
-            var (width, height) = (Scaled(window, FullWidth), Scaled(window, FullHeight));
-            window.AppWindow.MoveAndResize(new RectInt32(
-                area.X + Math.Max(0, (area.Width - width) / 2), area.Y + Math.Max(0, (area.Height - height) / 2),
-                Math.Min(width, area.Width), Math.Min(height, area.Height)));
-            if (window.AppWindow.Presenter is OverlappedPresenter presenter)
-            {
-                presenter.IsAlwaysOnTop = false;
-            }
-
-            OnTop(window, false);
-            SeeThrough(window, 255);
-        }
-
+        Expand();
         return Task.CompletedTask;
     }
 
+    public Task HideAsync()
+    {
+        Native()?.AppWindow.Hide();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The icon's click: hides the window, or shows it again as it was.</summary>
+    private void Toggle()
+    {
+        if (Native() is not { } window)
+        {
+            return;
+        }
+
+        if (window.AppWindow.IsVisible)
+        {
+            window.AppWindow.Hide();
+        }
+        else if (_compact)
+        {
+            Compact();
+        }
+        else
+        {
+            Expand();
+        }
+    }
+
+    private void Quit()
+    {
+        _quitting = true;
+        _tray?.Dispose();
+        _tray = null;
+        Microsoft.Maui.Controls.Application.Current?.Quit();
+    }
+
+    private void Expand()
+    {
+        if (Native() is not { } window)
+        {
+            return;
+        }
+
+        _compact = false;
+        var area = WorkArea(window);
+        var (width, height) = (Scaled(window, FullWidth), Scaled(window, FullHeight));
+        if (window.AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.SetBorderAndTitleBar(true, true);
+            presenter.IsAlwaysOnTop = false;
+        }
+
+        ShowTitleRow(window, true);
+
+        window.AppWindow.IsShownInSwitchers = true;
+        window.AppWindow.MoveAndResize(new RectInt32(
+            area.X + Math.Max(0, (area.Width - width) / 2), area.Y + Math.Max(0, (area.Height - height) / 2),
+            Math.Min(width, area.Width), Math.Min(height, area.Height)));
+        OnTop(window, false);
+        SeeThrough(window, 255);
+        window.AppWindow.Show();
+        window.Activate();
+        Changed?.Invoke(false);
+    }
+
+    /// <summary>Small in the bottom-right corner, over the other windows: no title bar, not in the taskbar.</summary>
     private void Compact()
     {
         if (Native() is not { } window)
@@ -72,16 +154,82 @@ public sealed class DesktopAppWindow : IAppWindow
             return;
         }
 
+        _compact = true;
         var area = WorkArea(window);
         var (width, height, margin) = (Scaled(window, CompactWidth), Scaled(window, CompactHeight), Scaled(window, Margin));
-        window.AppWindow.MoveAndResize(new RectInt32(area.X + area.Width - width - margin, area.Y + area.Height - height - margin, width, height));
         if (window.AppWindow.Presenter is OverlappedPresenter presenter)
         {
+            presenter.SetBorderAndTitleBar(true, false);
             presenter.IsAlwaysOnTop = true;
         }
 
+        ShowTitleRow(window, false);
+
+        window.AppWindow.IsShownInSwitchers = false;
+        window.AppWindow.MoveAndResize(new RectInt32(area.X + area.Width - width - margin, area.Y + area.Height - height - margin, width, height));
+        window.AppWindow.Show();
         OnTop(window, true);
         SeeThrough(window, CompactOpacity);
+        Changed?.Invoke(true);
+    }
+
+    /// <summary>
+    /// MAUI draws its own row with the title under Windows' title bar, and keeps the page under it: both go with the
+    /// title bar.
+    /// </summary>
+    private void ShowTitleRow(Microsoft.UI.Xaml.Window window, bool shown)
+    {
+        if (Find(window.Content, "AppTitleBarContainer") is { } row)
+        {
+            row.Visibility = shown ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+        }
+
+        if (Find(window.Content, "ContentGrid") is { } page)
+        {
+            if (_page != page)
+            {
+                // MAUI puts the room back when it lays the window out again: taken away again while small.
+                _page = page;
+                _pageMargin = page.Margin;
+                page.RegisterPropertyChangedCallback(Microsoft.UI.Xaml.FrameworkElement.MarginProperty, (_, _) =>
+                {
+                    if (_compact && page.Margin.Top > 0)
+                    {
+                        _pageMargin = page.Margin;
+                        page.Margin = new Microsoft.UI.Xaml.Thickness(0);
+                    }
+                });
+            }
+
+            page.Margin = shown ? _pageMargin ?? page.Margin : new Microsoft.UI.Xaml.Thickness(0);
+        }
+    }
+
+    /// <summary>The page, and its room for the title row, given back with the title bar.</summary>
+    private Microsoft.UI.Xaml.FrameworkElement? _page;
+    private Microsoft.UI.Xaml.Thickness? _pageMargin;
+
+    private static Microsoft.UI.Xaml.FrameworkElement? Find(Microsoft.UI.Xaml.DependencyObject? element, string name)
+    {
+        if (element is null)
+        {
+            return null;
+        }
+
+        if (element is Microsoft.UI.Xaml.FrameworkElement { Name: var found } framework && found == name)
+        {
+            return framework;
+        }
+
+        for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(element); i++)
+        {
+            if (Find(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(element, i), name) is { } inside)
+            {
+                return inside;
+            }
+        }
+
+        return null;
     }
 
     private static readonly IntPtr Topmost = new(-1), NotTopmost = new(-2);

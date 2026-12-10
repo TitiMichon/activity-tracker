@@ -1499,8 +1499,13 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .dp-routines small { margin-left: auto; color: var(--muted); }
 .dp-routines li.done span:nth-child(2) { text-decoration: line-through; color: var(--muted); }
 
-/* The Windows app's small window (#302): just today's to-dos (the window itself is a bit see-through). */
-.app.mini .content { padding: .5rem; max-width: none; }
-.mini-overlay { position: relative; }
+/* The Windows app's small window (#302): a to-do list (the window itself is a bit see-through), its buttons above (#306). */
+.app.mini .content { padding: .5rem; max-width: none; height: 100vh; overflow-y: auto; scrollbar-width: thin; gap: .35rem; }
+.mini-overlay { outline: none; display: flex; flex-direction: column; gap: .35rem; }
+.overlay-bar { display: flex; align-items: center; gap: .15rem; }
+.overlay-bar .icon-btn { width: 32px; height: 32px; font-size: 1.1rem; }
+.overlay-space { flex: 1; }
+.overlay-dots { display: flex; gap: 4px; }
+.overlay-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .45; }
+.overlay-dot.on { background: var(--accent); opacity: 1; }
 .app.mini .today-todo { margin: 0; }
-.mini-expand { position: absolute; top: .55rem; right: 2.6rem; }

@@ -12,7 +12,7 @@ public partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var window = new Window(new MainPage()) { Title = "Activity Tracker" };
+        var window = new Window(new MainPage(_window)) { Title = "Activity Tracker" };
         _window.Attach(window);
         return window;
     }

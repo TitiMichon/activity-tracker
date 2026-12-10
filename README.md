@@ -38,12 +38,14 @@ Two ways, pick one:
 Open **https://titimichon.github.io/activity-tracker/** in Chrome or Edge, then click the install icon at the right of the
 address bar (or **⋮** → **Install Activity Tracker**). Or just keep it as a bookmark.
 
-**Windows app**: a small window in the bottom-right corner, over your other windows, with today's to-dos.
+**Windows app**: a small window in the bottom-right corner, over your other windows, with your to-do lists, and an
+icon next to the clock.
 1. From the [latest release](https://github.com/TitiMichon/activity-tracker/releases/latest), download
    `activity-tracker-vX.Y.Z-windows.zip` and unzip it where you like (e.g. in Documents).
 2. Run `ActivityTracker.Desktop.exe`. Windows may say it protected your PC: click **More info** → **Run anyway**.
-3. **⤢** opens the whole app, **⤡** (on Today) shrinks it back. To get your phone's data, link them in
-   Settings → Sync.
+3. **‹ ›** (or the arrow keys) switch lists, **⤢** opens the whole app (**⤡** on Today, or closing it, shrinks it
+   back), **–** hides it: click its icon next to the clock to show it again. Right-click the icon to quit. To get your
+   phone's data, link them in Settings → Sync.
 
 To update, download the new zip and unzip it over the old folder: your data is kept.
 

@@ -78,9 +78,12 @@ The Mobile project is not in `ActivityTracker.sln`, so `validate.ps1` does not n
 ### Windows app
 
 The Windows app (`src/ActivityTracker.Desktop`, .NET MAUI Blazor Hybrid, #302) starts as a small window in the
-bottom-right corner over the other windows, a bit see-through, on the `/mini` page (today's to-dos). **⤢** makes it a
-normal window with the whole app (`IAppWindow.ExpandAsync`), **⤡** on Today makes it small again. Its data is a file in
-the user's app data folder; it links to the phone with Settings → Sync.
+bottom-right corner over the other windows, a bit see-through, on the `/mini` page: the to-do lists, ‹ › to switch
+(#306). Small, it has no title bar and no taskbar button: its icon next to the clock (`TrayIcon`, Win32
+`Shell_NotifyIcon`) shows or hides it, and its menu opens the app or quits. **⤢** makes it a normal window with the
+whole app (`IAppWindow.ExpandAsync`); **⤡** on Today or closing it makes it small again. `IAppWindow.Changed` tells
+the layout, which shows the matching page. Its data is a file in the user's app data folder; it links to the phone with
+Settings → Sync.
 
 A see-through web view can't show a blurred (acrylic) backdrop in WinUI 3: it paints the theme's page color instead. So
 the whole window is made see-through (a layered window), not blurred.

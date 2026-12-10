@@ -8,9 +8,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
 
-/// <summary>The Windows app (#302): a small window with today's to-dos, over the other windows, or the whole app.</summary>
+/// <summary>The Windows app (#302, #306): a small window with the to-do lists, over the other windows, or the whole app.</summary>
 public class DesktopWindowTests : WebTestBase
 {
+    private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
+
+    private IRenderedComponent<MainLayout> RenderLayout() =>
+        Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
+
     [Fact]
     public void Browsers_and_phones_have_no_small_window_button()
     {
@@ -28,11 +33,10 @@ public class DesktopWindowTests : WebTestBase
         cut.Find("[data-testid=mini-open]").Click();
 
         Assert.Equal(["compact"], AppWindow.Calls);
-        Assert.EndsWith("/mini", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
-    public void The_small_window_shows_todays_todos_and_opens_the_whole_app()
+    public void The_small_window_shows_todays_todos_and_opens_or_hides_the_app()
     {
         Sync(Tracker.AddTaskAsync("Water the begonia", TodoList.TodayId));
         var cut = Render<MiniPage>();
@@ -40,18 +44,66 @@ public class DesktopWindowTests : WebTestBase
         Assert.Contains("Water the begonia", cut.Find("[data-testid=mini] [data-testid=day-todo]").TextContent);
 
         cut.Find("[data-testid=mini-expand]").Click();
+        cut.Find("[data-testid=mini-hide]").Click();
 
-        Assert.Equal(["expand"], AppWindow.Calls);
-        Assert.Equal("http://localhost/", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.Equal(["expand", "hide"], AppWindow.Calls);
+    }
+
+    [Fact]
+    public void The_small_window_goes_through_the_lists_but_not_the_routines()
+    {
+        var work = Sync(Tracker.CreateListAsync("Work", null, null));
+        Sync(Tracker.AddTaskAsync("Send the report", work.Id));
+        Sync(Tracker.CreateRoutineAsync("Plants", "🌿", null));
+        var cut = Render<MiniPage>();
+        var count = Tracker.TodoLists.Count(l => l.Routine is null);
+        Assert.Equal(count, cut.FindAll(".overlay-dot").Count);
+
+        var names = new List<string>();
+        for (var i = 0; i < count; i++)
+        {
+            names.Add(cut.Find("[data-testid=mini] .today-todo-name").TextContent.Trim());
+            cut.Find("[data-testid=mini-next]").Click();
+        }
+
+        Assert.Equal("To do", names[0]);
+        Assert.Contains("Work", names);
+        Assert.DoesNotContain(names, n => n.Contains("Plants"));
+        Assert.Equal("To do", cut.Find("[data-testid=mini] .today-todo-name").TextContent.Trim()); // round again
+
+        cut.Find("[data-testid=mini-prev]").Click();
+        Assert.Equal(names[^1], cut.Find("[data-testid=mini] .today-todo-name").TextContent.Trim());
+
+        cut.Find("[data-testid=mini]").KeyDown("ArrowRight");
+        Assert.Equal("To do", cut.Find("[data-testid=mini] .today-todo-name").TextContent.Trim());
+        var workAt = names.IndexOf("Work");
+        for (var i = 0; i < workAt; i++)
+        {
+            cut.Find("[data-testid=mini]").KeyDown("ArrowRight");
+        }
+
+        Assert.Contains("Send the report", cut.Find("[data-testid=mini-list]").TextContent);
+    }
+
+    [Fact]
+    public void The_layout_follows_the_window()
+    {
+        RenderLayout();
+
+        AppWindow.Raise(compact: true);
+        Assert.EndsWith("/mini", Nav.Uri);
+
+        AppWindow.Raise(compact: false);
+        Assert.Equal("http://localhost/", Nav.Uri);
     }
 
     [Fact]
     public void The_small_window_has_no_tabs_and_no_theme()
     {
         Sync(Tracker.ApplyThemeAsync(TestTheme));
-        Services.GetRequiredService<NavigationManager>().NavigateTo(MiniPage.Path);
+        Nav.NavigateTo(MiniPage.Path);
 
-        var cut = Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
+        var cut = RenderLayout();
 
         Assert.Contains("mini", cut.Find(".app").ClassList);
         Assert.Empty(cut.FindAll(".nav"));
@@ -63,7 +115,7 @@ public class DesktopWindowTests : WebTestBase
     {
         Sync(Tracker.ApplyThemeAsync(TestTheme));
 
-        var cut = Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
+        var cut = RenderLayout();
 
         Assert.DoesNotContain("mini", cut.Find(".app").ClassList);
         Assert.NotEmpty(cut.FindAll(".nav a"));
@@ -71,12 +123,16 @@ public class DesktopWindowTests : WebTestBase
     }
 }
 
-/// <summary>A window that records what it was asked.</summary>
+/// <summary>A window that records what it was asked, and says it changed like the Windows app's.</summary>
 public sealed class FakeAppWindow : IAppWindow
 {
     public bool CanCompact { get; set; }
 
     public List<string> Calls { get; } = [];
+
+    public event Action<bool>? Changed;
+
+    public void Raise(bool compact) => Changed?.Invoke(compact);
 
     public Task CompactAsync()
     {
@@ -87,6 +143,12 @@ public sealed class FakeAppWindow : IAppWindow
     public Task ExpandAsync()
     {
         Calls.Add("expand");
+        return Task.CompletedTask;
+    }
+
+    public Task HideAsync()
+    {
+        Calls.Add("hide");
         return Task.CompletedTask;
     }
 }

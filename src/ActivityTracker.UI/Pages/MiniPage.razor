@@ -1,25 +1,65 @@
 @page "/mini"
 @inherits TrackerComponentBase
 @inject IAppWindow Window
-@inject NavigationManager Nav
 
-@* The Windows app's small window (#302): Today's to-dos over the other windows, see-through around them. ⤢ opens the
-   whole app. The layout leaves out the tabs and the theme here. *@
+@* The Windows app's small window (#302): a to-do list over the other windows. ‹ › go through the lists (Today first),
+   ⤢ opens the whole app, – hides it next to the clock (#306). The layout leaves out the tabs and the theme here. *@
 
 <PageTitle>To do · Activity Tracker</PageTitle>
 
-<div class="mini-overlay" data-testid="mini">
-    <TodoCard List="Tracker.GetList(TodoList.TodayId)!" Title="To do" TestId="day-todo" Prefix="day" />
-    <button type="button" class="icon-btn mini-expand" aria-label="Open the app" title="Open the app" data-testid="mini-expand" @onclick="ExpandAsync">⤢</button>
+@{
+    var lists = Lists();
+    _index = Math.Clamp(_index, 0, lists.Count - 1);
+    var list = lists[_index];
+}
+<div class="mini-overlay" data-testid="mini" tabindex="-1" @onkeydown="OnKeyDown">
+    <div class="overlay-bar">
+        @if (lists.Count > 1)
+        {
+            <button type="button" class="icon-btn" aria-label="Previous list" title="Previous list" data-testid="mini-prev" @onclick="() => Move(-1)">‹</button>
+            <span class="overlay-dots" aria-hidden="true">
+                @for (var i = 0; i < lists.Count; i++)
+                {
+                    <span class="overlay-dot @(i == _index ? "on" : "")"></span>
+                }
+            </span>
+            <button type="button" class="icon-btn" aria-label="Next list" title="Next list" data-testid="mini-next" @onclick="() => Move(1)">›</button>
+        }
+        <span class="overlay-space"></span>
+        <button type="button" class="icon-btn" aria-label="Open the app" title="Open the app" data-testid="mini-expand" @onclick="Window.ExpandAsync">⤢</button>
+        <button type="button" class="icon-btn" aria-label="Hide" title="Hide (click its icon next to the clock to show it)" data-testid="mini-hide" @onclick="Window.HideAsync">–</button>
+    </div>
+    @if (list.Id == TodoList.TodayId)
+    {
+        <TodoCard @key="list.Id" List="list" Title="To do" TestId="day-todo" Prefix="day" />
+    }
+    else
+    {
+        <TodoCard @key="list.Id" List="list" TestId="mini-list" Prefix="mini" />
+    }
 </div>
 
 @code {
     /// <summary>"mini": the path of this page.</summary>
     public const string Path = "mini";
 
-    private async Task ExpandAsync()
+    private int _index;
+
+    /// <summary>Today's to-dos, then the other lists in the Todo tab's order; not the routines.</summary>
+    private List<TodoList> Lists() =>
+        [Tracker.GetList(TodoList.TodayId)!, .. Tracker.TodoLists.Where(l => l.Id != TodoList.TodayId && l.Routine is null)];
+
+    private void Move(int step)
     {
-        await Window.ExpandAsync();
-        Nav.NavigateTo("");
+        var count = Lists().Count;
+        _index = ((_index + step) % count + count) % count;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "ArrowLeft" || e.Key == "ArrowRight")
+        {
+            Move(e.Key == "ArrowLeft" ? -1 : 1);
+        }
     }
 }
