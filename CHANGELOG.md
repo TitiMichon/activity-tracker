@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows app: Backup now, automatic backups, exports and Send log work: files go to Documents/Activity Tracker and the Explorer shows them, instead of failing with "Cannot invoke JavaScript outside of a WebView context" (#308).
+- Settings → Diagnostics: when Send log fails, "Copy the log" puts it in the clipboard as text, to paste in a message (#308).
+
 ## [2.21.0] - 2026-12-10
 
 ### Added
