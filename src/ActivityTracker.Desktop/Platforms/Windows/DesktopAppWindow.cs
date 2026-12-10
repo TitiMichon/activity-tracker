@@ -204,6 +204,7 @@ public sealed class DesktopAppWindow : IAppWindow
         {
             presenter.SetBorderAndTitleBar(true, true);
             presenter.IsMaximizable = true;
+            presenter.IsResizable = true;
             presenter.IsAlwaysOnTop = false;
         }
 
@@ -235,6 +236,7 @@ public sealed class DesktopAppWindow : IAppWindow
         {
             presenter.SetBorderAndTitleBar(true, false);
             presenter.IsMaximizable = false; // a double click there never makes it full screen (#311)
+            presenter.IsResizable = false; // a fixed size: no resize arrows over its bar (#319)
             presenter.IsAlwaysOnTop = true;
         }
 
