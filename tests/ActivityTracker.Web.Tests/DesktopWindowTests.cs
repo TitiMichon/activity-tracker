@@ -54,9 +54,10 @@ public class DesktopWindowTests : WebTestBase
     {
         AppWindow.CanCompact = true;
         var drag = JSInterop.SetupVoid("tracker.dragWindow", _ => true);
+        drag.SetVoidResult();
         var cut = Render<MiniPage>();
 
-        Assert.Single(drag.Invocations); // the page follows the mouse from there
+        cut.WaitForAssertion(() => Assert.Equal(2, drag.Invocations.Count)); // the page follows the mouse from the bar and the top edge
         await cut.InvokeAsync(() =>
         {
             cut.Instance.MoveStart();
