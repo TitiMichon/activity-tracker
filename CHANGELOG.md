@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Routines: an element can have plain to-dos too (+ To-do), e.g. Insecticide for the Monstera. They show under the element and in Today, with the element's name, until checked (#296).
+
+### Changed
+
+- A routine's card in the Todo tab shows its elements, each with a little clock and the days before its next task (#296).
+
 ## [2.17.0] - 2026-12-10
 
 ### Changed
