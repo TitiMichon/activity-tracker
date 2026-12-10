@@ -1504,7 +1504,7 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .mini-overlay { outline: none; display: flex; flex-direction: column; gap: .35rem; }
 .overlay-bar { display: flex; align-items: center; gap: .15rem; }
 .overlay-bar .icon-btn { width: 32px; height: 32px; font-size: 1.1rem; }
-.overlay-space { flex: 1; }
+.overlay-space { flex: 1; align-self: stretch; min-height: 32px; cursor: move; }
 .overlay-dots { display: flex; gap: 4px; }
 .overlay-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .45; }
 .overlay-dot.on { background: var(--accent); opacity: 1; }

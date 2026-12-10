@@ -50,6 +50,18 @@ public class DesktopWindowTests : WebTestBase
     }
 
     [Fact]
+    public void The_small_window_moves_from_the_space_in_its_bar()
+    {
+        var cut = Render<MiniPage>();
+
+        cut.Find("[data-testid=mini-move]").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { Button = 2 });
+        Assert.Empty(AppWindow.Calls); // a right click doesn't
+
+        cut.Find("[data-testid=mini-move]").PointerDown(new Microsoft.AspNetCore.Components.Web.PointerEventArgs { Button = 0 });
+        Assert.Equal(["move"], AppWindow.Calls);
+    }
+
+    [Fact]
     public void The_small_window_goes_through_the_lists_but_not_the_routines()
     {
         var work = Sync(Tracker.CreateListAsync("Work", null, null));
@@ -172,4 +184,6 @@ public sealed class FakeAppWindow : IAppWindow
         Calls.Add("hide");
         return Task.CompletedTask;
     }
+
+    public void StartMove() => Calls.Add("move");
 }

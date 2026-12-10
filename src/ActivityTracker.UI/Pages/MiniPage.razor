@@ -25,7 +25,8 @@
             </span>
             <button type="button" class="icon-btn" aria-label="Next list" title="Next list" data-testid="mini-next" @onclick="() => Move(1)">›</button>
         }
-        <span class="overlay-space"></span>
+        @* The window has no title bar: it moves from here (#313). *@
+        <span class="overlay-space" title="Drag to move" data-testid="mini-move" @onpointerdown="Move"></span>
         <button type="button" class="icon-btn" aria-label="Open the app" title="Open the app" data-testid="mini-expand" @onclick="Window.ExpandAsync">⤢</button>
         <button type="button" class="icon-btn" aria-label="Hide" title="Hide (click its icon next to the clock to show it)" data-testid="mini-hide" @onclick="Window.HideAsync">–</button>
     </div>
@@ -53,6 +54,14 @@
     {
         var count = Lists().Count;
         _index = ((_index + step) % count + count) % count;
+    }
+
+    private void Move(PointerEventArgs e)
+    {
+        if (e.Button == 0)
+        {
+            Window.StartMove();
+        }
     }
 
     private void OnKeyDown(KeyboardEventArgs e)
