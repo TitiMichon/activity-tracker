@@ -1,5 +1,6 @@
 using ActivityTracker.Core.Models;
 using ActivityTracker.Core.Services;
+using static ActivityTracker.Core.Services.ThemeCatalog;
 
 namespace ActivityTracker.Core.Gamification;
 
@@ -42,12 +43,6 @@ public static class ShopItems
         Brown(8, 1.6, .4), Brown(18, 1.3, 1, flip: true), Brown(28, 1.9, .1), Brown(37, 1.5, .8, flip: true), Brown(48, 1.7, .3),
         Brown(57, 1.4, 1.3, flip: true), Brown(67, 1.8, .6), Brown(76, 1.5, 0, flip: true), Brown(86, 1.6, .9), Brown(97, 1.3, .5, flip: true),
     ];
-
-    private static ThemeSprite Red(double left, double every, double delay, bool flip = false) =>
-        new(new("red-1.png", 11, 9), new("red-2.png", 11, 9), left, every, delay, flip);
-
-    private static ThemeSprite Brown(double left, double every, double delay, bool flip = false) =>
-        new(new("brown-1.png", 9, 9), new("brown-2.png", 9, 9), left, every, delay, flip);
 
     /// <summary>The props for sale (#262), each drawn from the front and from the side.</summary>
     public static IReadOnlyList<Prop> Props { get; } =

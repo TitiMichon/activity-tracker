@@ -12,7 +12,7 @@
     </div>
     <PlayerBar />
     <div class="today-icons">
-        @{ var shopNews = Tracker.NewInShop(LooksPage.AllItems(Themes)).Count > 0; }
+        @{ var shopNews = Tracker.NewInShop(ActivityTracker.Core.Gamification.ShopItems.All(Themes)).Count > 0; }
         <a class="icon-btn settings-link" href="looks" aria-label="@(shopNews ? "Looks, something new" : "Looks")" data-testid="looks-link">
             <NavIcon Name="shop" />
             @if (shopNews)

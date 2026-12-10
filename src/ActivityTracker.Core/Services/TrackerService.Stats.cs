@@ -4,9 +4,6 @@ namespace ActivityTracker.Core.Services;
 
 public sealed partial class TrackerService
 {
-    /// <summary>The activities, without the trackers: the Heatmap view is for activities only (#100).</summary>
-    public IReadOnlyList<Activity> PlannedActivities => Activities.Where(a => !a.IsTracker).ToList();
-
     /// <summary>The entries of the activities, without those of the trackers (they have their own stats in the Track tab).</summary>
     public IEnumerable<Entry> ActivityEntries()
     {

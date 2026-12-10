@@ -173,13 +173,11 @@
     /// <summary>The items new since the shop was last opened (#269), tagged "New" while it's open.</summary>
     private HashSet<string> _new = [];
 
-    /// <summary>Every item of the shop, by its purchase id (#269).</summary>
-    public static IReadOnlyList<string> AllItems(ThemeCatalog themes) => ShopItems.All(themes);
 
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-        var all = AllItems(Themes);
+        var all = ShopItems.All(Themes);
         _new = [.. Tracker.NewInShop(all)];
         await Tracker.SeeShopAsync(all);
     }

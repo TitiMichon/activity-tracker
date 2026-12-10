@@ -105,7 +105,6 @@ public class TrackerStatsTests
         await sut.LogAsync(water.Id, 2);
 
         Assert.Equal([sport.Id], sut.ActivityEntries().Select(e => e.ActivityId));
-        Assert.Equal(["Sport"], sut.PlannedActivities.Select(a => a.Name));
         Assert.Equal(2, sut.TrackerStatsIn(water, Monday, Monday).Total);
     }
 

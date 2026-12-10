@@ -69,7 +69,7 @@ public class ShopTests : WebTestBase
     [Fact]
     public void New_in_shop_makes_every_item_new_again()
     {
-        var all = LooksPage.AllItems(Themes);
+        var all = ShopItems.All(Themes);
         Sync(Tracker.SeeShopAsync(all, firstTime: true));
         Assert.Empty(Tracker.NewInShop(all));
 
@@ -217,7 +217,7 @@ public class ShopTests : WebTestBase
     [Fact]
     public void Something_new_in_the_shop_shows_new_on_today_until_the_shop_opens()
     {
-        var all = LooksPage.AllItems(Themes);
+        var all = ShopItems.All(Themes);
         Sync(Tracker.SeeShopAsync(all, firstTime: true));
         Assert.Empty(RenderToday().FindAll("[data-testid=shop-new]")); // what was there isn't new
 
