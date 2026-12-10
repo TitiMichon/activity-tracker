@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.22.3] - 2026-12-10
+
 ### Changed
 
 - The README shows screenshots of the app, a theme, the Windows app and its small window (#315).
