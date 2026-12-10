@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows app: the small window keeps its size, so its top bar no longer shows resize arrows (#319).
+
 ## [2.22.4] - 2026-12-10
 
 ### Fixed
