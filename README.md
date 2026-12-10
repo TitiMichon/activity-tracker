@@ -10,6 +10,24 @@ Everything stays on your device: no account, no ads, it works offline.
 
 **Android app (APK): [latest release](https://github.com/TitiMichon/activity-tracker/releases/latest)**
 
+<p align="center">
+  <img src="docs/screenshots/today.png" width="180" alt="Today: trackers, activities and to-dos" />
+  <img src="docs/screenshots/todo.png" width="180" alt="To-do lists and a routine" />
+  <img src="docs/screenshots/calendar.png" width="180" alt="The month calendar" />
+  <img src="docs/screenshots/track.png" width="180" alt="Trackers over the week" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/activities.png" width="180" alt="Activities" />
+  <img src="docs/screenshots/activities-theme.png" width="180" alt="Activities with the starry night theme and pixel cats" />
+</p>
+
+**Windows app**: the whole app in a window, or a small one in a corner over your other windows, with your to-dos.
+
+<p align="center">
+  <img src="docs/screenshots/windows-app.png" width="480" alt="The Windows app: the shop's colors" />
+  <img src="docs/screenshots/windows-small.png" width="240" alt="The Windows app's small window with a to-do list" />
+</p>
+
 ## Install it on your phone
 
 The app runs in the browser, but it's nicer pinned on your home screen: it opens full screen, like a real app.
