@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-10
+
 ### Changed
 
 - Windows app: the small window also moves from its top edge (#321).
