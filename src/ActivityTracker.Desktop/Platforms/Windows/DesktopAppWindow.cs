@@ -223,6 +223,16 @@ public sealed class DesktopAppWindow : IAppWindow
         }
     }
 
+    public bool StartsWithWindows => WindowsShortcuts.StartsWithWindows;
+
+    public Task SetStartsWithWindowsAsync(bool on)
+    {
+        WindowsShortcuts.SetStartsWithWindows(on);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> AddDesktopShortcutAsync() => WindowsShortcuts.AddDesktopShortcutAsync();
+
     /// <summary>Closes the app for good (the icon's menu, or an update).</summary>
     public void Quit()
     {
