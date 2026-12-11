@@ -45,7 +45,7 @@ public class SyncJourneyTests(AppFixture app)
         await phone.GetByTestId("sync-now").ClickAsync();
         await phone.GetByTestId("settings-back").ClickAsync();
         await Expect(phone.GetByTestId("day-task")).ToHaveCountAsync(2);
-        await Expect(phone.GetByTestId("day-task").Last).ToContainTextAsync("Call mum");
+        await Expect(phone.GetByTestId("day-task").First).ToContainTextAsync("Call mum");
     }
 
     private static async Task AddTaskAsync(IPage page, string title)
