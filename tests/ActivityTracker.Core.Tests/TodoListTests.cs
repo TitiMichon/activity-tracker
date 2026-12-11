@@ -68,16 +68,23 @@ public class TodoListTests
     }
 
     [Fact]
-    public async Task A_list_keeps_its_checked_items_in_place()
+    public async Task A_list_shows_new_items_on_top_and_checked_ones_at_the_bottom()
     {
         var holiday = await _sut.CreateListAsync("Holiday");
         var passport = await _sut.AddTaskAsync("Passport", holiday.Id);
-        await _sut.AddTaskAsync("Sunscreen", holiday.Id);
+        var sunscreen = await _sut.AddTaskAsync("Sunscreen", holiday.Id);
+        Assert.Equal(["Sunscreen", "Passport"], Titles(holiday.Id));
 
+        await _sut.SetTaskDoneAsync(sunscreen.Id, true);
+        _time.Advance(TimeSpan.FromMinutes(1));
         await _sut.SetTaskDoneAsync(passport.Id, true);
+        await _sut.AddTaskAsync("Towel", holiday.Id);
         _time.Advance(TimeSpan.FromDays(3));
 
-        Assert.Equal(["Passport", "Sunscreen"], Titles(holiday.Id));
+        Assert.Equal(["Towel", "Sunscreen", "Passport"], Titles(holiday.Id)); // checked ones kept, in the order checked
+
+        await _sut.SetTaskDoneAsync(passport.Id, false);
+        Assert.Equal(["Towel", "Passport", "Sunscreen"], Titles(holiday.Id));
     }
 
     [Fact]
@@ -128,7 +135,7 @@ public class TodoListTests
         await _sut.SendToBacklogAsync(visa.Id);
 
         Assert.Empty(Titles(TodoList.TodayId));
-        Assert.Equal(["Repair the car", "Visa"], Titles(TodoList.BacklogId));
+        Assert.Equal(["Visa", "Repair the car"], Titles(TodoList.BacklogId));
         Assert.Equal(holiday.Id, _sut.GetTask(visa.Id)!.ListId); // still in its own list
         Assert.Null(_sut.GetTask(visa.Id)!.DueDate); // the date that brought it to Today
 
@@ -136,7 +143,7 @@ public class TodoListTests
         Assert.Equal(TodoList.TodayId, _sut.GetTask(car.Id)!.ListId);
 
         await _sut.RestorePlaceAsync(visa.Id, holiday.Id, null, Monday);
-        Assert.Equal(["Repair the car", "Visa"], Titles(TodoList.TodayId));
+        Assert.Equal(["Visa", "Repair the car"], Titles(TodoList.TodayId));
     }
 
     [Fact]
@@ -166,7 +173,7 @@ public class TodoListTests
         _time.Advance(TimeSpan.FromDays(1));
 
         Assert.Empty(Titles(TodoList.TodayId));
-        Assert.Equal(["Passport", "Call the bank"], Titles(TodoList.BacklogId));
+        Assert.Equal(["Call the bank", "Passport"], Titles(TodoList.BacklogId));
         Assert.Equal(holiday.Id, _sut.GetTask(passport.Id)!.ListId);
         Assert.Null(_sut.GetTask(sunscreen.Id)!.ViewIn); // checked: its view goes
 
@@ -277,7 +284,7 @@ public class TodoListTests
 
         Assert.Equal([b.Id], changed);
         await _sut.SetTasksDoneAsync(changed, false);
-        Assert.Equal([true, false], _sut.TodoItems(holiday.Id).Select(t => t.IsDone));
+        Assert.Equal([false, true], _sut.TodoItems(holiday.Id).Select(t => t.IsDone));
     }
 
     [Fact]

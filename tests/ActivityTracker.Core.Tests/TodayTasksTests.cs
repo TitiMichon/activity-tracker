@@ -23,7 +23,7 @@ public class TodayTasksTests
     private static DateTime At(DateOnly day, int hour = 10) => day.ToDateTime(new TimeOnly(hour, 0));
 
     [Fact]
-    public void Shows_todays_items_views_in_today_and_items_whose_date_has_come_in_list_order()
+    public void Shows_todays_items_views_in_today_and_items_whose_date_has_come_newest_first()
     {
         var tasks = new[]
         {
@@ -39,7 +39,7 @@ public class TodayTasksTests
 
         var titles = TodayTasks.For(tasks, Monday).Select(t => t.Title);
 
-        Assert.Equal(["In Today", "Due today", "Holiday item seen in Today", "Overdue"], titles);
+        Assert.Equal(["Overdue", "Holiday item seen in Today", "Due today", "In Today"], titles);
     }
 
     [Fact]
