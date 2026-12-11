@@ -39,7 +39,7 @@
             @foreach (var item in items)
             {
                 <TaskRow @key="item.Id" Item="item" TestId="@($"{Prefix}-task")" ShownIn="List.Id" Locked="Tracker.ListOf(item).Locked"
-                         InBacklog="@(List.Id == TodoList.BacklogId)" Tags="[TodayTasks.Tag(item, Tracker.Today)]" Simple="true" />
+                         InBacklog="@(List.Id == TodoList.BacklogId)" Tags="[TodayTasks.Tag(item, Tracker.Today)]" Simple="true" Fresh="item.Id == _fresh" />
             }
         </ul>
     }
@@ -58,6 +58,9 @@
 
     /// <summary>The items already checked when the card first showed: hidden while it lives.</summary>
     private HashSet<Guid>? _doneBefore;
+
+    /// <summary>The item just added, which slides in (#327).</summary>
+    private Guid? _fresh;
 
     private bool _adding;
     private bool _focus;
@@ -88,7 +91,7 @@
             return;
         }
 
-        await Tracker.AddTaskAsync(_draft, List.Id);
+        _fresh = (await Tracker.AddTaskAsync(_draft, List.Id)).Id;
         _draft = "";
     }
 

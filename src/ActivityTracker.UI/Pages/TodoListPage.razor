@@ -59,17 +59,6 @@ else
         }
         else
         {
-        <ul class="todo-list" @ref="_listElement" data-testid="todo-items">
-            @foreach (var item in items)
-            {
-                <TaskRow @key="item.Id" Item="item" TestId="list-item" ShownIn="list.Id" Locked="IsLocked(item)"
-                         InBacklog="@(list.Id == TodoList.BacklogId)" Swipeable="TodoList.IsBuiltIn(list.Id)"
-                         Tags="[TodayTasks.Tag(item, Tracker.Today)]"
-                         OnLongPress="@(TodoList.IsBuiltIn(list.Id) ? default(EventCallback<TaskItem>) : EventCallback.Factory.Create<TaskItem>(this, OpenMenu))"
-                         Selecting="_selecting" Selected="_selected.Contains(item.Id)" OnSelect="Toggle" />
-            }
-        </ul>
-
         @if (!list.Locked)
         {
             <form class="todo-add" @onsubmit="AddAsync">
@@ -78,6 +67,17 @@ else
                 <button type="submit" class="btn primary round" aria-label="Add" data-testid="todo-add" disabled="@string.IsNullOrWhiteSpace(_draft)"><NavIcon Name="plus" /></button>
             </form>
         }
+
+        <ul class="todo-list" @ref="_listElement" data-testid="todo-items">
+            @foreach (var item in items)
+            {
+                <TaskRow @key="item.Id" Item="item" TestId="list-item" ShownIn="list.Id" Locked="IsLocked(item)"
+                         InBacklog="@(list.Id == TodoList.BacklogId)" Swipeable="TodoList.IsBuiltIn(list.Id)"
+                         Tags="[TodayTasks.Tag(item, Tracker.Today)]"
+                         OnLongPress="@(TodoList.IsBuiltIn(list.Id) ? default(EventCallback<TaskItem>) : EventCallback.Factory.Create<TaskItem>(this, OpenMenu))"
+                         Selecting="_selecting" Selected="_selected.Contains(item.Id)" OnSelect="Toggle" Fresh="item.Id == _fresh" />
+            }
+        </ul>
         }
     </div>
 
@@ -178,6 +178,9 @@ else
         Nav.NavigateTo(Href(lists[((index + offset) % lists.Count + lists.Count) % lists.Count].Id), replace: true);
     }
 
+    /// <summary>The item just added, which slides in (#327).</summary>
+    private Guid? _fresh;
+
     private async Task AddAsync()
     {
         if (string.IsNullOrWhiteSpace(_draft) || List is null)
@@ -185,7 +188,7 @@ else
             return;
         }
 
-        await Tracker.AddTaskAsync(_draft, List.Id);
+        _fresh = (await Tracker.AddTaskAsync(_draft, List.Id)).Id;
         _draft = "";
     }
 

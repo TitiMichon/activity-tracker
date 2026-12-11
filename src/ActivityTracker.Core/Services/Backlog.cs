@@ -11,10 +11,9 @@ public static class Backlog
     /// <summary>A task due within this many days gets the "soon" badge.</summary>
     public const int SoonDays = 3;
 
-    /// <summary>Open items of Backlog not in Today, in list order.</summary>
+    /// <summary>Open items of Backlog not in Today, the newest on top (#327).</summary>
     public static IReadOnlyList<TaskItem> For(IEnumerable<TaskItem> tasks, DateOnly today) =>
-        tasks.Where(t => !t.IsDone && IsIn(t) && TodayTasks.TimingOf(t, today) is not (TaskTiming.Overdue or TaskTiming.DueToday))
-            .ToList();
+        TodoLists.Ordered(tasks.Where(t => !t.IsDone && IsIn(t) && TodayTasks.TimingOf(t, today) is not (TaskTiming.Overdue or TaskTiming.DueToday)));
 
     /// <summary>An item of Backlog, or with a view in it.</summary>
     public static bool IsIn(TaskItem task) => task.ListId == TodoList.BacklogId || task.ViewIn == TodoList.BacklogId;
