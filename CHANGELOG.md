@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.25.1] - 2026-12-11
+
+### Fixed
+
+- Releases the to-do order of v2.25.0, which wasn't published: a test still expected new to-dos at the bottom (#329).
+
 ## [2.25.0] - 2026-12-11
 
 ### Changed
