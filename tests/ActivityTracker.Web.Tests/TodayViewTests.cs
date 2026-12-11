@@ -70,8 +70,8 @@ public class TodayViewTests : WebTestBase
     [Fact]
     public void Overdue_and_later_dates_are_tagged()
     {
-        Sync(Tracker.AddTaskAsync("Pay the rent", dueDate: Today.AddDays(-2)));
         Sync(Tracker.AddTaskAsync("Window", TodoList.TodayId, dueDate: Today.AddDays(5)));
+        Sync(Tracker.AddTaskAsync("Pay the rent", dueDate: Today.AddDays(-2)));
 
         var cut = RenderToday();
 
@@ -317,7 +317,8 @@ public class TodayViewTests : WebTestBase
         cut.Find("[data-testid=pinned-list] [data-testid=pinned-add]").Click();
         cut.Find("[data-testid=pinned-add-input]").Input("Sunscreen");
         cut.Find("[data-testid=pinned-list] form.todo-add").Submit();
-        Assert.Equal(["Passport", "Sunscreen"], Tracker.TodoItems(holiday.Id).Select(t => t.Title));
+        Assert.Equal(["Sunscreen", "Passport"], Tracker.TodoItems(holiday.Id).Select(t => t.Title));
+        Assert.Contains("fresh", cut.FindAll("[data-testid=pinned-task]")[0].ClassName); // slides in on top (#327)
     }
 
     [Fact]

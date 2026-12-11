@@ -23,12 +23,25 @@ public static class TodoLists
 
     /// <summary>
     /// What a list shows: Today's and Backlog's own rules (<see cref="TodayTasks"/>, <see cref="Backlog"/>), and for the other
-    /// lists every item, checked or not, in list order.
+    /// lists every item, checked or not. All in <see cref="Ordered"/>'s order (#327).
     /// </summary>
     public static IReadOnlyList<TaskItem> Items(IEnumerable<TaskItem> tasks, Guid listId, DateOnly today) =>
         listId == TodoList.TodayId ? TodayTasks.For(tasks, today)
         : listId == TodoList.BacklogId ? Backlog.For(tasks, today)
-        : tasks.Where(t => t.ListId == listId).ToList();
+        : Ordered(tasks.Where(t => t.ListId == listId));
+
+    /// <summary>
+    /// Unchecked items first, the newest on top (the add field is above them, #327); checked ones below, in the order they
+    /// were checked.
+    /// </summary>
+    public static IReadOnlyList<TaskItem> Ordered(IEnumerable<TaskItem> tasks) =>
+        tasks.Select((t, i) => (Task: t, Index: i))
+            .OrderBy(x => x.Task.IsDone)
+            .ThenByDescending(x => x.Task.IsDone ? default : x.Task.CreatedAt)
+            .ThenByDescending(x => x.Task.IsDone ? 0 : x.Index)
+            .ThenBy(x => x.Task.DoneAt)
+            .Select(x => x.Task)
+            .ToList();
 
     /// <summary>
     /// The change of day, once per day (<see cref="TodoSettings.LastDay"/>): views of checked items go (their list keeps them

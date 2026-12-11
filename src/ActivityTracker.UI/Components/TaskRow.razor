@@ -4,7 +4,7 @@
 @inject TrackerService Tracker
 @inject ToastService Toasts
 
-<li class="todo @(Item.IsDone ? "done" : "") @UrgencyClass @(Linked is null ? "" : "linked") @(Selected ? "selected" : "") @(FromList is null && Event is null ? "" : "from-list")"
+<li class="todo @(Item.IsDone ? "done" : "") @UrgencyClass @(Linked is null ? "" : "linked") @(Selected ? "selected" : "") @(FromList is null && Event is null ? "" : "from-list") @(Fresh ? "fresh" : "")"
     style="@Style" data-testid="@TestId" data-swipe-id="@(Swipeable ? Item.Id.ToString() : null)" @key="Item.Id"
     @oncontextmenu="OnContextMenuAsync" @oncontextmenu:preventDefault="@OnLongPress.HasDelegate">
     <div class="todo-row">
@@ -98,6 +98,9 @@
 
     /// <summary>On Today (#177): the title only shows, tapping it opens nothing (the editor is in the Todo tab).</summary>
     [Parameter] public bool Simple { get; set; }
+
+    /// <summary>Just added: slides in at the top, pushing the others down (#327).</summary>
+    [Parameter] public bool Fresh { get; set; }
 
     private bool _editing;
     private string _title = "";

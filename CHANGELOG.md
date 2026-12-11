@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- To-do lists: checked items go to the bottom and new items appear on top, sliding in under the "Add an item" field, which now stays above the list (#327).
+
 ## [2.24.0] - 2026-12-10
 
 ### Added

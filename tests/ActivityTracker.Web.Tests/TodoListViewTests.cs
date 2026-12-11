@@ -148,6 +148,22 @@ public class TodoListViewTests : WebTestBase
     }
 
     [Fact]
+    public void The_add_field_is_on_top_and_a_new_item_slides_in_under_it()
+    {
+        var list = Holiday("Milk", "Eggs");
+        var cut = RenderList(list.Id);
+
+        cut.Find("[data-testid=todo-add-input]").Input("Bread");
+        cut.Find("form.todo-add").Submit();
+
+        Assert.Equal("FORM", cut.Find("[data-testid=todo-view] .todo-add + .todo-list").PreviousElementSibling!.TagName);
+        var rows = cut.FindAll("[data-testid=list-item]");
+        Assert.Equal(["Bread", "Eggs", "Milk"], rows.Select(r => r.QuerySelector(".todo-title > span")!.TextContent));
+        Assert.Contains("fresh", rows[0].ClassName);
+        Assert.DoesNotContain("fresh", rows[1].ClassName);
+    }
+
+    [Fact]
     public void Several_items_are_selected_then_checked_at_once()
     {
         var list = Holiday("Passport", "Sunscreen", "Hat");
@@ -162,14 +178,15 @@ public class TodoListViewTests : WebTestBase
 
         cut.Find("[data-testid=todo-select-check]").Click();
 
-        Assert.Equal([true, false, true], Tracker.TodoItems(list.Id).Select(t => t.IsDone));
+        Assert.Equal(["Sunscreen", "Passport", "Hat"], Tracker.TodoItems(list.Id).Select(t => t.Title)); // checked ones go down (#327)
+        Assert.Equal([false, true, true], Tracker.TodoItems(list.Id).Select(t => t.IsDone));
         Assert.Equal("Uncheck", cut.Find("[data-testid=todo-select-check]").TextContent);
 
         cut.Find("[data-testid=todo-select-options]").Click();
         Assert.Equal("2 items", cut.Find("#todo-menu-title").TextContent);
         Assert.Empty(cut.FindAll("[data-testid=todo-menu-select]"));
         cut.Find("[data-testid=todo-menu-view-backlog]").Click();
-        Assert.Equal([TodoList.BacklogId, null, TodoList.BacklogId], Tracker.TodoItems(list.Id).Select(t => t.ViewIn));
+        Assert.Equal([null, TodoList.BacklogId, TodoList.BacklogId], Tracker.TodoItems(list.Id).Select(t => t.ViewIn));
 
         cut.Find("[data-testid=todo-menu-close]").Click();
         cut.Find("[data-testid=todo-select-done]").Click();

@@ -34,7 +34,7 @@ public class BacklogTests
 
         var titles = Backlog.For(tasks, Monday).Select(t => t.Title);
 
-        Assert.Equal(["Window", "Holiday item seen in Backlog", "Taxes"], titles);
+        Assert.Equal(["Taxes", "Holiday item seen in Backlog", "Window"], titles);
     }
 
     [Theory]

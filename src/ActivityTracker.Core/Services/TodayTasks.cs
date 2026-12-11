@@ -23,15 +23,12 @@ public static class TodayTasks
 {
     /// <summary>
     /// Items of Today, items of other lists with a view in Today, and items whose date has come, while unchecked;
-    /// checked ones stay until the end of the day they were checked. An event's to-do (#248) goes once the event is over. Unchecked first, in list order; checked ones last,
-    /// in the order they were checked.
+    /// checked ones stay until the end of the day they were checked. An event's to-do (#248) goes once the event is over. Unchecked first, the newest on top; checked ones
+    /// last, in the order they were checked (<see cref="TodoLists.Ordered"/>).
     /// </summary>
     public static IReadOnlyList<TaskItem> For(IEnumerable<TaskItem> tasks, DateOnly today) =>
-        tasks.Where(t => TimingOf(t, today) != TaskTiming.NotScheduled && (!t.IsDone || DoneOn(t, today))
-                && !(t.EventDate < today && !t.IsDone)) // an event's to-do goes once the event is over (#248)
-            .OrderBy(t => t.IsDone)
-            .ThenBy(t => t.DoneAt)
-            .ToList();
+        TodoLists.Ordered(tasks.Where(t => TimingOf(t, today) != TaskTiming.NotScheduled && (!t.IsDone || DoneOn(t, today))
+                && !(t.EventDate < today && !t.IsDone))); // an event's to-do goes once the event is over (#248)
 
     /// <summary>The most urgent reason for the task to be on Today's list (whether checked or not).</summary>
     public static TaskTiming TimingOf(TaskItem task, DateOnly today) =>
