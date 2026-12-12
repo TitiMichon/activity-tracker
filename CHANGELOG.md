@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.25.2] - 2026-12-12
+
+### Changed
+
+- README: a few words about me, and a photo of Tino and Khadgar (#331).
+
 ## [2.25.1] - 2026-12-11
 
 ### Fixed
