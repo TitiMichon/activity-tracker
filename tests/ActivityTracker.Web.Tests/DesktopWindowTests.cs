@@ -192,8 +192,9 @@ public class DesktopWindowTests : WebTestBase
         var cut = Render<WindowsSettings>();
 
         cut.Find("[data-testid=windows-shortcut]").Click();
+        cut.Find("[data-testid=windows-start-menu]").Click();
 
-        Assert.Equal(["shortcut"], AppWindow.Calls);
+        Assert.Equal(["shortcut", "start menu"], AppWindow.Calls);
     }
 }
 
@@ -246,6 +247,12 @@ public sealed class FakeAppWindow : IAppWindow
     public Task<bool> AddDesktopShortcutAsync()
     {
         Calls.Add("shortcut");
+        return Task.FromResult(ShortcutWorks);
+    }
+
+    public Task<bool> AddStartMenuShortcutAsync()
+    {
+        Calls.Add("start menu");
         return Task.FromResult(ShortcutWorks);
     }
 }
