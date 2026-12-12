@@ -215,12 +215,12 @@ public sealed partial class TrackerService(ITrackerStore store, TimeProvider tim
         var planned = DueOn(Today).Where(a => !a.IsTracker)
             .OrderBy(a => a.ReminderTime ?? TimeOnly.MaxValue)
             .ThenBy(a => a.SortOrder);
-        var pinned = ActiveActivities.Where(a => a is { IsTracker: false, PinnedOnToday: true } && !ScheduleCalculator.IsDue(a, Today));
+        var pinned = ActiveActivities.Where(a => a is { IsTracker: false, PinnedOnToday: true } && !ScheduleCalculator.IsDue(a, Today, _data.Entries));
         return [.. planned, .. pinned];
     }
 
     public IReadOnlyList<Activity> DueOn(DateOnly date) =>
-        ActiveActivities.Where(a => ScheduleCalculator.IsDue(a, date)).ToList();
+        ActiveActivities.Where(a => ScheduleCalculator.IsDue(a, date, _data.Entries)).ToList();
 
     public DayProgress ProgressOn(Activity activity, DateOnly date) => DayProgress.Of(activity, EntriesOn(date, activity.Id), date);
 

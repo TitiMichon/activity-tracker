@@ -18,10 +18,11 @@ public static class ReminderCalculator
     {
         var today = DateOnly.FromDateTime(now);
         var time = TimeOnly.FromDateTime(now);
-        var todays = entries.Where(e => e.Date == today).ToList();
+        var list = entries as IReadOnlyCollection<Entry> ?? entries.ToList();
+        var todays = list.Where(e => e.Date == today).ToList();
         return activities
             .Where(a => HasReminder(a) && a.ReminderTime <= time)
-            .Where(a => ScheduleCalculator.IsDue(a, today))
+            .Where(a => ScheduleCalculator.IsDue(a, today, list))
             .Where(a => !DayProgress.Of(a, todays, today).IsDone)
             .ToList();
     }
@@ -43,7 +44,7 @@ public static class ReminderCalculator
         for (var day = today; day <= today.AddDays(days); day = day.AddDays(1))
         {
             var times = withReminder
-                .Where(a => ScheduleCalculator.IsDue(a, day))
+                .Where(a => ScheduleCalculator.IsDue(a, day, entryList))
                 .Where(a => day != today || !DayProgress.Of(a, todays, day).IsDone)
                 .Select(a => day.ToDateTime(a.ReminderTime!.Value))
                 .Where(at => at > now)

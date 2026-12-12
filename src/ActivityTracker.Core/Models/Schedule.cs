@@ -12,7 +12,7 @@ public enum Frequency
     /// <summary>On a given day of the month.</summary>
     Monthly,
 
-    /// <summary>Every N days, counted from the start date.</summary>
+    /// <summary>Every N days: for an activity, N days after the last time it was done (#334); from the start date before.</summary>
     EveryNDays,
 }
 
