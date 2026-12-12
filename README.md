@@ -108,3 +108,31 @@ Sync**. The sync relay only passes your data along, encrypted on your device fir
 ## For developers
 
 How to build, test and release: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). The workflow: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## About me
+
+Hello, I'm a former developer. I wanted to make this app for a long time and could never get myself to start it. It's
+an app mostly for me, I use it every day. And yeah, I guess I can make it available for others too.
+
+As you can guess, I use Claude to help me with this app, because I couldn't start this project on my own. While I let
+Claude handle the code part of this project, I wanted to focus more on how the app behaves, the visuals (which are
+handmade), and every little detail and feature I would like to have in this app. It was also to train myself: now,
+companies that work in software ask us developers to work with AI. I had no training on it, and I wanted to get some
+experience. So yeah, Claude does just the code, nothing else.
+
+There won't be real money or anything to spend in this app. There is a shop, but it's in-game money you earn by using
+the app: it's just there to have a little fun using it. I will add content over time, little sprites or themes. If you
+want to request some, or add your own, you can open an [issue on GitHub](https://github.com/TitiMichon/activity-tracker/issues).
+I'll gladly look at your comments, and I'll gladly do the pixel art if you want. I use
+[Pixelorama](https://github.com/Orama-Interactive/Pixelorama), a free and open-source software, to make the art.
+
+And yeah, there are actually 2 cats in the shop. They are my cats, Tino and Khadgar. They are very cute, and you can
+unlock them: they will climb everywhere in the app.
+
+<p align="center">
+  <img src="docs/screenshots/tino-and-khadgar.jpg" width="480" alt="Tino and Khadgar, my two cats, each on a chair" />
+</p>
+
+I won't do donations like "buy me a coffee" or anything. I think in these hard times, you should keep your money: buy
+yourself something good, or give it to someone who really needs it, or to a charity or an association. I had a lot of
+fun making this project, and I will continue. So yeah, thank you guys!
