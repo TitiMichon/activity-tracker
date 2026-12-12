@@ -19,10 +19,11 @@ public static class NextSession
             return null;
         }
 
-        var from = ScheduleCalculator.IsDue(activity, today) && DayProgress.Of(activity, entries, today).IsDone ? today.AddDays(1) : today;
+        var list = entries as IReadOnlyCollection<Entry> ?? entries.ToList();
+        var from = ScheduleCalculator.IsDue(activity, today, list) && DayProgress.Of(activity, list, today).IsDone ? today.AddDays(1) : today;
         for (var day = from; day <= today.AddDays(Horizon); day = day.AddDays(1))
         {
-            if (ScheduleCalculator.IsDue(activity, day))
+            if (ScheduleCalculator.IsDue(activity, day, list))
             {
                 return day;
             }

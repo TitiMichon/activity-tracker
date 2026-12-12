@@ -73,6 +73,59 @@ public class ScheduleCalculatorTests
         Assert.Equal([Monday, Monday.AddDays(3), Monday.AddDays(6), Monday.AddDays(9)], due);
     }
 
+    [Fact]
+    public void Every_n_days_comes_n_days_after_the_last_time_it_was_done()
+    {
+        var sport = Check(frequency: Frequency.EveryNDays, start: Monday);
+        sport.Schedule.Interval = 4;
+        var rain = Monday.AddDays(4);
+        List<Entry> entries = [On(sport, Monday), On(sport, rain.AddDays(1))]; // done a day late: it rained
+
+        bool Due(int day) => ScheduleCalculator.IsDue(sport, Monday.AddDays(day), entries);
+
+        Assert.True(Due(0));
+        Assert.False(Due(4)); // caught up the next day: not a miss
+        Assert.True(Due(5)); // the late day is the planned one
+        Assert.False(Due(8));
+        Assert.True(Due(9)); // 4 days after it was done
+        Assert.True(Due(13)); // not done: the plan goes on from the last time
+    }
+
+    [Fact]
+    public void Every_n_days_done_early_starts_again_from_that_day()
+    {
+        var sport = Check(frequency: Frequency.EveryNDays, start: Monday);
+        sport.Schedule.Interval = 4;
+        List<Entry> entries = [On(sport, Monday), On(sport, Monday.AddDays(2))];
+
+        Assert.False(ScheduleCalculator.IsDue(sport, Monday.AddDays(2), entries)); // an extra time, not a planned one
+        Assert.False(ScheduleCalculator.IsDue(sport, Monday.AddDays(4), entries));
+        Assert.True(ScheduleCalculator.IsDue(sport, Monday.AddDays(6), entries));
+    }
+
+    [Fact]
+    public void Every_n_days_missed_is_a_miss_when_not_caught_up_before_the_next_one()
+    {
+        var sport = Check(frequency: Frequency.EveryNDays, start: Monday);
+        sport.Schedule.Interval = 4;
+        List<Entry> entries = [On(sport, Monday), On(sport, Monday.AddDays(9))];
+
+        Assert.True(ScheduleCalculator.IsDue(sport, Monday.AddDays(4), entries)); // missed
+        Assert.False(ScheduleCalculator.IsDue(sport, Monday.AddDays(8), entries)); // caught up the day after
+        Assert.True(ScheduleCalculator.IsDue(sport, Monday.AddDays(9), entries));
+    }
+
+    [Fact]
+    public void Weekdays_stay_fixed_whatever_was_done()
+    {
+        var gym = Check(frequency: Frequency.Weekly, start: Monday);
+        gym.Schedule.DaysOfWeek = [DayOfWeek.Monday];
+        List<Entry> entries = [On(gym, Monday.AddDays(1))];
+
+        Assert.True(ScheduleCalculator.IsDue(gym, Monday.AddDays(7), entries));
+        Assert.False(ScheduleCalculator.IsDue(gym, Monday.AddDays(8), entries));
+    }
+
     [Theory]
     [InlineData(Frequency.None, "Anytime")]
     [InlineData(Frequency.Daily, "Every day")]

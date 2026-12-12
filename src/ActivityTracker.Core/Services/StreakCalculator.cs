@@ -22,7 +22,8 @@ public static class StreakCalculator
             return LimitRuns(activity, entries, today, firstDay).Current;
         }
 
-        var days = ActiveDays(activity, entries);
+        var mine = entries.Where(e => e.ActivityId == activity.Id).ToList();
+        var days = ActiveDays(activity, mine);
         var streak = 0;
         for (var i = 0; i < MaxLookbackDays; i++)
         {
@@ -32,7 +33,7 @@ public static class StreakCalculator
                 break;
             }
 
-            if (!IsExpected(activity, d))
+            if (!IsExpected(activity, d, mine))
             {
                 continue;
             }
@@ -58,7 +59,8 @@ public static class StreakCalculator
             return LimitRuns(activity, entries, today, firstDay).Longest;
         }
 
-        var days = ActiveDays(activity, entries);
+        var mine = entries.Where(e => e.ActivityId == activity.Id).ToList();
+        var days = ActiveDays(activity, mine);
         if (days.Count == 0)
         {
             return 0;
@@ -68,7 +70,7 @@ public static class StreakCalculator
         int best = 0, run = 0;
         for (var d = first; d <= today; d = d.AddDays(1))
         {
-            if (!IsExpected(activity, d))
+            if (!IsExpected(activity, d, mine))
             {
                 continue;
             }
@@ -110,8 +112,8 @@ public static class StreakCalculator
         return (run, best);
     }
 
-    private static bool IsExpected(Activity activity, DateOnly date) =>
-        activity.Schedule.Frequency == Frequency.None || ScheduleCalculator.IsDue(activity, date);
+    private static bool IsExpected(Activity activity, DateOnly date, IReadOnlyCollection<Entry> mine) =>
+        activity.Schedule.Frequency == Frequency.None || ScheduleCalculator.IsDue(activity, date, mine);
 
     private static HashSet<DateOnly> ActiveDays(Activity activity, IEnumerable<Entry> entries) =>
         entries.Where(e => e.ActivityId == activity.Id)

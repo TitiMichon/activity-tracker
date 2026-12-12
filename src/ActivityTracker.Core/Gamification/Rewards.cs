@@ -114,6 +114,7 @@ public static class Rewards
             .ToLookup(t => DateOnly.FromDateTime(t.DoneAt!.Value));
         var trackers = data.Activities.Where(a => a.IsTracker).Select(a => a.Id).ToHashSet();
         var activities = data.Activities.Where(a => !a.IsTracker).ToList();
+        var logs = data.Entries.ToLookup(e => e.ActivityId); // for the plans that follow what was done (#334)
 
         var days = entriesByDay.Select(g => g.Key).Concat(doneByDay.Select(g => g.Key));
         var limitStarts = activities.Where(a => a.Goal is { IsLimit: true }).Select(a => a.StartDate);
@@ -154,7 +155,7 @@ public static class Rewards
             var xpLeft = ActivityXpPerDay;
             foreach (var activity in activities)
             {
-                var done = ScheduleCalculator.IsDue(activity, day) && IsDone(activity, day, entries, withinLimit);
+                var done = ScheduleCalculator.IsDue(activity, day, logs[activity.Id]) && IsDone(activity, day, entries, withinLimit);
                 var logged = activity.Goal is not { IsLimit: true } && entries.Any(e => e.ActivityId == activity.Id);
                 if (!done && !logged)
                 {
