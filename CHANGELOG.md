@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Activities every N days: the next one comes N days after the last time you did it. Done a day late (it rained), the next one moves too, and the streak goes on. Weekdays and monthly plans stay fixed (#334).
+
 ## [2.25.2] - 2026-12-12
 
 ### Changed
