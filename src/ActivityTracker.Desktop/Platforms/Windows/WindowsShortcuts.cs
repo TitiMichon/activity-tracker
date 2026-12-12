@@ -5,7 +5,8 @@ using Microsoft.Win32;
 namespace ActivityTracker.Desktop;
 
 /// <summary>
-/// The Windows app's place in Windows (#324): opening with Windows (the user's Run key) and a shortcut on the desktop.
+/// The Windows app's place in Windows (#324): opening with Windows (the user's Run key), and a shortcut on the desktop
+/// or in the Start menu (#335).
 /// </summary>
 public static class WindowsShortcuts
 {
@@ -39,10 +40,16 @@ public static class WindowsShortcuts
     /// Made by Windows' own PowerShell: the desktop is a protected folder when Controlled Folder Access is on, and the
     /// app itself may not write there.
     /// </summary>
-    public static async Task<bool> AddDesktopShortcutAsync()
+    public static Task<bool> AddDesktopShortcutAsync() =>
+        AddShortcutAsync(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+
+    /// <summary>In the user's Start menu programs: the app shows in the Start menu and its search.</summary>
+    public static Task<bool> AddStartMenuShortcutAsync() =>
+        AddShortcutAsync(Environment.GetFolderPath(Environment.SpecialFolder.Programs));
+
+    private static async Task<bool> AddShortcutAsync(string folder)
     {
-        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        var link = Path.Combine(desktop, Name + ".lnk");
+        var link = Path.Combine(folder, Name + ".lnk");
         var script = $"""
             $s = (New-Object -ComObject WScript.Shell).CreateShortcut('{Quote(link)}')
             $s.TargetPath = '{Quote(App)}'

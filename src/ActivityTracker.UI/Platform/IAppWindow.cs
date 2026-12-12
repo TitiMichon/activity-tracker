@@ -39,6 +39,9 @@ public interface IAppWindow
 
     /// <summary>Puts a shortcut to the app on the desktop (#324): false when Windows refused it.</summary>
     Task<bool> AddDesktopShortcutAsync();
+
+    /// <summary>Puts the app in the Start menu (#335): false when Windows refused it.</summary>
+    Task<bool> AddStartMenuShortcutAsync();
 }
 
 /// <summary>No window to change: the browser and the phone.</summary>
@@ -71,4 +74,6 @@ public sealed class NoAppWindow : IAppWindow
     public Task SetStartsWithWindowsAsync(bool on) => Task.CompletedTask;
 
     public Task<bool> AddDesktopShortcutAsync() => Task.FromResult(false);
+
+    public Task<bool> AddStartMenuShortcutAsync() => Task.FromResult(false);
 }

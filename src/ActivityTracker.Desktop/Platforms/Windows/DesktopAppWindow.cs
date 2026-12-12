@@ -233,6 +233,8 @@ public sealed class DesktopAppWindow : IAppWindow
 
     public Task<bool> AddDesktopShortcutAsync() => WindowsShortcuts.AddDesktopShortcutAsync();
 
+    public Task<bool> AddStartMenuShortcutAsync() => WindowsShortcuts.AddStartMenuShortcutAsync();
+
     /// <summary>Closes the app for good (the icon's menu, or an update).</summary>
     public void Quit()
     {
