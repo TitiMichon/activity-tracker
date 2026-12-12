@@ -1,4 +1,5 @@
-@* Settings → Windows (the Windows app only, #324): a shortcut on the desktop, and opening with Windows. *@
+@* Settings → Windows (the Windows app only, #324): a shortcut on the desktop or in the Start menu (#335), and opening
+   with Windows. *@
 @inject IAppWindow Window
 @inject ToastService Toasts
 
@@ -9,6 +10,7 @@
         <Toggle Value="Window.StartsWithWindows" ValueChanged="Window.SetStartsWithWindowsAsync" TestId="windows-startup">Start with Windows</Toggle>
         <div class="actions left">
             <button type="button" class="btn" data-testid="windows-shortcut" @onclick="AddShortcutAsync">Add to desktop</button>
+            <button type="button" class="btn" data-testid="windows-start-menu" @onclick="AddToStartMenuAsync">Add to Start menu</button>
         </div>
     </section>
 }
@@ -16,4 +18,7 @@
 @code {
     private async Task AddShortcutAsync() =>
         Toasts.Show(await Window.AddDesktopShortcutAsync() ? "Shortcut added to the desktop." : "The shortcut could not be added.");
+
+    private async Task AddToStartMenuAsync() =>
+        Toasts.Show(await Window.AddStartMenuShortcutAsync() ? "Added to the Start menu." : "It could not be added to the Start menu.");
 }

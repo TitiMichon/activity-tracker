@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Windows app: Settings → Windows can also put the app in the Start menu (#335).
+
 ### Changed
 
 - Activities every N days: the next one comes N days after the last time you did it. Done a day late (it rained), the next one moves too, and the streak goes on. Weekdays and monthly plans stay fixed (#334).
