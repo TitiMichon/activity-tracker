@@ -64,4 +64,14 @@ public class StreakCalculatorTests
         Assert.Equal(5, StreakCalculator.Longest(a, entries, Monday));
         Assert.Equal(2, StreakCalculator.Current(a, entries, Monday));
     }
+
+    [Fact]
+    public void Every_n_days_done_a_day_late_keeps_the_streak()
+    {
+        var sport = Check(frequency: Frequency.EveryNDays, start: Monday);
+        sport.Schedule.Interval = 4;
+        List<Entry> entries = [On(sport, Monday), On(sport, Monday.AddDays(5)), On(sport, Monday.AddDays(9))];
+
+        Assert.Equal(3, StreakCalculator.Current(sport, entries, Monday.AddDays(10)));
+    }
 }
