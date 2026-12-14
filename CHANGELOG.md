@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.29.0] - 2026-12-14
+
 ### Changed
 
 - Activities → Trackers shows the week first, then the trackers with their + block at the end (#344).
