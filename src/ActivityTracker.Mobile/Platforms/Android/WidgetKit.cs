@@ -199,7 +199,7 @@ internal static class WidgetKit
     /// An activity's tile: a rounded square in a light tint of its color with its icon, or full once done for the day
     /// with ✓; <paramref name="count"/> ("1/2") at the bottom when it's done several times a day.
     /// </summary>
-    public static Bitmap Tile(Context context, Color color, string icon, bool done, string? count)
+    public static Bitmap Tile(Context context, Color color, string icon, bool done, string? count, string doneText = "✓")
     {
         var density = context.Resources!.DisplayMetrics!.Density;
         var size = (int)(44 * density);
@@ -221,7 +221,7 @@ internal static class WidgetKit
         var c = size / 2f;
         if (done)
         {
-            Text(canvas, "✓", c, c, 20 * density, Contrast(color));
+            Text(canvas, doneText, c, c, doneText.Length > 3 ? 12 * density : doneText.Length > 1 ? 15 * density : 20 * density, Contrast(color));
         }
         else
         {

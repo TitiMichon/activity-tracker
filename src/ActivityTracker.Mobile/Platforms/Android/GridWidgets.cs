@@ -13,7 +13,8 @@ namespace ActivityTracker.Mobile;
 /// <summary>
 /// The widgets made of circles and tiles (#346): the trackers, today's activities, and the summary of both with the
 /// next event (and the time, in <see cref="ClockWidget"/>). A tap on a tracker steps it as in Today's row; a tap on a
-/// check activity logs it (or unticks it), on another kind opens Today to fill in its value. Gold stays in the app.
+/// check activity logs it (or unticks it), on a quantity adds its usual amount (#350), on a scale opens Today to pick its
+/// level. Gold stays in the app.
 /// </summary>
 public abstract class GridWidget : AppWidgetProvider
 {
@@ -67,16 +68,19 @@ public abstract class GridWidget : AppWidgetProvider
         WidgetKit.Change(this, context, tracker => action == Step ? tracker.StepTrackerAsync(id, +1, wrap: true) : LogAsync(tracker, id));
     }
 
-    /// <summary>As Today's ✓ button: a check done once a day is unticked, otherwise logged once more.</summary>
+    /// <summary>
+    /// As Today's ✓ button: a check done once a day is unticked, otherwise logged once more; a quantity gets its usual
+    /// amount once more (#350: its default value, else the last one).
+    /// </summary>
     private static async Task LogAsync(TrackerService tracker, Guid id)
     {
-        if (tracker.GetActivity(id) is not { Kind: ActivityKind.Check } activity)
+        if (tracker.GetActivity(id) is not { Kind: ActivityKind.Check or ActivityKind.Quantity } activity)
         {
             return;
         }
 
         var progress = tracker.ProgressOn(activity, tracker.Today);
-        if (progress is { Required: 1, IsDone: true })
+        if (activity.Kind == ActivityKind.Check && progress is { Required: 1, IsDone: true })
         {
             await tracker.DeleteEntryAsync(tracker.EntriesOn(tracker.Today, id).Last().Id);
         }
@@ -129,8 +133,15 @@ public abstract class GridWidget : AppWidgetProvider
 
             var icon = string.IsNullOrWhiteSpace(a.Icon) ? a.Name[..Math.Min(1, a.Name.Length)].ToUpperInvariant() : a.Icon;
             var count = progress is { Required: > 1, IsDone: false } ? $"{progress.Count}/{progress.Required}" : null;
-            var tile = WidgetKit.Tile(context, WidgetKit.Parse(a.Color, Color.Gray), icon, progress.IsDone, count);
-            var tap = a.Kind == ActivityKind.Check ? WidgetKit.Tap(context, GetType(), Log, a.Id) : WidgetKit.OpenApp(context, "");
+
+            // A quantity shows today's total once logged (e.g. 45 for minutes), instead of ✓.
+            var total = a.Kind == ActivityKind.Quantity && progress.Count > 0
+                ? Format(data.EntriesOn(data.Today, a.Id).Sum(e => e.Value ?? 0))
+                : null;
+            var tile = WidgetKit.Tile(context, WidgetKit.Parse(a.Color, Color.Gray), icon, progress.IsDone, count, total ?? "✓");
+
+            // A tap logs it, but a scale has a level to pick: in the app.
+            var tap = a.Kind == ActivityKind.Scale ? WidgetKit.OpenApp(context, "") : WidgetKit.Tap(context, GetType(), Log, a.Id);
             cells.Add(WidgetKit.Cell(context, tile, a.Name, tap));
         }
 
