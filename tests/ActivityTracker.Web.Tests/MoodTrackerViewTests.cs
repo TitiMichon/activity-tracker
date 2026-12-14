@@ -37,13 +37,14 @@ public class NewAppTests() : WebTestBase(newApp: true)
     }
 
     [Fact]
-    public void Track_lists_the_mood_tracker_and_activities_stay_empty()
+    public void The_trackers_panel_lists_the_mood_tracker_and_activities_stay_empty()
     {
-        Services.GetRequiredService<NavigationManager>().NavigateTo("track?view=blocks");
-        var track = Render<TrackPage>();
-        var activities = Render<ActivitiesPage>();
-
+        Services.GetRequiredService<NavigationManager>().NavigateTo("activities?view=trackers");
+        var track = Render<ActivitiesPage>();
         Assert.Equal("Mood", Assert.Single(track.FindAll("[data-testid=tracker-block] .tb-name")).TextContent);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("activities");
+        var activities = Render<ActivitiesPage>();
         Assert.Empty(activities.FindAll("[data-testid=activity-list]"));
     }
 }

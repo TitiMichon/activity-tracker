@@ -10,13 +10,13 @@ namespace ActivityTracker.Web.Tests;
 public class NavigationTests : WebTestBase
 {
     [Fact]
-    public void The_tabs_are_today_calendar_todo_track_and_activities()
+    public void The_tabs_are_today_calendar_todo_and_activities()
     {
         var cut = Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
 
         var tabs = cut.FindAll(".nav a");
-        Assert.Equal(["Today", "Calendar", "Todo", "Track", "Activities"], tabs.Select(t => t.TextContent.Trim()));
-        Assert.Equal(["", "calendar", "todo", "track", "activities"], tabs.Select(t => t.GetAttribute("href")));
+        Assert.Equal(["Today", "Calendar", "Todo", "Activities"], tabs.Select(t => t.TextContent.Trim())); // trackers are in Activities (#339)
+        Assert.Equal(["", "calendar", "todo", "activities"], tabs.Select(t => t.GetAttribute("href")));
     }
 
     [Fact]
@@ -27,7 +27,6 @@ public class NavigationTests : WebTestBase
         Assert.EndsWith("img/tab-today.png", cut.Find("[data-testid=tab-today-icon]").GetAttribute("src"));
 
         Assert.EndsWith("img/tab-todo.png", cut.Find("[data-testid=tab-todo-icon]").GetAttribute("src"));
-        Assert.EndsWith("img/tab-track.png", cut.Find("[data-testid=tab-track-icon]").GetAttribute("src"));
         Assert.EndsWith("img/tab-activities.png", cut.Find("[data-testid=tab-activities-icon]").GetAttribute("src"));
     }
 

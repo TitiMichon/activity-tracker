@@ -55,12 +55,17 @@ public class ActivitiesJourneyTests(AppFixture app)
         Assert.NotEqual(light, await row.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
         await TrackerJourneyTests.AssertFitsAsync(page);
 
-        // A swipe to the left (a mouse drag here) brings the stats.
-        await page.Mouse.MoveAsync(280, 700);
-        await page.Mouse.DownAsync();
-        await page.Mouse.MoveAsync(40, 705, new() { Steps = 8 });
-        await page.Mouse.UpAsync();
-        await Expect(page).ToHaveURLAsync(new Regex(@"/activities\?view=stats$"));
+        // A swipe to the left (a mouse drag here) brings the trackers (#339), another one the stats.
+        foreach (var view in new[] { "trackers", "stats" })
+        {
+            await page.WaitForFunctionAsync("() => document.getAnimations().length === 0");
+            await page.Mouse.MoveAsync(280, 700);
+            await page.Mouse.DownAsync();
+            await page.Mouse.MoveAsync(40, 705, new() { Steps = 8 });
+            await page.Mouse.UpAsync();
+            await Expect(page).ToHaveURLAsync(new Regex($@"/activities\?view={view}$"));
+        }
+
         await TrackerJourneyTests.UseWideFontAsync(page);
         await page.WaitForFunctionAsync("() => document.getAnimations().length === 0"); // the panel has slid in
 
