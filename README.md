@@ -48,6 +48,7 @@ Two ways, pick one:
      `activity-tracker-vX.Y.Z.apk`.
   2. Open it. Android asks to allow installing apps from your browser: allow it, then **Install**.
   3. Play Protect may offer to scan it: that's normal for an app that doesn't come from the Play Store.
+  4. Want your to-do list on the home screen? Long press it → **Widgets** → **Activity Tracker**.
 - **Or the web app**: open **https://titimichon.github.io/activity-tracker/** in **Chrome**, tap **⋮** → **Add to Home
   screen** (or **Install app**).
 
