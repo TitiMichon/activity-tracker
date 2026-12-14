@@ -39,7 +39,8 @@ public class ActivitiesPageTests : WebTestBase
         cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1));
         Assert.Equal(Nav.BaseUri + "activities?view=trackers", Nav.Uri);
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-blocks]")));
-        Assert.NotNull(cut.Find("[data-testid=tracker-week]")); // the blocks, then their week (#339)
+        var html = cut.Find("[data-testid=activities-view]").InnerHtml; // the week, then the blocks and their + (#344)
+        Assert.InRange(html.IndexOf("data-testid=\"tracker-week\"", StringComparison.Ordinal), 0, html.IndexOf("data-testid=\"tracker-blocks\"", StringComparison.Ordinal) - 1);
         Assert.Contains("from-right", cut.Find("[data-testid=activities-view]").ClassName);
 
         cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1));

@@ -1,5 +1,5 @@
 @page "/activities"
-@* The Activities tab (#124): the list of activities (the default), the trackers (#339: their blocks and their week,
+@* The Activities tab (#124): the list of activities (the default), the trackers (#339: their week, then their blocks (#344),
    from the old Track tab), then the heatmaps, stats and objectives (#125, and the trackers' stats), switched by icons or
    a swipe (ViewSwitch). *@
 
@@ -9,8 +9,8 @@
     @switch (context)
     {
         case ViewSwitch.TrackersView:
-            <TrackerBlocks />
             <TrackerWeekView />
+            <TrackerBlocks />
             break;
         case ViewSwitch.StatsView:
             <ActivityInsights ShowParam="@ShowParam" RangeParam="@RangeParam" GridParam="@GridParam" />
