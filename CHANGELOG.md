@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Activities → Trackers shows the week first, then the trackers with their + block at the end (#344).
+
 ### Fixed
 
 - An update opens the installer directly again, instead of asking which app opens the downloaded file (#343).
