@@ -184,7 +184,7 @@ public class TrackerJourneyTests(AppFixture app)
         await UseWideFontAsync(page);
         await page.GetByTestId("tracker-block").Filter(new() { HasText = "Mood" }).GetByTestId("tracker-block-right").ClickAsync();
 
-        await Expect(page.GetByTestId("tracker-week")).ToBeVisibleAsync(); // under the blocks (#339)
+        await Expect(page.GetByTestId("tracker-week")).ToBeVisibleAsync(); // above the blocks (#344)
 
         var mood = page.GetByTestId("tracker-week-row").Filter(new() { HasText = "Mood" });
         await Expect(mood.GetByTestId("tracker-week-day")).ToHaveCountAsync(7);
