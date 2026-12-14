@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The to-do widget (#341), light; values-night has the dark ones. -->
+<resources>
+    <color name="widget_bg">#F2FFFFFF</color>
+    <color name="widget_text">#1F2937</color>
+    <color name="widget_muted">#8A8F98</color>
+    <color name="widget_accent">#4F46E5</color>
+    <color name="widget_line">#1A000000</color>
+</resources>

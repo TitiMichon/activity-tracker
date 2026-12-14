@@ -16,6 +16,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton(TimeProvider.System);
         services.TryAddSingleton<IAppWindow, NoAppWindow>(); // the Windows app brings its own (#302)
+        services.AddSingleton<AppLinks>(); // pages opened from outside, e.g. a home screen widget (#341)
         services.AddSingleton<IDiagnosticLog, DiagnosticLog>(); // Settings → Diagnostics (#88)
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, DiagnosticLoggerProvider>());
         services.AddSingleton<KeyValueTrackerStore>();
