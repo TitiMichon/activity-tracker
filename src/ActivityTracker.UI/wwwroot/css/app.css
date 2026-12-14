@@ -1466,6 +1466,7 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 /* The new list pop-up (#294): a list or a routine, each as a little example, then its name, icon and color. */
 .todo-view-icon { margin-right: .3rem; }
 .todo-icon { margin-bottom: .5rem; }
+/* Both kinds alike (#337): same box, five lines of the same size each, the name at the bottom. */
 .new-list-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .new-list-kind {
     display: flex; flex-direction: column; gap: .5rem; padding: .6rem; border: 1.5px solid var(--border); border-radius: 14px;
@@ -1474,8 +1475,9 @@ form.todo-card.new { align-items: stretch; cursor: default; }
 .new-list-kind:hover, .new-list-kind:focus-visible { border-color: var(--accent, #4f46e5); }
 .new-list-sample {
     display: flex; flex-direction: column; gap: .3rem; padding: .55rem; border-radius: 10px; background: var(--surface);
-    font-size: .72rem; min-height: 9.5rem; pointer-events: none;
+    font-size: .72rem; line-height: 1rem; flex: 1; pointer-events: none;
 }
+.new-list-sample > * { min-height: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .new-list-sample b { font-size: .85rem; margin-bottom: .1rem; }
 .sample-item { display: flex; align-items: center; gap: .35rem; }
 .sample-item.done { color: var(--muted); text-decoration: line-through; }
@@ -1483,11 +1485,10 @@ form.todo-card.new { align-items: stretch; cursor: default; }
     display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px; border: 1.5px solid var(--muted);
     border-radius: 3px; font-size: .5rem; line-height: 1;
 }
-.sample-element { font-weight: 700; margin-top: .15rem; }
-.sample-care { display: flex; flex-direction: column; padding-left: .5rem; font-weight: 600; }
-.sample-care small { font-weight: 400; color: var(--muted); font-size: .62rem; }
-.sample-more { color: var(--muted); }
-.new-list-kind-name { font-weight: 700; text-align: center; }
+.sample-element { font-weight: 700; }
+.sample-care { display: flex; align-items: baseline; gap: .35rem; padding-left: .5rem; }
+.sample-care small { color: var(--muted); font-size: inherit; margin-left: auto; }
+.new-list-kind-name { font-weight: 700; text-align: center; margin-top: auto; }
 .routine-field { margin-bottom: 0; }
 /* An element's plain to-dos (#296). */
 .routine-adds { display: flex; gap: .4rem; flex-wrap: wrap; }
