@@ -58,11 +58,34 @@ public sealed class AndroidAppUpdater : IAppUpdater
             }
         }
 
-        await MainThread.InvokeOnMainThreadAsync(() => Launcher.Default.OpenAsync(new OpenFileRequest
+        await MainThread.InvokeOnMainThreadAsync(() => OpenInstallerAsync(release, path));
+    }
+
+    /// <summary>
+    /// Straight to the system installer (#343): a plain "open" lists every app that takes APKs, such as a file explorer,
+    /// and asks which one to use. Only installers answer "install package".
+    /// </summary>
+    private static async Task OpenInstallerAsync(AppRelease release, string path)
+    {
+        var context = Android.App.Application.Context;
+        try
         {
-            Title = $"Install Activity Tracker v{release.Version}",
-            File = new ReadOnlyFile(path, ApkMimeType),
-        }));
+            var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(context, $"{context.PackageName}.fileProvider", new Java.IO.File(path));
+#pragma warning disable CA1422 // still the way to reach the installer alone, without a PackageInstaller session
+            var intent = new Android.Content.Intent(Android.Content.Intent.ActionInstallPackage)
+#pragma warning restore CA1422
+                .SetDataAndType(uri, ApkMimeType)
+                .AddFlags(Android.Content.ActivityFlags.NewTask | Android.Content.ActivityFlags.GrantReadUriPermission);
+            context.StartActivity(intent);
+        }
+        catch (Exception e) when (e is Android.Content.ActivityNotFoundException or Java.Lang.IllegalArgumentException)
+        {
+            await Launcher.Default.OpenAsync(new OpenFileRequest
+            {
+                Title = $"Install Activity Tracker v{release.Version}",
+                File = new ReadOnlyFile(path, ApkMimeType),
+            });
+        }
     }
 
     public async Task<bool> OpenAppSettingsAsync()
