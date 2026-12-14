@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- New list pop-up: the List and Routine boxes are the same size, with their names at the same place (#337).
+
 ## [2.26.0] - 2026-12-12
 
 ### Added
