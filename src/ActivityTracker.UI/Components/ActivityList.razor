@@ -63,6 +63,11 @@
                 </button>
             }
         </div>
+        @* A tracker too (#339): what you count rather than plan, in the Trackers panel. *@
+        <a class="activity-add-new" href="@ActivityLinks.NewTracker("activities")" data-testid="tracker-new">
+            <span class="activity-add-icon" aria-hidden="true"><NavIcon Name="plus" /></span>
+            New tracker
+        </a>
     </section>
 
     @if (Archived.Count > 0)

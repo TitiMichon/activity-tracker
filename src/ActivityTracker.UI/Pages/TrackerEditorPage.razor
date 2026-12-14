@@ -217,8 +217,8 @@
     [Parameter] public Guid? Id { get; set; }
 
     /// <summary>
-    /// "?from=today" when opened from the tracker row, "?from=blocks" from the Track tab's blocks: saving, cancelling or
-    /// deleting goes back there (the Track tab opens on its week view otherwise).
+    /// "?from=today" when opened from the tracker row, "?from=activities" from the activities' list: saving, cancelling
+    /// or deleting goes back there; to the trackers' panel of the Activities tab otherwise (#339).
     /// </summary>
     [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
 
@@ -226,7 +226,7 @@
     private Activity? OtherBackgroundTracker =>
         Tracker.Trackers().FirstOrDefault(t => t.CalendarBackground && t.Id != _model?.Id);
 
-    private string Back => From switch { "today" => "", "blocks" => "track?view=blocks", _ => "track" };
+    private string Back => From switch { "today" => "", "activities" => "activities", _ => "activities?view=trackers" };
 
     private bool IsNew => Id is null;
 

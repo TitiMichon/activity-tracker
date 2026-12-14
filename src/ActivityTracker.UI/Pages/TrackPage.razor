@@ -1,30 +1,13 @@
 @page "/track"
-@* The Track tab: the trackers as blocks (#98), their week (#99, the default, #111) or their heatmap and stats (#100), in
-   that order, switched by icons or a swipe (ViewSwitch), no helper text. *@
-
-<PageTitle>Track · Activity Tracker</PageTitle>
-
-<ViewSwitch Title="Track" TestId="track" Views="Views" Current="@ViewParam">
-    @switch (context)
-    {
-        case BlocksView:
-            <TrackerBlocks />
-            break;
-        case ViewSwitch.StatsView:
-            <TrackerStatsView />
-            break;
-        default:
-            <TrackerWeekView />
-            break;
-    }
-</ViewSwitch>
+@* The Track tab is gone (#339): its links lead to the trackers' panel of the Activities tab, or to their stats there. *@
+@inject NavigationManager Nav
 
 @code {
-    private const string BlocksView = "blocks";
-
-    /// <summary>Left to right, as the swipes go: the blocks, the week (the default), the stats.</summary>
-    private static readonly (string Key, string Label)[] Views = [(BlocksView, "Trackers"), (ViewSwitch.WeekView, "Week"), (ViewSwitch.StatsView, "Stats")];
-
-    /// <summary>"blocks" or "stats" for those views; the week otherwise.</summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewParam { get; set; }
+
+    protected override void OnInitialized() => Nav.NavigateTo(Target(ViewParam), replace: true);
+
+    /// <summary>Where an old Track link goes: the stats to the trackers' stats, the blocks and the week to the trackers.</summary>
+    public static string Target(string? view) =>
+        view == ViewSwitch.StatsView ? "activities?view=stats&show=trackers" : "activities?view=trackers";
 }
