@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- An update opens the installer directly again, instead of asking which app opens the downloaded file (#343).
+
 ## [2.28.0] - 2026-12-14
 
 ### Added
