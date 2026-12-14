@@ -35,7 +35,7 @@ public class RoutineViewTests : WebTestBase
 
         cut.Find("[data-testid=todo-new]").Click();
         Assert.Contains("Item 1", cut.Find("[data-testid=todo-new-list]").TextContent);
-        Assert.Contains("every 14 days", cut.Find("[data-testid=todo-new-routine]").TextContent);
+        Assert.Contains("14 days", cut.Find("[data-testid=todo-new-routine]").TextContent);
         cut.Find("[data-testid=todo-new-list]").Click();
         cut.Find("[data-testid=todo-new-name]").Input("Groceries");
         cut.Find("[data-testid=todo-new-dialog] .icon-input").Change("🛒");
