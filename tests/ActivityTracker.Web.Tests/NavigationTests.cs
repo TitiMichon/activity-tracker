@@ -3,6 +3,7 @@ using ActivityTracker.UI.Layout;
 using ActivityTracker.UI.Pages;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ActivityTracker.Web.Tests;
 
@@ -65,5 +66,29 @@ public class NavigationTests : WebTestBase
         Assert.Equal("settings", link.GetAttribute("href"));
         Assert.Equal("Settings", link.GetAttribute("aria-label"));
         Assert.Empty(cut.FindAll("[data-testid=update-dot]"));
+    }
+
+    [Fact]
+    public void A_page_asked_before_the_layout_opens_once_it_is_there()
+    {
+        // The home screen widget (#341) asks for a list while the app is still starting.
+        Links.Open("todo/today");
+
+        Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
+
+        Assert.EndsWith("/todo/today", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public async Task A_page_asked_while_the_app_runs_opens_at_once()
+    {
+        var cut = Render<MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(b => b.AddContent(0, "page"))));
+
+        Links.Open("todo/backlog");
+
+        Assert.EndsWith("/todo/backlog", Services.GetRequiredService<NavigationManager>().Uri);
+        await DisposeComponentsAsync();
+        Links.Open("calendar");
+        Assert.EndsWith("/todo/backlog", Services.GetRequiredService<NavigationManager>().Uri); // kept for the next layout
     }
 }

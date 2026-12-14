@@ -59,10 +59,14 @@ public abstract class WebTestBase : BunitContext
         Services.AddSingleton<IDiagnosticLog>(Diagnostics);
         Services.AddSingleton<IDeviceDetails>(Device);
         Services.AddSingleton<IAppWindow>(AppWindow);
+        Services.AddSingleton(Links); // pages asked from outside, e.g. the widget (#341)
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     protected InMemoryTrackerStore Store { get; }
+
+    /// <summary>Pages asked from outside the app (#341).</summary>
+    protected AppLinks Links { get; } = new();
 
     /// <summary>The sync relay's mailboxes (#214).</summary>
     protected FakeSyncRelay SyncRelay { get; } = new();
