@@ -126,4 +126,20 @@ public class EventCalendarTests
         var todo = Assert.Single(Rewards.Compute(data, Monday.AddDays(2)), r => r.Source == RewardSource.Todo && r.Date == Monday.AddDays(2));
         Assert.Equal(Rewards.EventTodoWeight * Rewards.TodoXp, todo.Xp); // the ID card counts double
     }
+
+    [Fact]
+    public void The_next_event_is_todays_until_it_is_over_then_the_coming_days()
+    {
+        // For the summary widget (#346), at 9:00 on Monday.
+        var past = new CalendarEvent { Title = "Breakfast", Date = Monday, Time = new TimeOnly(8, 0) };
+        var running = new CalendarEvent { Title = "Meeting", Date = Monday, Time = new TimeOnly(8, 30), EndTime = new TimeOnly(10, 0) };
+        var later = new CalendarEvent { Title = "Dentist", Date = Monday.AddDays(3), Time = new TimeOnly(14, 0) };
+        var weekly = new CalendarEvent { Title = "Drawing", Date = Monday.AddDays(-5), Repeat = EventRepeat.EveryWeek };
+
+        Assert.Equal((running, Monday), EventCalendar.Next([past, running, later], Now));
+        Assert.Equal((later, Monday.AddDays(3)), EventCalendar.Next([past, later], Now));
+        Assert.Equal((weekly, Monday.AddDays(2)), EventCalendar.Next([past, later, weekly], Now));
+        Assert.Null(EventCalendar.Next([later], Now, days: 2));
+        Assert.Equal(Monday, EventCalendar.Next([new CalendarEvent { Title = "All day", Date = Monday }], Now)?.Date); // a whole day lasts the day
+    }
 }
