@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-14
+
 ### Added
 
 - A to-do widget for the Android home screen (#341): long press the home screen → **Widgets** → **Activity Tracker**. It shows a list (Today by default) with its count; ‹ › switch lists, a tap on a to-do checks it, the title or **+** opens the list in the app.
