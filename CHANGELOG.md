@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - Activities → Trackers: more space between the week and the trackers under it (#348).
+- The Today's activities widget: a tap on a quantity (e.g. minutes) adds its usual amount, its default value or else the last one, instead of opening the app; its tile shows today's total (#350).
 
 ## [2.30.0] - 2026-12-14
 
