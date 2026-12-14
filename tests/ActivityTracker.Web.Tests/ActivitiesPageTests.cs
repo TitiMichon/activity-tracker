@@ -22,13 +22,13 @@ public class ActivitiesPageTests : WebTestBase
     }
 
     [Fact]
-    public void It_opens_on_the_list_and_swipes_to_the_stats()
+    public void It_opens_on_the_list_and_swipes_to_the_trackers_then_the_stats()
     {
         Daily("Run");
         Nav.NavigateTo("activities");
         var cut = Render<ActivitiesPage>();
 
-        Assert.Equal(["list", "stats"], cut.FindAll(".track-views button").Select(b => b.GetAttribute("data-testid")!["activities-view-".Length..]));
+        Assert.Equal(["list", "trackers", "stats"], cut.FindAll(".track-views button").Select(b => b.GetAttribute("data-testid")!["activities-view-".Length..]));
         Assert.Equal("true", cut.Find("[data-testid=activities-view-list]").GetAttribute("aria-pressed"));
         Assert.NotNull(cut.Find("[data-testid=activity-list]"));
         Assert.Single(JSInterop.Invocations, i => i.Identifier == "tracker.trackSwipe");
@@ -37,9 +37,16 @@ public class ActivitiesPageTests : WebTestBase
         Assert.Equal(Nav.BaseUri + "activities", Nav.Uri);
 
         cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1));
+        Assert.Equal(Nav.BaseUri + "activities?view=trackers", Nav.Uri);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-blocks]")));
+        Assert.NotNull(cut.Find("[data-testid=tracker-week]")); // the blocks, then their week (#339)
+        Assert.Contains("from-right", cut.Find("[data-testid=activities-view]").ClassName);
+
+        cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1));
         Assert.Equal(Nav.BaseUri + "activities?view=stats", Nav.Uri);
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=insights]")));
-        Assert.Contains("from-right", cut.Find("[data-testid=activities-view]").ClassName);
+        cut.InvokeAsync(() => cut.FindComponent<ViewSwitch>().Instance.Swipe(1)); // nothing after the stats
+        Assert.Equal(Nav.BaseUri + "activities?view=stats", Nav.Uri);
 
         cut.Find("[data-testid=activities-view-list]").Click();
         Assert.Equal(Nav.BaseUri + "activities", Nav.Uri);
@@ -112,7 +119,8 @@ public class ActivitiesPageTests : WebTestBase
 
         Assert.Equal("activities/new", cut.Find("[data-testid=activity-add] [data-testid=activity-new]").GetAttribute("href"));
         Assert.NotNull(cut.Find("[data-testid=activity-add] [data-testid=template-sport]"));
-        Assert.Empty(cut.FindAll("[data-testid=template-mood]")); // on the Track page
+        Assert.Empty(cut.FindAll("[data-testid=template-mood]")); // a tracker's
+        Assert.Equal("track/new?from=activities", cut.Find("[data-testid=activity-add] [data-testid=tracker-new]").GetAttribute("href")); // #339
 
         var archived = Assert.Single(cut.FindAll("[data-testid=activity-row-archived]"));
         Assert.Contains("archived", archived.ClassName);
@@ -178,7 +186,7 @@ public class ActivitiesPageTests : WebTestBase
 
         var cut = Render<ActivitiesPage>();
 
-        Assert.Equal(["Heatmap", "Stats", "Objectives"], cut.FindAll(".insights-switch button").Select(b => b.TextContent));
+        Assert.Equal(["Heatmap", "Stats", "Objectives", "Trackers"], cut.FindAll(".insights-switch button").Select(b => b.TextContent));
         Assert.Equal("true", cut.Find("[data-testid=insights-heatmap]").GetAttribute("aria-pressed"));
         Assert.Equal(["Run", "Read"], cut.FindAll("[data-testid=heatmap-panel] .heatmap-name").Select(h => h.TextContent));
 
@@ -191,6 +199,10 @@ public class ActivitiesPageTests : WebTestBase
         Assert.Equal(Nav.BaseUri + "activities?view=stats&show=objectives", Nav.Uri);
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid=objectives] [data-testid=goal]")));
         Assert.Contains("Run", cut.Find("[data-testid=goal]").TextContent);
+
+        cut.Find("[data-testid=insights-trackers]").Click();
+        Assert.Equal(Nav.BaseUri + "activities?view=stats&show=trackers", Nav.Uri);
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=tracker-stats-empty]"))); // no tracker yet
 
         cut.Find("[data-testid=insights-heatmap]").Click();
         Assert.Equal(Nav.BaseUri + "activities?view=stats", Nav.Uri);

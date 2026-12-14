@@ -3,8 +3,8 @@ using ActivityTracker.Core.Models;
 namespace ActivityTracker.Core.Services;
 
 /// <summary>
-/// Where an activity or a tracker is edited. Trackers have their own editor under the Track tab (<c>track/{id}</c>);
-/// planned activities stay under Activities (<c>activities/{id}</c>).
+/// Where an activity or a tracker is edited. Trackers have their own, simpler editor (<c>track/{id}</c>, the old Track
+/// tab's address, #339); planned activities stay under Activities (<c>activities/{id}</c>).
 /// </summary>
 public static class ActivityLinks
 {

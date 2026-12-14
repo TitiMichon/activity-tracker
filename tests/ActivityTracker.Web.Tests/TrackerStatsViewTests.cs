@@ -239,16 +239,30 @@ public class TrackerStatsViewTests : WebTestBase
     }
 
     [Fact]
-    public void The_track_tab_shows_the_stats()
+    public void The_activities_stats_show_the_trackers_stats()
     {
         Water();
         var nav = Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("track?view=stats");
+        nav.NavigateTo("activities?view=stats&show=trackers");
 
-        var cut = Render<TrackPage>();
+        var cut = Render<ActivitiesPage>();
 
         Assert.NotNull(cut.Find("[data-testid=tracker-stats]"));
-        Assert.Equal("true", cut.Find("[data-testid=track-view-stats]").GetAttribute("aria-pressed"));
+        Assert.Equal("true", cut.Find("[data-testid=insights-trackers]").GetAttribute("aria-pressed"));
+    }
+
+    [Theory]
+    [InlineData("track?view=stats", "activities?view=stats&show=trackers")]
+    [InlineData("track?view=blocks", "activities?view=trackers")]
+    [InlineData("track", "activities?view=trackers")]
+    public void Old_track_links_lead_to_the_activities_tab(string link, string target)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(link);
+
+        Render<TrackPage>();
+
+        Assert.Equal(nav.BaseUri + target, nav.Uri);
     }
 
     [Fact]

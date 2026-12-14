@@ -2,7 +2,7 @@
    (the "show" query value; the heatmaps by default), each a list with one item per active activity, in the list's order.
    Heatmap: Days / Hours and the period (the last 30 days, 3, 6 or 12 months, or a year with data) shown right above
    them, no settings icon; then the tasks done. Stats: a compact card each. Objectives: the progress of the activities
-   that have one. *@
+   that have one. Trackers (#339): the trackers' heatmap and stats, from the old Track tab. *@
 @inherits TrackerComponentBase
 @inject NavigationManager Nav
 
@@ -17,6 +17,10 @@
 
     @switch (Mode)
     {
+        case TrackersMode:
+            <TrackerStatsView />
+            break;
+
         case StatsMode:
             @foreach (var a in Items)
             {
@@ -96,8 +100,9 @@
     private const string HeatmapMode = "heatmap";
     private const string StatsMode = "stats";
     private const string GoalsMode = "objectives";
+    private const string TrackersMode = "trackers";
 
-    private static readonly (string Key, string Label)[] Modes = [(HeatmapMode, "Heatmap"), (StatsMode, "Stats"), (GoalsMode, "Objectives")];
+    private static readonly (string Key, string Label)[] Modes = [(HeatmapMode, "Heatmap"), (StatsMode, "Stats"), (GoalsMode, "Objectives"), (TrackersMode, "Trackers")];
 
     /// <summary>Query values of the Activities page (only routable pages read the query: the Android app does not supply them to other components).</summary>
     [Parameter] public string? ShowParam { get; set; }

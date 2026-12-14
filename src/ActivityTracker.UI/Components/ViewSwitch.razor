@@ -29,6 +29,9 @@
     /// <summary>The key of the week view, the default one unless <see cref="Default"/> says otherwise.</summary>
     public const string WeekView = "week";
 
+    /// <summary>The key of the trackers' view in the Activities tab (#339): their blocks and their week.</summary>
+    public const string TrackersView = "trackers";
+
     /// <summary>The key of the stats view.</summary>
     public const string StatsView = "stats";
 
@@ -112,7 +115,7 @@
         <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             @switch (key)
             {
-                case WeekView:
+                case WeekView or TrackersView:
                     <path d="M3 6h4M3 12h4M3 18h4" /><rect x="10" y="4" width="4" height="4" rx="1" /><rect x="16" y="4" width="4" height="4" rx="1" /><rect x="10" y="10" width="4" height="4" rx="1" /><rect x="16" y="16" width="4" height="4" rx="1" />
                     break;
                 case StatsView:
