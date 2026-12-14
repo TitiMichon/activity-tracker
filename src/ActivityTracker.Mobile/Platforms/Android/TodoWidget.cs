@@ -9,7 +9,6 @@ using Android.Text;
 using Android.Text.Style;
 using Android.Widget;
 using Microsoft.Extensions.DependencyInjection;
-using Color = Android.Graphics.Color;
 
 namespace ActivityTracker.Mobile;
 
@@ -212,8 +211,7 @@ public class TodoWidget : AppWidgetProvider
         }
 
         views.SetTextViewText(Resource.Id.widget_item, text);
-        var color = context.Resources!.GetColor(item.IsDone ? Resource.Color.widget_muted : Resource.Color.widget_text, context.Theme);
-        views.SetTextColor(Resource.Id.widget_item, new Color(color));
+        views.SetFloat(Resource.Id.widget_item, "setAlpha", item.IsDone ? 0.5f : 1f); // the color stays the layout's, light or dark
         views.SetOnClickFillInIntent(Resource.Id.widget_item, new Intent().PutExtra(TaskExtra, item.Id.ToString()));
         return views;
     }

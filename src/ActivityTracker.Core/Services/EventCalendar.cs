@@ -108,4 +108,25 @@ public static class EventCalendar
     /// <summary>Days left before the event of an item: 0 on its day; null for an item of no event.</summary>
     public static int? DaysLeft(TaskItem item, DateOnly today) =>
         item.EventDate is { } date ? date.DayNumber - today.DayNumber : null;
+
+    /// <summary>
+    /// The next event from <paramref name="now"/> (#346), within <paramref name="days"/> days: today's not over yet (a
+    /// whole-day one lasts the day, a timed one until its end, else its start), then the coming days'.
+    /// </summary>
+    public static (CalendarEvent Event, DateOnly Date)? Next(IEnumerable<CalendarEvent> events, DateTime now, int days = 60)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var time = TimeOnly.FromDateTime(now);
+        var list = events.ToList();
+        for (var day = today; day <= today.AddDays(days); day = day.AddDays(1))
+        {
+            var next = On(list, day).FirstOrDefault(e => day > today || (e.EndTime ?? e.Time ?? TimeOnly.MaxValue) >= time);
+            if (next is not null)
+            {
+                return (next, day);
+            }
+        }
+
+        return null;
+    }
 }

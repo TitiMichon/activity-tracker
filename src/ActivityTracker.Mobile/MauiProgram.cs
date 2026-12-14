@@ -36,8 +36,7 @@ public static class MauiProgram
 
         var app = builder.Build();
         DiagnosticHooks.Install(app.Services.GetRequiredService<IDiagnosticLog>()); // crashes go to Settings → Diagnostics (#88)
-        // The to-do widget follows each change (#341).
-        app.Services.GetRequiredService<Core.Services.TrackerService>().Changed += () => TodoWidget.Refresh(Android.App.Application.Context);
+        app.Services.GetRequiredService<Core.Services.TrackerService>().Changed += () => WidgetKit.RefreshAll(Android.App.Application.Context); // the home screen widgets (#341, #346)
         return app;
     }
 }
