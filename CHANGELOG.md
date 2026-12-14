@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- More home screen widgets on Android (#346): **Trackers** (Today's circles, a tap logs as in Today), **Today's activities** (a tap checks a check activity, other kinds open Today), **Summary** (the date, the trackers, today's activities and the next event, a tap on it opens its day) and **Summary and clock** (the same with the time on top).
+
+### Fixed
+
+- The to-do widget's checked items stay readable in dark mode (#346).
+
 ## [2.29.0] - 2026-12-14
 
 ### Changed
