@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Trackers move into the Activities tab, and the Track tab goes (#339). Activities now has three panels: your activities, your trackers (their blocks, then their week), and the heatmaps and stats, where a new **Trackers** choice shows the trackers' stats. **New tracker** sits under **New activity**. Trackers keep their row at the top of Today. Old Track links lead to the new panels.
+
 ## [2.26.1] - 2026-12-14
 
 ### Changed

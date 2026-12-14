@@ -84,7 +84,7 @@ Your data is kept with every update.
   to-dos. Your level, XP and gold at the top.
 - **Activities**: what you want to do regularly (every day, some weekdays, 3 times a week…), with objectives ("150 min a
   week"), reminders, streaks, heatmaps and stats, and steps toward a long-term goal.
-- **Trackers** (the Track tab): what you measure every day, like mood, water, coffee or steps, with a daily goal or a
+- **Trackers** (in the Activities tab, and at the top of Today): what you measure every day, like mood, water, coffee or steps, with a daily goal or a
   limit, and a week view and stats for each.
 - **To-do lists** (the Todo tab): Today, Backlog and your own lists (groceries, holidays…), with steps inside an item,
   a date for later, and lists pinned on Today.
