@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.31.0] - 2026-12-14
+
 ### Changed
 
 - Activities → Trackers: more space between the week and the trackers under it (#348).
