@@ -68,7 +68,8 @@ public sealed class DesktopAppWindow : IAppWindow
         }
 
         _hitTest = OnHitTest;
-        SetWindowSubclass(WinRT.Interop.WindowNative.GetWindowHandle(native), _hitTest, 2, IntPtr.Zero);
+        _handle = WinRT.Interop.WindowNative.GetWindowHandle(native);
+        SetWindowSubclass(_handle, _hitTest, 2, IntPtr.Zero);
         _tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(native), "Activity Tracker", Toggle,
             ("Open the app", () => Expand()), ("Quit", Quit));
         WatchLayout(native);
@@ -408,8 +409,33 @@ public sealed class DesktopAppWindow : IAppWindow
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int size);
 
-    private IntPtr _strip;
+    private IntPtr _strip, _handle;
     private static readonly IntPtr Transparent = new(-1);
+    private const uint ExitSizeMove = 0x0232;
+
+    /// <summary>The bar's free part, from the page (#351): from its left to its right, in the page's pixels.</summary>
+    private double _dragLeft, _dragRight;
+
+    public void SetDragArea(double left, double right) => (_dragLeft, _dragRight) = (left, right);
+
+    /// <summary>The point of a hit test (on the screen) is in the bar's free part, from the left to the right.</summary>
+    private bool InDragArea(IntPtr lParam)
+    {
+        var point = new Point { X = unchecked((short)(lParam.ToInt64() & 0xFFFF)), Y = unchecked((short)((lParam.ToInt64() >> 16) & 0xFFFF)) };
+        if (_dragRight <= _dragLeft || !ScreenToClient(_handle, ref point))
+        {
+            return false;
+        }
+
+        var x = point.X / (GetDpiForWindow(_handle) / 96.0);
+        return x >= _dragLeft && x <= _dragRight;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool ScreenToClient(IntPtr window, ref Point point);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr window);
 
     private const uint HitTest = 0x0084;
     private static readonly IntPtr Caption = new(2), Client = new(1);
@@ -423,7 +449,13 @@ public sealed class DesktopAppWindow : IAppWindow
     {
         if (message == HitTest && _compact && window == _strip)
         {
-            return Transparent; // the clicks go through to the page under it
+            // The clicks go through to the page under it, but its free part moves the window, up to its top edge (#351).
+            return InDragArea(lParam) ? Caption : Transparent;
+        }
+
+        if (message == ExitSizeMove && _compact && window == _handle)
+        {
+            MoveEnd(); // moved from the strip, by Windows: it stays there too
         }
 
         var hit = DefSubclassProc(window, message, wParam, lParam);
