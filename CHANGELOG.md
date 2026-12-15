@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.31.2] - 2026-12-15
+
 ### Fixed
 
 - The Windows small window: its buttons answer over their whole height again, its bar shows the same move cursor everywhere, without the "Drag to move" tooltip (#353).
