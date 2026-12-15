@@ -78,6 +78,9 @@
     [JSInvokable]
     public void MoveEnd() => Window.MoveEnd();
 
+    [JSInvokable]
+    public void DragArea(double left, double right) => Window.SetDragArea(left, right);
+
     public override void Dispose()
     {
         _self?.Dispose();

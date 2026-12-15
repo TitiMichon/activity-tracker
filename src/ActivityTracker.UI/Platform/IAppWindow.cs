@@ -32,6 +32,14 @@ public interface IAppWindow
     /// <summary>The move is over: the window stays there, the next times too.</summary>
     void MoveEnd();
 
+    /// <summary>
+    /// Where the small window's bar is free, from <paramref name="left"/> to <paramref name="right"/> in the page's
+    /// pixels (#351): Windows moves the window from there, up to its top edge.
+    /// </summary>
+    void SetDragArea(double left, double right)
+    {
+    }
+
     /// <summary>The app opens when Windows starts (#324).</summary>
     bool StartsWithWindows { get; }
 

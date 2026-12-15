@@ -321,6 +321,13 @@ if (navigator.storage && navigator.storage.persist) {
             };
             handle.addEventListener("pointerup", end);
             handle.addEventListener("pointercancel", end);
+            // Windows keeps a strip over the top of the window: it moves the window from the bar's free part (#351).
+            const space = handle.querySelector(".overlay-space");
+            if (space) {
+                const tell = () => { const r = space.getBoundingClientRect(); dotnet.invokeMethodAsync("DragArea", r.left, r.right); };
+                new ResizeObserver(tell).observe(space);
+                tell();
+            }
         },
         canScan: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
         // Shows the back camera in `video` and reads QR codes until one starts with `prefix`: calls `Scanned(text)`.

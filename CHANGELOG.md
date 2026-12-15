@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The Windows small window moves from the free part of its top bar up to its top edge, not only from a thin band under it (#351).
+
 ## [2.31.0] - 2026-12-14
 
 ### Changed
