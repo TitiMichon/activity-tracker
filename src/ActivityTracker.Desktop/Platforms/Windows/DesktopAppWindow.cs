@@ -353,6 +353,8 @@ public sealed class DesktopAppWindow : IAppWindow
 
             page.Margin = shown ? _pageMargin ?? page.Margin : new Microsoft.UI.Xaml.Thickness(0);
         }
+
+        ClipStrip(!shown);
     }
 
     /// <summary>The page, and its room for the title row, given back with the title bar.</summary>
@@ -410,32 +412,58 @@ public sealed class DesktopAppWindow : IAppWindow
     private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int size);
 
     private IntPtr _strip, _handle;
-    private static readonly IntPtr Transparent = new(-1);
     private const uint ExitSizeMove = 0x0232;
 
     /// <summary>The bar's free part, from the page (#351): from its left to its right, in the page's pixels.</summary>
     private double _dragLeft, _dragRight;
 
-    public void SetDragArea(double left, double right) => (_dragLeft, _dragRight) = (left, right);
-
-    /// <summary>The point of a hit test (on the screen) is in the bar's free part, from the left to the right.</summary>
-    private bool InDragArea(IntPtr lParam)
+    public void SetDragArea(double left, double right) => MainThread.BeginInvokeOnMainThread(() =>
     {
-        var point = new Point { X = unchecked((short)(lParam.ToInt64() & 0xFFFF)), Y = unchecked((short)((lParam.ToInt64() >> 16) & 0xFFFF)) };
-        if (_dragRight <= _dragLeft || !ScreenToClient(_handle, ref point))
+        (_dragLeft, _dragRight) = (left, right);
+        ClipStrip(_compact);
+    });
+
+    /// <summary>
+    /// Small, the strip is cut down to the bar's free part (#353): elsewhere the clicks reach the page itself (letting
+    /// them through the strip lost them: the page is in another process). The whole window gets it back.
+    /// </summary>
+    private void ClipStrip(bool small)
+    {
+        if (_strip == IntPtr.Zero)
         {
-            return false;
+            return;
         }
 
-        var x = point.X / (GetDpiForWindow(_handle) / 96.0);
-        return x >= _dragLeft && x <= _dragRight;
+        if (!small)
+        {
+            SetWindowRgn(_strip, IntPtr.Zero, true);
+            return;
+        }
+
+        var scale = GetDpiForWindow(_handle) / 96.0;
+        var region = _dragRight > _dragLeft
+            ? CreateRectRgn((int)Math.Round(_dragLeft * scale), 0, (int)Math.Round(_dragRight * scale), 1000)
+            : CreateRectRgn(0, 0, 0, 0);
+        SetWindowRgn(_strip, region, true); // Windows owns the region from now
     }
 
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
     [DllImport("user32.dll")]
-    private static extern bool ScreenToClient(IntPtr window, ref Point point);
+    private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr window);
+
+    private const uint SetCursorMessage = 0x0020;
+    private static readonly IntPtr MoveCursor = LoadCursor(IntPtr.Zero, new IntPtr(32646)); // the ✥ arrows, as the bar's
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr LoadCursor(IntPtr instance, IntPtr name);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetCursor(IntPtr cursor);
 
     private const uint HitTest = 0x0084;
     private static readonly IntPtr Caption = new(2), Client = new(1);
@@ -449,8 +477,13 @@ public sealed class DesktopAppWindow : IAppWindow
     {
         if (message == HitTest && _compact && window == _strip)
         {
-            // The clicks go through to the page under it, but its free part moves the window, up to its top edge (#351).
-            return InDragArea(lParam) ? Caption : Transparent;
+            return Caption; // cut down to the bar's free part (#353): it moves the window, up to its top edge (#351)
+        }
+
+        if (message == SetCursorMessage && _compact && window == _strip)
+        {
+            SetCursor(MoveCursor);
+            return new IntPtr(1);
         }
 
         if (message == ExitSizeMove && _compact && window == _handle)
