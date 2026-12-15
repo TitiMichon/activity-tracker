@@ -15,7 +15,7 @@
 }
 <div class="mini-overlay" data-testid="mini" tabindex="-1" @onkeydown="OnKeyDown">
     @* The window moves from its whole top bar, up to its top edge, but not from the buttons (#313, #325). *@
-    <div class="overlay-bar" title="Drag to move" data-testid="mini-move" @ref="_handle">
+    <div class="overlay-bar" data-testid="mini-move" @ref="_handle">
         @if (lists.Count > 1)
         {
             <button type="button" class="icon-btn" aria-label="Previous list" title="Previous list" data-testid="mini-prev" @onclick="() => Move(-1)">‹</button>
